@@ -352,6 +352,7 @@ _STM_SOURCE = """
                 float rate_hz = ((float)qval * 0.001f) / (cells_per_grp * dur_bin_s);
                 out_rates[(bi * P_TOT + g) * NGRP + tid] = rate_hz;
             }
+            threadgroup_barrier(mem_flags::mem_threadgroup);
             bi++;
         }
     }

@@ -499,12 +499,14 @@ class ConjunctiveBTSPHHArea:
         order: int = 2,
         min_seen: int = 2,
         dt: float = 0.10,
+        allow_unk: bool = False,
     ):
         self.p_cj = int(p_cj)
         self.n_conj = self.p_cj * NE_CJ  # 2,048 for p_cj=32; 512 for p_cj=8
         self.order = int(order)          # 2 = (pw2, pw1); 3 = (pw3, pw2, pw1)
         self.min_seen = int(min_seen)
         self.dt = float(dt)
+        self.allow_unk = bool(allow_unk)
         self.lut = mx.array(build_hh_lut(dt))
         self.reset_state(reset_alloc=True)
 
@@ -542,12 +544,20 @@ class ConjunctiveBTSPHHArea:
         for wi in range(len(prev1_ids)):
             p1, p2, p3 = int(prev1_ids[wi]), int(prev2_ids[wi]), int(prev3_ids[wi])
             if self.order == 2:
-                if p1 <= 1 or p2 <= 1:
-                    continue
+                if self.allow_unk:
+                    if p1 < 0 or p2 < 0 or p1 == 1 or p2 == 1:
+                        continue
+                else:
+                    if p1 <= 1 or p2 <= 1:
+                        continue
                 key = (p1, p2)
             else:
-                if p1 <= 1 or p2 <= 1 or p3 <= 1:
-                    continue
+                if self.allow_unk:
+                    if p1 < 0 or p2 < 0 or p3 < 0 or p1 == 1 or p2 == 1 or p3 == 1:
+                        continue
+                else:
+                    if p1 <= 1 or p2 <= 1 or p3 <= 1:
+                        continue
                 key = (p1, p2, p3)
             if key in self.alloc_map:
                 continue
