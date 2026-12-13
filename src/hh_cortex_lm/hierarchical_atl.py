@@ -757,6 +757,8 @@ class HierarchicalATL96:
         n_bins_w: int = 15,
         pre_bins: int = 8,
         teach_end: int = 13,
+        eta_sens: float = 0.045,
+        eta_pred: float = 0.028,
     ):
         W = len(word_ids)
         b_steps = int(round(10.0 / self.dt))
@@ -788,7 +790,7 @@ class HierarchicalATL96:
             1.65, 0.14,
             0.14, 0.12,
             1.60, 2.00,
-            0.045,                 # eta_sens
+            float(eta_sens),       # eta_sens (L2/3 paradigmatic plasticity rate)
             0.96, 0.24,            # w_budget=0.96, w_cap_sens=0.24
             0.0025, 6.5,           # eta_homeo, tgt_hz
             1.05,                  # base_mult
@@ -796,7 +798,7 @@ class HierarchicalATL96:
             0.34, 1.05,            # g_can_wm, c_jump_wm
             np.exp(-dt / 18000.0), # d_can_wm (18s persistent concept memory!)
             0.38,                  # w_atl_to_wm (real-time spike-by-spike ATL->SemWM NMDA conductance!)
-            0.028, 0.18,           # eta_pred, w_cap_pred (ATL-Pred-96 local concept predictor!)
+            float(eta_pred), 0.18, # eta_pred, w_cap_pred (L5-Ant lifelong concept predictor!)
             0.028,                 # w_ie_wm
         ], dtype=np.float32))
 

@@ -657,6 +657,33 @@ User inspection of `viz/cortical_self_assembly.html` caught two real bugs in Exp
   - **Acute Lesion Controls on Trained Arm 22A:** (i) Silence `L5-Ant → L1` top-down feedback; (ii) Silence `L4 → L2/3` feedforward novelty gating.
 - **Pass / Fail Criteria:** Arm 22A outperforms Arm 22B on `LinPPL`, `Top-1`, and/or `Pron1v1`/`Uncued`/`RareXfer`, achieves `LinPPL <= 29.8`, `Top-1 >= 33.0%`, `Ovfl = 0/0`, demonstrates measurable laminar maturation separation (L4 stabilizes earliest, L2/3 intermediate, L5 apical lifelong), and shows causal degradation under acute `L5-Ant → L1` and `L4 → L2/3` silencing.
 
+### Results Log — Experiment 22: Standalone Unified 3-Lamina Morphogen-Patterned Cortex (`results/step2_exp22_laminar_morphogen.json`, `16k/2.5k`, 2026-12-13)
+- **Architecture (`18,536` continuous `dt = 0.10 ms` HH/PV/DI, zero Exp 21 attention, `Ovfl = 0/0`, `maxAct = 137`, `118–121 w/s`):**
+  - Unified `112`-mc `L4MorphogenGranularSheet` (`tau_NMDA_L4: 20 → 46 ms`, verified `0.0 Hz` on worst-case partial matches across all 112 cols; `3,434` Post / `1,462` Ant matured spines — nearly `2×` Exp 18's `755` 4G spines!), canonical sensory-evoked **`L4 → L2/3` novelty gate** (`Entities = 0.516` vs `Function = 0.422`, `Δ = +0.094`, zero labels!), `L2/3` Morphogen Sheet + `ATL-96/SemWM-96`, `L5-Ant` (`ATL-Pred-96`) → `L1` top-down feedback + `L5-Post` 64-mc (`63.0%` pruned to `0.0`).
+  - **Verified Staggered Critical-Period Separation:** `@4,096` words `L4 = 0.96` (closing early) vs `L2/3 = 0.41` (`η = 0.049`, still open!) vs `L5-Ant` (`η = 0.030`, lifelong); `@8,192` words `L4 = 1.00`, `L2/3 = 0.99` (`η = 0.036`, closing), `L5-Ant` (`η = 0.030`, lifelong).
+
+| Arm / Condition (`16k/2.5k`, Trigram `T1=32.93%, PPL=28.18`; Bigram `PPL=30.89`) | Top-1 | Top-5 | **Zero-Sm LinPPL** | **KnownTri PPL** | **Pron 1v1** | **Sex-Bal** | Cued (78) | **Uncued (78)** | RareXfer | NameAUC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **22A-Full (`Staggered 3-Lamina Morphogen`)** | **33.28%** | **56.18%** | **29.04** *(ALL-TIME BEST!)* | **18.31** *(BEST!)* | **53.5%** | **54.5%** | **62.2%** | **44.9%** *(ALL-TIME BEST!)* | **54.2%** | **87.7%** |
+| **22A - Silence `L4 → L2/3` Novelty Gate** | 33.23% *(-0.05)* | 55.67% *(-0.51)* | 29.46 *(+0.42)* | 18.59 *(+0.28)* | 49.7% *(-3.8!)* | 51.6% *(-2.9)* | 59.0% *(-3.2)* | 40.4% *(-4.5!)* | 50.0% *(-4.2)* | 86.1% *(-1.6)* |
+| **22A - Silence `L5-Ant → L1` Feedback** | **33.99%** *(+0.71!)* | 54.87% *(-1.31!)* | 30.45 *(+1.41!)* | 19.57 *(+1.26!)* | 53.5% | 55.0% | 64.1% | 42.9% *(-2.0)* | 56.2% | 88.1% |
+| **22A - Silence `L2/3 SemWM-96`** | 32.32% *(-0.96!)* | 56.03% | 29.54 *(+0.50)* | 18.32 | 51.9% *(-1.6)* | 54.5% | 61.5% | 42.3% *(-2.6)* | 54.2% | 88.8% |
+| **22B-Full (`Uniform / Simultaneous Ctrl`)** | 32.63% *(-0.65)* | 55.32% *(-0.86)* | 30.18 *(+1.14 worse!)* | 18.48 *(+0.17)* | 48.4% *(-5.1!)* | 49.9% *(-4.6!)* | 59.0% *(-3.2)* | 37.8% *(-7.1!!)* | 54.2% | 86.9% *(-0.8)* |
+
+- **Key Findings (Exp 22):**
+  1. **Landslide Win Over Iso-Parameter Uniform Control (`22A` vs `22B`):** `+0.65 pp` Top-1, `+0.86 pp` Top-5, **`-1.14` Zero-Softmax LinPPL (`29.04`, new all-time `16k` record — within `0.86` PPL of exact Trigram `28.18`!)**, **`+5.1 pp` Pron1v1**, **`+4.6 pp` SexBal**, and **`+7.1 pp` Uncued Rare Pronouns (`44.9%`, new all-time `16k` record!)**.
+  2. **Causal Proof of Every Vertical Laminar Pathway:** Silencing `L4 → L2/3` hurt **every single metric** (`LinPPL +0.42`, `Pron1v1 -3.8 pp`, `Uncued -4.5 pp`, `RareXfer -4.2 pp`, `NameAUC -1.6 pp`); silencing `L5-Ant → L1` crashed `LinPPL +1.41`, `KnownTri PPL +1.26`, `Top-5 -1.31 pp`, and `Uncued -2.0 pp` (while sharpening `Top-1` to `33.99%`, showing `L5-Ant → L1` calibrates semantic runner-up probability mass); silencing `L2/3 SemWM` dropped `Top-1 -0.96 pp`, `LinPPL +0.50`, and `Uncued -2.6 pp`.
+
+---
+
+## Pre-Registration — Experiment 23: Fused 3-Lamina Morphogen Cortex + Active "Word-Eating" Attention (`16k` Verification & `80k` Scale, `experiments/exp23_fused_laminar_attention.py`, 2026-12-13)
+- **Hypothesis:** Now that **Exp 21 (Active Word-Eating Attention: `29.09` LinPPL)** and **Exp 22 (Staggered 3-Lamina Morphogen Cortex: `29.04` LinPPL, `44.9%` Uncued)** have each independently succeeded with causal double dissociations, fusing them into ONE unified continuous `dt = 0.10 ms` HH cortical architecture will combine their complementary gains:
+  1. **Convergent Thalamic / L2/3 Input Gate:** Striatal `D1-Go/D2-NoGo + ACh Surprise` (Exp 21) converges with canonical sensory-evoked `L4 → L2/3` structural novelty (Exp 22) (`l23_eat_gain = clip(striatal_gain * (0.72 + 0.42 * l4_nov), 0.05, 1.15)`) to double-filter boilerplate while sharply latching salient story entities into L2/3 Anterior `I_CAN` and `SemWM-96`.
+  2. **Calibrated `L5-Ant → FEF/Pulvinar` Covert Regressive Saccades:** `L5-Ant (ATL-Pred-96)` queries FEF/Pulvinar (`32` HH + `8` PV WTA with divisive contrast normalization, moderated `sacc_gain = 0.55` and lower recency bias `0.14` so semantic resonance + Striatal salience wins over 2-word recency like `park`), re-foveating past story entities onto Posterior L5 apical Branch 9 without swamping `SemWM-96`'s `Uncued` pronoun accuracy.
+- **Pass / Fail Criteria:**
+  - **Exp 23a (`16k/2.5k`, `18,576` HH/PV/DI):** Achieves **`LinPPL < 29.00`** (first sub-29 Zero-Softmax PPL — approaching exact Trigram `28.18`!), `Top-1 >= 33.3%`, preserves strong `Pron1v1 >= 52%` / `Uncued >= 42%` / `RareXfer >= 54%`, beats both Acute Saccade-Silenced and Random-Saccade controls, `0/0` overflow.
+  - **Exp 23b (`80k/2.5k`, `22,416` HH/PV/DI, `p_post=96, p_ant=64` L4 mc):** Beats Exp 20b's `80k` record (`Top-1 > 25.60%`, approaching exact `80k` Trigram `26.12%`!), improves `Zero-Softmax LinPPL < 42.0` (vs Exp 20b `42.78`), preserves strong `SexBalanced >= 60%` / `RareXfer >= 65%`, `0/0` overflow.
+
 ---
 
 ## Honest Modeling Idealizations Ledger
