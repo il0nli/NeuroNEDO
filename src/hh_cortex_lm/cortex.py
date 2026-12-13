@@ -247,7 +247,8 @@ _STM_SOURCE = """
                 gcan_eff = g_can_max * (c2 / (c2 + K_CAN * K_CAN));
                 stp_x += stp_drec * (1.0f - stp_x);
             }
-            float I_word = in_on ? word_drive[(g * vocab + wid) * NGRP + grp_id] : 0.0f;
+            float gain = (g_can_max > 0.0f) ? word_gain[wi] : 1.0f;
+            float I_word = in_on ? word_drive[(g * vocab + wid) * NGRP + grp_id] * gain : 0.0f;
             float Vs_prev = Vs;
             pyr_step_mid_can(lut4, Vs, Vd, m, h, n, pM, I_base + I_word, 0.0f, 0.0f, gn, gg, gcan_eff, dt);
             if (Vs_prev < SPK_TH && Vs >= SPK_TH) {
@@ -364,8 +365,8 @@ _STM_SOURCE = """
 """
 
 _STM_KERNEL = mx.fast.metal_kernel(
-    name="hh_dual_stm_v1",
-    input_names=["lut", "prm", "iprm", "st", "wGi", "ptrs", "idx", "ibg", "cell_dcan", "words", "word_drive"],
+    name="hh_dual_stm_v2",
+    input_names=["lut", "prm", "iprm", "st", "wGi", "ptrs", "idx", "ibg", "cell_dcan", "words", "word_drive", "word_gain"],
     output_names=["sto", "wGo", "out_rates"],
     source=_STM_SOURCE,
     header=_STM_HEADER,
@@ -414,6 +415,7 @@ _LTM_SOURCE = """
     const float th_d = fprm[16], th_p = fprm[17], gamma_p = fprm[18], gamma_d = fprm[19];
     const float stdp_ltd = fprm[20];
     const float dUd = fprm[21];
+    const float eta_stm_scale = fprm[22]; // slower plasticity on long-range distal apical STM synapses (j >= NPREV)
 
     bool isE = tid < (uint)NE;
     bool act = tid < (uint)N;
@@ -554,7 +556,8 @@ _LTM_SOURCE = """
                         for (int j = 0; j < NPRE; j++) {
                             float e = pre_elig[j];
                             if (e > 1e-4f) {
-                                float wv = W_out[col_off + j] + step_a * e;
+                                float sc = (j < NPREV) ? 1.0f : eta_stm_scale;
+                                float wv = W_out[col_off + j] + (step_a * sc) * e;
                                 W_out[col_off + j] = clamp(wv, 0.0f, w_max);
                             }
                         }
@@ -566,9 +569,10 @@ _LTM_SOURCE = """
                             for (int j = 0; j < NPRE; j++) {
                                 float e = pre_elig[j];
                                 if (e > 1e-4f) {
+                                    float sc = (j < NPREV) ? 1.0f : eta_stm_scale;
                                     float wv = W_out[col_off + j];
-                                    if (ltp) wv += eta * gamma_p * e * (w_max - wv);
-                                    else     wv -= eta * gamma_d * e * wv;
+                                    if (ltp) wv += (eta * sc) * gamma_p * e * (w_max - wv);
+                                    else     wv -= (eta * sc) * gamma_d * e * wv;
                                     W_out[col_off + j] = clamp(wv, 0.0f, w_max);
                                 }
                             }
@@ -580,7 +584,8 @@ _LTM_SOURCE = """
                         for (int j = 0; j < NPRE; j++) {
                             float e = pre_elig[j];
                             if (e > 1e-4f) {
-                                float wv = W_out[col_off + j] + step_c * e;
+                                float sc = (j < NPREV) ? 1.0f : eta_stm_scale;
+                                float wv = W_out[col_off + j] + (step_c * sc) * e;
                                 W_out[col_off + j] = clamp(wv, 0.0f, w_max);
                             }
                         }
@@ -681,6 +686,9 @@ class UnifiedHHCortex:
         dt: float = 0.10,
         seed: int = 7,
         use_stm: bool = True,
+        item_habituation: bool = False,
+        hab_tau_s: float = 12.0,
+        hab_deplete: float = 0.65,
     ):
         self.vocab_size = int(vocab_size)
         self.p_ctx = int(p_ctx)
@@ -696,6 +704,9 @@ class UnifiedHHCortex:
         self.k_word_code = int(k_word_code)
         self.dt = float(dt)
         self.use_stm = bool(use_stm)
+        self.item_habituation = bool(item_habituation)
+        self.hab_tau_s = float(hab_tau_s)
+        self.hab_deplete = float(hab_deplete)
 
         # Presynaptic LTM channels: 128 prev-word + (p_ctx*n_grp=64) STM Context + (p_item*n_grp=32) STM Item = 224
         self.n_prev_ch = 128
@@ -813,6 +824,8 @@ class UnifiedHHCortex:
         # Axonal delay buffer (2 bins = 20 ms) carrying last 2 bins across chunks
         self.delay_tail = np.zeros((2, self.n_pre), dtype=np.float32)
         self.prev_word_id = -1
+        # Local input-side synaptic resource x_hab per afferent word channel (1.0 = rested/novel, decays on rapid reuse)
+        self.input_hab = np.ones(self.vocab_size, dtype=np.float32)
 
         if reset_weights:
             rng = np.random.default_rng(self.rng_seed + 999)
@@ -865,12 +878,26 @@ class UnifiedHHCortex:
             prm[k, 14] = dt / c["stp_tau_rec_ms"]
             prm[k, 15] = dt
 
+        # Optional local input-side synaptic habituation (novelty gating into STM):
+        # Strictly local presynaptic depression per afferent word channel (recovers over hab_tau_s).
+        # Note: applied to Item populations only inside kernel? Actually let's pass per-word gain (W,)
+        # and only apply it to Item populations (g_can_max > 0) so STM Context still tracks pronouns/syntax!
+        word_gain = np.ones(W, dtype=np.float32)
+        if self.item_habituation:
+            rec = float(1.0 - np.exp(-0.200 / self.hab_tau_s))
+            for wi in range(W):
+                self.input_hab += rec * (1.0 - self.input_hab)
+                wid = int(word_ids[wi])
+                g_val = float(self.input_hab[wid])
+                word_gain[wi] = g_val
+                self.input_hab[wid] = max(0.05, g_val * (1.0 - self.hab_deplete))
+
         iprm_stm = mx.array(np.array([W, w_steps, 500, 1500, b_steps, self.vocab_size, *self.stm_idx_off], dtype=np.int32))
         out_stm = _STM_KERNEL(
             inputs=[
                 self.lut, mx.array(prm), iprm_stm, self.stm_st, self.stm_wG,
                 self.stm_ptrs, self.stm_idx, self.stm_ibg, self.stm_dcan,
-                mx.array(word_ids), self.stm_word_drive_mx,
+                mx.array(word_ids), self.stm_word_drive_mx, mx.array(word_gain),
             ],
             grid=(self.p_tot * self.stm_tg, 1, 1),
             threadgroup=(self.stm_tg, 1, 1),
@@ -941,6 +968,7 @@ class UnifiedHHCortex:
             kw.get("gamma_d", 0.45),
             kw.get("stdp_ltd", 0.05),   # plain STDP weak depression
             dt / 30.0,                  # dUd (30 ms dendritic voltage low-pass)
+            kw.get("eta_stm_scale", 1.0), # distal STM plasticity rate multiplier
         ], dtype=np.float32)
 
         iprm_ltm = mx.array(np.array([W, b_steps, n_bins_w, 5, 15, 1 if do_learn else 0], dtype=np.int32))
@@ -953,7 +981,7 @@ class UnifiedHHCortex:
             threadgroup=(self.ltm_tg, 1, 1),
             template=[
                 ("NE", self.n_ltm_e), ("NI", self.n_ltm_i),
-                ("NPRE", self.n_pre), ("PLAST", PLAST_MODES[plast_mode]),
+                ("NPRE", self.n_pre), ("NPREV", self.n_prev_ch), ("PLAST", PLAST_MODES[plast_mode]),
             ],
             output_shapes=[self.ltm_st.shape, self.W_ltm.shape, (W, self.n_ltm_e), (W, self.n_ltm_e), (W, self.n_ltm_e)],
             output_dtypes=[mx.float32, mx.float32, mx.float32, mx.float32, mx.float32],

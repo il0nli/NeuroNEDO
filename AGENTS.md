@@ -21,3 +21,4 @@ Biological faithfulness always outranks benchmark scores. Every experiment must 
   `PYTHONPATH=src .venv/bin/python benchmarks/bench_hh_solvers.py`
 - Step 2 STM/LTM + plasticity comparison:
   `PYTHONPATH=src .venv/bin/python experiments/exp01_stm_ltm_plasticity.py`
+- Post-run error diagnosis / second-opinion audit (optional): GPT 6.3 on high effort is available via `codex` / `prime-agent` for post-run failure diagnosis when token quota is available.
