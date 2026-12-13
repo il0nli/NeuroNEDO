@@ -1,0 +1,90 @@
+{
+  "mode": "scale80k",
+  "ceilings": {
+    "unigram_ppl": 113.99,
+    "bigram_top1_pct": 22.4,
+    "bigram_top5_pct": 46.77,
+    "bigram_ppl": 38.84,
+    "trigram_top1_pct": 26.12,
+    "trigram_top5_pct": 51.07,
+    "trigram_ppl": 35.0
+  },
+  "arms": [
+    {
+      "name": "Flagship: 4-Area BTSP Residual 80k (+STM)",
+      "n_total_hh_neurons": 9400,
+      "n_tri_allocated": 2048,
+      "n_4g_allocated": 512,
+      "n_train": 80000,
+      "n_eval_tokens": 1781,
+      "top1_pct": 17.35,
+      "top5_pct": 41.89,
+      "mrr": 0.2923,
+      "linear_spiking_ppl": 63.63,
+      "diag_softmax_rate_ppl": 82.47,
+      "sm_rate_beta": 2.0,
+      "diag_log_rate_ppl": 64.76,
+      "pronoun_acc": 40.25,
+      "n_pronouns": 159,
+      "name_auc": 63.64,
+      "n_long_names": 11,
+      "ltm_pre_hz": 1.21,
+      "plateaus_per_cell": 0.062,
+      "wmax_zones": {
+        "basal": 0.4,
+        "w2": 0.154,
+        "tri2048": 0.35,
+        "g4_512": 0.224,
+        "sem256": 0.0,
+        "stm": 0.017
+      },
+      "gen_samples": [
+        "once upon a boy time to the go inside to do something something special she knew she had to be careful not with his friends were happy again and saw that the park they they",
+        "tim was a little boy named lily one she had an go home and the park to go play with with her a friends boy named sue sue sue and his mom said no one could",
+        "lily went to the sky the little boy named came over and the end <eos> tom was very much better she knew she could go take some it is a little girl named was she always",
+        "she wanted to be help you but she saw something was very sad and his dad dad came to help the end said i m will help her mom said no i want more the",
+        "one day he was sad the but it is my box and saw that was the park and the old man he saw his mom gave them in the sky park and she was sad"
+      ],
+      "words_per_sec": 172.1,
+      "wall_s": 479.3
+    },
+    {
+      "name": "Flagship: 5-Area BTSP +Sem256 80k (+STM)",
+      "n_total_hh_neurons": 9720,
+      "n_tri_allocated": 2048,
+      "n_4g_allocated": 512,
+      "n_train": 80000,
+      "n_eval_tokens": 1781,
+      "top1_pct": 16.34,
+      "top5_pct": 40.71,
+      "mrr": 0.2833,
+      "linear_spiking_ppl": 65.69,
+      "diag_softmax_rate_ppl": 84.17,
+      "sm_rate_beta": 2.0,
+      "diag_log_rate_ppl": 67.28,
+      "pronoun_acc": 42.14,
+      "n_pronouns": 159,
+      "name_auc": 65.45,
+      "n_long_names": 11,
+      "ltm_pre_hz": 1.24,
+      "plateaus_per_cell": 0.065,
+      "wmax_zones": {
+        "basal": 0.4,
+        "w2": 0.15,
+        "tri2048": 0.35,
+        "g4_512": 0.045,
+        "sem256": 0.03,
+        "stm": 0.017
+      },
+      "gen_samples": [
+        "once upon a big time at it the other they took the park with he was still some of his mom when he was saw an some ice around and the saw that she saw",
+        "tim was a little girl girl who liked to help her you mom and she had never an old man was a time little boy named max was max a boy named named tim timmy and",
+        "lily went to the other and the old man who had lots of fun but then he saw that a great time to at it the ground some and saw his mom said that was an",
+        "she wanted to go back inside and the ground he saw a a big red car his friends one day she lily didn one t like a boy named named timmy he saw his mommy",
+        "one day he was an to go back on his mommy and daddy daddy had no lily she loved loved to help him she could make take the sky and saw that she had found"
+      ],
+      "words_per_sec": 166.4,
+      "wall_s": 495.67
+    }
+  ]
+}

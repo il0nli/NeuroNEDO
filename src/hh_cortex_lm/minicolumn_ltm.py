@@ -31,13 +31,14 @@ _LTM11_MC_SOURCE = """
     threadgroup float pre_elig[NPRE];
     threadgroup float astro_pop_s;
     threadgroup float fr_rel_s;
-    // Keep 10-branch dendritic arrays in on-chip threadgroup SRAM (~10.2 KB out of 32 KB) -> ZERO register spill!
-    threadgroup float tg_Vd[NE_MC][NBR];
-    threadgroup float tg_gA[NE_MC][NBR];
-    threadgroup float tg_gN[NE_MC][NBR];
-    threadgroup float tg_ca[NE_MC][NBR];
-    threadgroup float tg_ca_pk[NE_MC][NBR];
-    threadgroup float tg_ca_pre[NE_MC][NBR];
+    // Transposed [NBR][NE_MC] threadgroup SRAM -> ZERO 32-lane bank conflicts!
+    // In PLAST==0 (Urbanczik-Senn), omit unused tg_ca & tg_ca_pk -> 10.2 KB SRAM (2x occupancy on M5 Pro!)
+    threadgroup float tg_Vd[NBR][NE_MC];
+    threadgroup float tg_gA[NBR][NE_MC];
+    threadgroup float tg_gN[NBR][NE_MC];
+    threadgroup float tg_ca_pre[NBR][NE_MC];
+    threadgroup float tg_ca[PLAST ? NBR : 1][PLAST ? NE_MC : 1];
+    threadgroup float tg_ca_pk[PLAST ? NBR : 1][PLAST ? NE_MC : 1];
 
     const int n_words = iprm[0];
     const int b_steps = iprm[1];
@@ -73,23 +74,27 @@ _LTM11_MC_SOURCE = """
     const float g_sd_api    = fprm[38];  // distal apical-to-soma axial conductance (mS/cm^2)
     const float w_max_api   = fprm[39];  // apical max synaptic weight (prevents 48-ch STM flood)
     const float spk_scale   = fprm[40];  // somatic pre-onset spike count -> probability scale (e.g. 0.20..0.35)
+    const float i_noise_std = fprm[41];  // in-vivo OU synaptic background noise std (uA/cm^2, Destexhe 2003)
 
     bool isE = tid < (uint)NE_MC;
     bool act = tid < (uint)N;
     const int global_e = (int)g * NE_MC + (int)tid;
     const int tot_e = P_LTM * NE_MC;
 
-    // Each E thread exclusively owns its NBR * KMAX incoming dendritic weights!
+    // Cooperative 128-thread coalesced copy of this minicolumn's dendritic weights
     const int w_stride = NBR * KMAX;
-    if (isE) {
-        int base = global_e * w_stride;
-        for (int s = 0; s < w_stride; s++) W_out[base + s] = W_in[base + s];
-    }
+    const int mc_w_base = (int)g * NE_MC * w_stride;
+    const int mc_w_len  = NE_MC * w_stride;
+    for (int s = (int)tid; s < mc_w_len; s += TG_MC) W_out[mc_w_base + s] = W_in[mc_w_base + s];
 
     float Vs = 0.0f, m = 0.0f, h = 0.0f, n = 0.0f, pM = 0.0f;
     float gGs = 0.0f, gAi = 0.0f;
     float r_cell = 2.5f;
     float i_exc = 0.0f; // per-neuron intrinsic somatic excitability bias (learns local baseline rate!)
+    float i_ou = 0.0f;  // Ornstein-Uhlenbeck in-vivo somatic synaptic background noise (tau=3ms)
+    uint rng_st = (uint)(global_e * 747796405u + 2891336453u) ^ (uint)(n_words * 277803737u);
+    const float d_ou = metal::fast::exp(-dt / 3.0f);
+    const float s_ou = i_noise_std * metal::sqrt(max(0.0f, 1.0f - d_ou * d_ou));
 
     const int E_SLEN = 8 + 4 * NBR;
     const int MC_SLEN = NE_MC * E_SLEN + NI_MC * 4 + 1;
@@ -103,10 +108,10 @@ _LTM11_MC_SOURCE = """
         r_cell = st_in[off + 6];
         i_exc  = st_in[off + 7];
         for (int b = 0; b < NBR; b++) {
-            tg_Vd[tid][b] = st_in[off + 8 + b];
-            tg_gA[tid][b] = st_in[off + 8 + NBR + b];
-            tg_gN[tid][b] = st_in[off + 8 + 2 * NBR + b];
-            tg_ca[tid][b] = st_in[off + 8 + 3 * NBR + b];
+            tg_Vd[b][tid] = st_in[off + 8 + b];
+            tg_gA[b][tid] = st_in[off + 8 + NBR + b];
+            tg_gN[b][tid] = st_in[off + 8 + 2 * NBR + b];
+            if (PLAST == 1) tg_ca[b][tid] = st_in[off + 8 + 3 * NBR + b];
         }
     } else if (act) {
         uint j = tid - NE_MC;
@@ -123,11 +128,14 @@ _LTM11_MC_SOURCE = """
         atomic_store_explicit(&nE_at[1], 0, memory_order_relaxed);
         atomic_store_explicit(&nI_at[1], 0, memory_order_relaxed);
     }
-    threadgroup_barrier(mem_flags::mem_threadgroup);
+    threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
 
     int step_idx = 0;
     const float g_sd_tot = 4.0f * g_sd_basal + 4.0f * g_sd_obl + 2.0f * g_sd_api;
     const float dt_h = 0.5f * dt;
+    const float g_quiet_d = BR_GLD + BR_GDS;
+    const float inv_quiet_d = 1.0f / g_quiet_d;
+    const float exp_quiet_d = metal::fast::exp(-dt * g_quiet_d);
     for (int w = 0; w < n_words; w++) {
         for (int j = (int)tid; j < NPRE; j += TG_MC) pre_elig[j] = 0.0f;
         int pred_spk = 0;
@@ -135,7 +143,10 @@ _LTM11_MC_SOURCE = """
         float vs_pre_sum = 0.0f;
         uint plat_mask = 0u;
         if (isE) {
-            for (int b = 0; b < NBR; b++) { tg_ca_pk[tid][b] = 0.0f; tg_ca_pre[tid][b] = 0.0f; }
+            for (int b = 0; b < NBR; b++) {
+                if (PLAST == 1) tg_ca_pk[b][tid] = 0.0f;
+                tg_ca_pre[b][tid] = 0.0f;
+            }
         }
         float target_val = isE ? targets[w * tot_e + global_e] : 0.0f;
 
@@ -160,8 +171,8 @@ _LTM11_MC_SOURCE = """
                         float r = pre_cur[pre_id];
                         if (r > 1e-4f) drv = fma(W_out[br_off + k], r, drv);
                     }
-                    tg_gA[tid][br] += drv * (ampa_gain * fr);
-                    tg_gN[tid][br] += drv * (nmda_gain * fr);
+                    tg_gA[br][tid] += drv * (ampa_gain * fr);
+                    tg_gN[br][tid] += drv * (nmda_gain * fr);
                 }
             }
 
@@ -178,14 +189,23 @@ _LTM11_MC_SOURCE = """
 
                 if (isE) {
                     gGs *= dG;
-                    float Is = I_bg_e + I_jit + i_exc + (is_teach ? I_teach * target_val : 0.0f);
+                    if (i_noise_std > 0.0f) {
+                        // Fast 2-sample Irwin-Hall zero-mean unit-variance PRNG -> OU synaptic conductance noise
+                        rng_st = rng_st * 1664525u + 1013904223u;
+                        float u_a = (float)(rng_st >> 8) * (1.0f / 16777216.0f);
+                        rng_st = rng_st * 1664525u + 1013904223u;
+                        float u_b = (float)(rng_st >> 8) * (1.0f / 16777216.0f);
+                        float z_n = (u_a + u_b - 1.0f) * 2.4494897f; // zero-mean, std=1.0
+                        i_ou = i_ou * d_ou + s_ou * z_n;
+                    }
+                    float Is = I_bg_e + I_jit + i_exc + i_ou + (is_teach ? I_teach * target_val : 0.0f);
                     float Vs0 = Vs, m0 = m, h0 = h, n0 = n, pM0 = pM;
 
                     float sum_gVd0 = 0.0f;
                     #pragma unroll
                     for (int br = 0; br < NBR; br++) {
                         float gb = (br < 4) ? g_sd_basal : ((br < 8) ? g_sd_obl : g_sd_api);
-                        sum_gVd0 = fma(gb, tg_Vd[tid][br], sum_gVd0);
+                        sum_gVd0 = fma(gb, tg_Vd[br][tid], sum_gVd0);
                     }
 
                     // Pass 0: midpoint HH soma at t + dt/2
@@ -205,32 +225,42 @@ _LTM11_MC_SOURCE = """
                     float Vinf_s0 = (gNa0 * PYR_ENA + (gK0 + gM0) * PYR_EK + PYR_GLS * PYR_EL + gGs * E_GABA + sum_gVd0 + Is) / gtot_s0;
                     float Vs_mid = Vinf_s0 + (Vs0 - Vinf_s0) * metal::fast::exp(-dt_h * gtot_s0);
 
-                    // Single fused loop over 10 branches: decay gA/gN, 1 LUT lookup for B(Vd), advance Vd & Ca!
+                    // Single fused loop over 10 branches with bit-exact quiet-branch fast-path!
                     float sum_gVd_mid = 0.0f;
+                    const float Vinf_quiet = (BR_GLD * PYR_EL + BR_GDS * Vs_mid) * inv_quiet_d;
                     #pragma unroll
                     for (int br = 0; br < NBR; br++) {
-                        float ga_b = tg_gA[tid][br] * dA;
-                        float gn_b = tg_gN[tid][br] * dN;
-                        tg_gA[tid][br] = ga_b;
-                        tg_gN[tid][br] = gn_b;
+                        float ga_b = tg_gA[br][tid] * dA;
+                        float gn_b = tg_gN[br][tid] * dN;
+                        tg_gA[br][tid] = ga_b;
+                        tg_gN[br][tid] = gn_b;
 
-                        float vb0 = tg_Vd[tid][br];
-                        float B = lut_b_nmda(lut4, vb0);
-                        float gNb = gn_b * B;
-                        float gtot_d = BR_GLD + ga_b + gNb + BR_GDS;
-                        float Vinf_d = (BR_GLD * PYR_EL + (ga_b + gNb) * E_EXC + BR_GDS * Vs_mid) / gtot_d;
-                        float vb1 = Vinf_d + (vb0 - Vinf_d) * metal::fast::exp(-dt * gtot_d);
-                        tg_Vd[tid][br] = vb1;
+                        float vb0 = tg_Vd[br][tid];
+                        float vb1;
+                        float gNb = 0.0f;
+                        if (ga_b + gn_b < 1e-6f) {
+                            // Bit-exact analytical step when branch has zero synaptic conductance (skips LUT + exp + div!)
+                            vb1 = Vinf_quiet + (vb0 - Vinf_quiet) * exp_quiet_d;
+                        } else {
+                            float B = lut_b_nmda(lut4, vb0);
+                            gNb = gn_b * B;
+                            float gtot_d = g_quiet_d + ga_b + gNb;
+                            float Vinf_d = (BR_GLD * PYR_EL + (ga_b + gNb) * E_EXC + BR_GDS * Vs_mid) / gtot_d;
+                            vb1 = Vinf_d + (vb0 - Vinf_d) * metal::fast::exp(-dt * gtot_d);
+                        }
+                        tg_Vd[br][tid] = vb1;
                         float gb = (br < 4) ? g_sd_basal : ((br < 8) ? g_sd_obl : g_sd_api);
                         sum_gVd_mid = fma(gb, 0.5f * (vb0 + vb1), sum_gVd_mid);
 
-                        float ca_n = a_nmda_ca * (gNb / (gNb + 0.08f));
-                        float bap = max(0.0f, (Vs_mid - vb1) - 45.0f) * 0.025f;
-                        float cab = tg_ca[tid][br] * dCa + dt * (ca_n + a_vgcc_ca * bap);
-                        tg_ca[tid][br] = cab;
-                        if (is_teach && cab > tg_ca_pk[tid][br]) tg_ca_pk[tid][br] = cab;
+                        if (PLAST == 1) {
+                            float ca_n = a_nmda_ca * (gNb / (gNb + 0.08f));
+                            float bap = max(0.0f, (Vs_mid - vb1) - 45.0f) * 0.025f;
+                            float cab = tg_ca[br][tid] * dCa + dt * (ca_n + a_vgcc_ca * bap);
+                            tg_ca[br][tid] = cab;
+                            if (is_teach && cab > tg_ca_pk[br][tid]) tg_ca_pk[br][tid] = cab;
+                        }
                         if (is_pre) {
-                            if (PLAST == 0) tg_ca_pre[tid][br] += min(vb1, -2.0f);
+                            if (PLAST == 0) tg_ca_pre[br][tid] += min(vb1, -2.0f);
                             if (vb1 > -35.0f) plat_mask |= (1u << br);
                         }
                     }
@@ -292,7 +322,7 @@ _LTM11_MC_SOURCE = """
                 out_n_plateaus[w * tot_e + global_e] = (float)popcount(plat_mask);
                 float inv_pre = 1.0f / (float)(n_pre_bins * b_steps);
                 for (int br = 0; br < NBR; br++) {
-                    tg_ca_pre[tid][br] = (PLAST == 0) ? (tg_ca_pre[tid][br] * inv_pre) : tg_ca[tid][br];
+                    tg_ca_pre[br][tid] = (PLAST == 0) ? (tg_ca_pre[br][tid] * inv_pre) : tg_ca[br][tid];
                 }
                 float cell_hz = (float)pred_spk * (1000.0f / (float)(n_pre_bins * 10));
                 r_cell += tnf_alpha * (cell_hz - r_cell);
@@ -324,7 +354,7 @@ _LTM11_MC_SOURCE = """
                         int br_off = cell_base + br * KMAX;
                         float sc = (br < 4) ? 1.0f : ((br < 8) ? 0.65f : eta_distal);
                         if (PLAST == 0) {
-                            float r_br_local = 1.0f / (1.0f + metal::fast::exp(-(tg_ca_pre[tid][br] - us_v_half) / us_v_beta));
+                            float r_br_local = 1.0f / (1.0f + metal::fast::exp(-(tg_ca_pre[br][tid] - us_v_half) / us_v_beta));
                             // br_split_err == 0: legacy branch-local
                             // br_split_err == 1: basal=branch-local (immune to STM/oblique), oblique/apical=max(soma, local) (residual + self-limiting!)
                             // br_split_err == 2: pure somatic residual on ALL branches (with local ceiling max(soma, local))
@@ -337,26 +367,29 @@ _LTM11_MC_SOURCE = """
                                 int pre_id = conn_idx[br_off + k];
                                 if (pre_id < 0) break;
                                 float e = pre_elig[pre_id];
-                                e_norm = fma(e, e, e_norm);
+                                if (e > 1e-4f) e_norm = fma(e, e, e_norm);
                             }
                             float inv_norm = 1.0f / e_norm;
                             float step_us = (eta * sc * inv_norm) * err * (err > 0.0f ? dser : 1.0f);
                             float w_cap = (br >= 8) ? w_max_api : w_max;
+                            bool do_tnf = (tnf_mult < 0.99999f);
                             for (int k = 0; k < KMAX; k++) {
                                 int pre_id = conn_idx[br_off + k];
                                 if (pre_id < 0) break;
-                                float wv = W_out[br_off + k] * tnf_mult;
                                 float e = pre_elig[pre_id];
-                                if (e > 1e-4f) wv += step_us * e;
-                                W_out[br_off + k] = clamp(wv, 0.0f, w_cap);
+                                if (e > 1e-4f || do_tnf) {
+                                    float wv = W_out[br_off + k] * tnf_mult;
+                                    if (e > 1e-4f) wv += step_us * e;
+                                    W_out[br_off + k] = clamp(wv, 0.0f, w_cap);
+                                }
                             }
                         } else {
                             // Mode 1: 10-Branch bAP-Segregated Biophysical Calcium Plasticity + SK explaining-away
-                            float cpk = tg_ca_pk[tid][br];
+                            float cpk = tg_ca_pk[br][tid];
                             bool ltp = (cpk >= th_p);
                             bool ltd = (!ltp) && (cpk >= th_d);
                             if (ltp || ltd || tnf_mult < 1.0f) {
-                                float ea = (ltp && sk_ca_sat > 0.0f) ? clamp(1.0f - tg_ca_pre[tid][br] / sk_ca_sat, 0.10f, 1.0f) : 1.0f;
+                                float ea = (ltp && sk_ca_sat > 0.0f) ? clamp(1.0f - tg_ca_pre[br][tid] / sk_ca_sat, 0.10f, 1.0f) : 1.0f;
                                 for (int k = 0; k < KMAX; k++) {
                                     int pre_id = conn_idx[br_off + k];
                                     if (pre_id < 0) break;
@@ -385,10 +418,10 @@ _LTM11_MC_SOURCE = """
         st_out[off + 6] = r_cell;
         st_out[off + 7] = i_exc;
         for (int b = 0; b < NBR; b++) {
-            st_out[off + 8 + b] = tg_Vd[tid][b];
-            st_out[off + 8 + NBR + b] = tg_gA[tid][b];
-            st_out[off + 8 + 2 * NBR + b] = tg_gN[tid][b];
-            st_out[off + 8 + 3 * NBR + b] = tg_ca[tid][b];
+            st_out[off + 8 + b] = tg_Vd[b][tid];
+            st_out[off + 8 + NBR + b] = tg_gA[b][tid];
+            st_out[off + 8 + 2 * NBR + b] = tg_gN[b][tid];
+            st_out[off + 8 + 3 * NBR + b] = (PLAST == 1) ? tg_ca[b][tid] : 0.0f;
         }
     } else if (act) {
         uint j = tid - NE_MC;
@@ -519,7 +552,10 @@ class MultiCoreHHCortex(MultiBranchHHCortex):
         self.delay_tail = np.zeros((2, self.n_pre), dtype=np.float32)
         if getattr(self, "conj_area", None) is not None:
             self.conj_area.reset_state()
-        mx.eval(self.mc_st, self.W_ltm11)
+        if hasattr(self, "W_ltm11"):
+            mx.eval(self.mc_st, self.W_ltm11)
+        else:
+            mx.eval(self.mc_st)
 
     def run_chunk(
         self,
@@ -535,82 +571,103 @@ class MultiCoreHHCortex(MultiBranchHHCortex):
         word_ids = np.asarray(word_ids, dtype=np.int32)
         W = len(word_ids)
         dt = self.dt
-        n_bins_w = 20
+        kw = plasticity_kwargs or {}
+        n_bins_w = int(kw.get("n_bins_w", 20))
         b_steps = int(round(10.0 / dt))
         w_steps = b_steps * n_bins_w
         n_bins_tot = W * n_bins_w
-
-        # 1. Dual-STM kernel (12 threadgroups across 12 GPU cores)
-        prm = np.zeros((self.p_tot, 16), dtype=np.float32)
-        tau_x = 20.0
-        for k, c in enumerate(self.stm_pops):
-            prm[k, 0] = c["w_ee"]; prm[k, 1] = c["w_ei"]
-            prm[k, 2] = np.exp(-dt / c["tau_NMDA"]); prm[k, 3] = np.exp(-dt / SYN_PARAMS.tau_GABA)
-            prm[k, 4] = np.exp(-dt / SYN_PARAMS.tau_AMPA); prm[k, 5] = np.exp(-dt / tau_x)
-            prm[k, 6] = eta_vogels_stm if do_learn else 0.0
-            prm[k, 7] = 2.0 * (5.0 * 0.001) * tau_x
-            prm[k, 8] = 1.0; prm[k, 9] = 15.0; prm[k, 10] = dt / 1000.0
-            prm[k, 11] = c["g_can_max"]; prm[k, 12] = c["c_can_jump"]
-            prm[k, 13] = c["stp_U"]; prm[k, 14] = dt / c["stp_tau_rec_ms"]; prm[k, 15] = dt
-
-        word_gain = np.ones(W, dtype=np.float32)
-        if self.item_habituation:
-            rec = float(1.0 - np.exp(-0.200 / self.hab_tau_s))
-            for wi in range(W):
-                self.input_hab += rec * (1.0 - self.input_hab)
-                wid = int(word_ids[wi])
-                g_val = float(self.input_hab[wid])
-                word_gain[wi] = g_val
-                self.input_hab[wid] = max(0.05, g_val * (1.0 - self.hab_deplete))
-
-        kw = plasticity_kwargs or {}
         pre_bins = int(kw.get("pre_bins", 5))
         teach_end = int(kw.get("teach_end", 15))
-        # Strict zero-lookahead lock: STM sensory onset starts at exact same step as LTM teaching onset!
-        iprm_stm = mx.array(np.array([W, w_steps, pre_bins * b_steps, teach_end * b_steps, b_steps, self.vocab_size, *self.stm_idx_off], dtype=np.int32))
-        out_stm = _STM_KERNEL(
-            inputs=[
-                self.lut, mx.array(prm), iprm_stm, self.stm_st, self.stm_wG,
-                self.stm_ptrs, self.stm_idx, self.stm_ibg, self.stm_dcan,
-                mx.array(word_ids), self.stm_word_drive_mx, mx.array(word_gain),
-            ],
-            grid=(self.p_tot * self.stm_tg, 1, 1), threadgroup=(self.stm_tg, 1, 1),
-            template=[
-                ("NE", self.stm_ne), ("NI", self.stm_ni), ("TG", self.stm_tg),
-                ("SLEN", self.stm_slen), ("PLEN", self.stm_plen),
-                ("NGRP", self.n_grp), ("P_TOT", self.p_tot),
-            ],
-            output_shapes=[self.stm_st.shape, self.stm_wG.shape, (n_bins_tot, self.p_tot, self.n_grp)],
-            output_dtypes=[mx.float32, mx.float32, mx.float32],
-        )
-        self.stm_st, self.stm_wG, stm_rates_mx = out_stm
-        mx.eval(self.stm_st, self.stm_wG, stm_rates_mx)
-        stm_rates = np.array(stm_rates_mx, dtype=np.float32)
+
+        # 1. Dual-STM kernel (12 threadgroups) + optional Conjunctive L2/3 kernel launched CONCURRENTLY on GPU!
+        stm_rates_mx = None
+        if self.use_stm:
+            prm = np.zeros((self.p_tot, 16), dtype=np.float32)
+            tau_x = 20.0
+            for k, c in enumerate(self.stm_pops):
+                prm[k, 0] = c["w_ee"]; prm[k, 1] = c["w_ei"]
+                prm[k, 2] = np.exp(-dt / c["tau_NMDA"]); prm[k, 3] = np.exp(-dt / SYN_PARAMS.tau_GABA)
+                prm[k, 4] = np.exp(-dt / SYN_PARAMS.tau_AMPA); prm[k, 5] = np.exp(-dt / tau_x)
+                prm[k, 6] = eta_vogels_stm if do_learn else 0.0
+                prm[k, 7] = 2.0 * (5.0 * 0.001) * tau_x
+                prm[k, 8] = 1.0; prm[k, 9] = 15.0; prm[k, 10] = dt / 1000.0
+                prm[k, 11] = c["g_can_max"]; prm[k, 12] = c["c_can_jump"]
+                prm[k, 13] = c["stp_U"]; prm[k, 14] = dt / c["stp_tau_rec_ms"]; prm[k, 15] = dt
+
+            word_gain = np.ones(W, dtype=np.float32)
+            if self.item_habituation:
+                rec = float(1.0 - np.exp(-(n_bins_w * 0.010) / self.hab_tau_s))
+                for wi in range(W):
+                    self.input_hab += rec * (1.0 - self.input_hab)
+                    wid = int(word_ids[wi])
+                    g_val = float(self.input_hab[wid])
+                    word_gain[wi] = g_val
+                    self.input_hab[wid] = max(0.05, g_val * (1.0 - self.hab_deplete))
+
+            # Strict zero-lookahead lock: STM sensory onset starts at exact same step as LTM teaching onset!
+            iprm_stm = mx.array(np.array([W, w_steps, pre_bins * b_steps, teach_end * b_steps, b_steps, self.vocab_size, *self.stm_idx_off], dtype=np.int32))
+            out_stm = _STM_KERNEL(
+                inputs=[
+                    self.lut, mx.array(prm), iprm_stm, self.stm_st, self.stm_wG,
+                    self.stm_ptrs, self.stm_idx, self.stm_ibg, self.stm_dcan,
+                    mx.array(word_ids), self.stm_word_drive_mx, mx.array(word_gain),
+                ],
+                grid=(self.p_tot * self.stm_tg, 1, 1), threadgroup=(self.stm_tg, 1, 1),
+                template=[
+                    ("NE", self.stm_ne), ("NI", self.stm_ni), ("TG", self.stm_tg),
+                    ("SLEN", self.stm_slen), ("PLEN", self.stm_plen),
+                    ("NGRP", self.n_grp), ("P_TOT", self.p_tot),
+                ],
+                output_shapes=[self.stm_st.shape, self.stm_wG.shape, (n_bins_tot, self.p_tot, self.n_grp)],
+                output_dtypes=[mx.float32, mx.float32, mx.float32],
+            )
+            self.stm_st, self.stm_wG, stm_rates_mx = out_stm
+
+        # Queue Conjunctive L2/3 HH kernel BEFORE mx.eval so STM (12 cores) + Conj (4-16 cores) overlap in parallel!
+        cj_rates_mx = None
+        pw1_arr = np.empty(W, dtype=np.int32)
+        pw2_arr = np.empty(W, dtype=np.int32)
+        if self.zero_collision_layout:
+            for wi in range(W):
+                pw1_arr[wi] = self.prev_word_id if wi == 0 else int(word_ids[wi - 1])
+                pw2_arr[wi] = self.prev2_word_id if wi == 0 else (self.prev_word_id if wi == 1 else int(word_ids[wi - 2]))
+            if self.conj_area is not None:
+                cj_rates_mx = self.conj_area.run_chunk(
+                    pw1_arr, pw2_arr, I_bg_e=1.0, g_ampa_in=0.028, g_nmda_in=0.085, n_bins_w=n_bins_w, sync=False,
+                )
+
+        to_eval = []
+        if stm_rates_mx is not None:
+            to_eval.extend([self.stm_st, self.stm_wG, stm_rates_mx])
+        if cj_rates_mx is not None:
+            to_eval.extend([self.conj_area.st, cj_rates_mx])
+        if to_eval:
+            mx.eval(*to_eval)
 
         # 2. Assemble 20-ms axonally delayed presynaptic stream
-        stm_flat = np.maximum(0.0, stm_rates.reshape(n_bins_tot, self.p_tot * self.n_grp) - 2.0) / 45.0
-        ctx_stream = np.clip(stm_flat[:, :self.n_ctx_ch], 0.0, 1.0)
-        item_stream = np.clip(stm_flat[:, self.n_ctx_ch:], 0.0, 1.0)
-        if not self.use_stm:
-            ctx_stream[:] = 0.0
-            item_stream[:] = 0.0
+        if stm_rates_mx is not None:
+            stm_rates = np.array(stm_rates_mx, dtype=np.float32)
+            stm_flat = np.maximum(0.0, stm_rates.reshape(n_bins_tot, self.p_tot * self.n_grp) - 2.0) / 45.0
+            ctx_stream = np.clip(stm_flat[:, :self.n_ctx_ch], 0.0, 1.0)
+            item_stream = np.clip(stm_flat[:, self.n_ctx_ch:], 0.0, 1.0)
+        else:
+            stm_rates = np.zeros((n_bins_tot, self.p_tot, self.n_grp), dtype=np.float32)
+            ctx_stream = np.zeros((n_bins_tot, self.n_ctx_ch), dtype=np.float32)
+            item_stream = np.zeros((n_bins_tot, self.n_item_ch), dtype=np.float32)
 
         if self.zero_collision_layout:
             prev1_stream = np.zeros((n_bins_tot, self.n_prev_ch), dtype=np.float32)
             prev2_stream = np.zeros((n_bins_tot, self.n_prev2_ch), dtype=np.float32)
-            # Clean decaying sensory trace across the word (zeroed after bin 14 so prior word clears before next word!)
+            # Clean decaying sensory trace across the word (zeroed before word end so prior word clears cleanly!)
             dec1 = np.exp(-np.arange(n_bins_w, dtype=np.float32) * 10.0 / 90.0) * 2.5
             dec2 = np.exp(-np.arange(n_bins_w, dtype=np.float32) * 10.0 / 120.0) * 1.8
             if kw.get("pre_start", 0) > 0:
-                dec1[14:] = 0.0
-                dec2[14:] = 0.0
-            pw1_arr = np.empty(W, dtype=np.int32)
-            pw2_arr = np.empty(W, dtype=np.int32)
+                cut = max(pre_bins + 2, n_bins_w - 6)
+                dec1[cut:] = 0.0
+                dec2[cut:] = 0.0
             for wi in range(W):
-                pw1 = self.prev_word_id if wi == 0 else int(word_ids[wi - 1])
-                pw2 = self.prev2_word_id if wi == 0 else (self.prev_word_id if wi == 1 else int(word_ids[wi - 2]))
-                pw1_arr[wi] = pw1
-                pw2_arr[wi] = pw2
+                pw1 = int(pw1_arr[wi])
+                pw2 = int(pw2_arr[wi])
                 b0 = wi * n_bins_w
                 if 0 <= pw1 < self.n_prev_ch:
                     prev1_stream[b0:b0 + n_bins_w, pw1] = dec1
@@ -620,8 +677,8 @@ class MultiCoreHHCortex(MultiBranchHHCortex):
                 elif self.conj_l23_mode == "hybrid":
                     if 0 <= pw2 < 128:
                         prev2_stream[b0:b0 + n_bins_w, pw2] = dec2
-            if self.conj_area is not None:
-                cj_rates = self.conj_area.run_chunk(pw1_arr, pw2_arr, I_bg_e=1.0, g_ampa_in=0.028, g_nmda_in=0.085)
+            if cj_rates_mx is not None:
+                cj_rates = np.array(cj_rates_mx, dtype=np.float32)
                 cj_norm = np.clip(cj_rates / 45.0, 0.0, 2.0) * 1.4
                 if self.conj_l23_mode == "pure":
                     prev2_stream[:, :] = cj_norm
@@ -691,6 +748,7 @@ class MultiCoreHHCortex(MultiBranchHHCortex):
             kw.get("g_sd_api", 0.018),
             kw.get("w_max_api", kw.get("w_max", 0.18)),
             kw.get("spk_scale", 0.25),
+            kw.get("i_noise_std", 0.0),
         ], dtype=np.float32)
 
         pre_start = int(kw.get("pre_start", 0))

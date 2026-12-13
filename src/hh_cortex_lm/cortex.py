@@ -219,36 +219,39 @@ _STM_SOURCE = """
     }
     threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
 
-    const int ns = n_words * w_steps;
+    const int n_bins_w = w_steps / bs;
     int bi = 0;
+    int s = 0;
     const float cells_per_grp = (float)NE / (float)NGRP;
     const float dur_bin_s = (float)bs * dt * 0.001f;
 
-    for (int s = 0; s < ns; s++) {
-        int cur = s & 1;
-        int nxt = cur ^ 1;
-        if (tid == 0) {
-            atomic_store_explicit(&nE_at[nxt], 0, memory_order_relaxed);
-            atomic_store_explicit(&nI_at[nxt], 0, memory_order_relaxed);
-        }
-
-        int wi = s / w_steps;
-        int within = s - wi * w_steps;
-        bool in_on = (within >= on_start && within < on_end);
+    for (int wi = 0; wi < n_words; wi++) {
         int wid = words[wi];
-        bool spk = false;
+        float gain_w = (g_can_max > 0.0f) ? word_gain[wi] : 1.0f;
+        float I_word_w = isE ? (word_drive[(g * vocab + wid) * NGRP + grp_id] * gain_w) : 0.0f;
+        int within = 0;
+        for (int b = 0; b < n_bins_w; b++) {
+            for (int kb = 0; kb < bs; kb++) {
+                int cur = s & 1;
+                int nxt = cur ^ 1;
+                if (tid == 0) {
+                    atomic_store_explicit(&nE_at[nxt], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nI_at[nxt], 0, memory_order_relaxed);
+                }
 
-        if (isE) {
-            gn *= dN; gg *= dG; xE *= dX;
-            float gcan_eff = 0.0f;
-            if (g_can_max > 0.0f) {
-                c_can *= d_can;
-                float c2 = c_can * c_can;
-                gcan_eff = g_can_max * (c2 / (c2 + K_CAN * K_CAN));
-                stp_x += stp_drec * (1.0f - stp_x);
-            }
-            float gain = (g_can_max > 0.0f) ? word_gain[wi] : 1.0f;
-            float I_word = in_on ? word_drive[(g * vocab + wid) * NGRP + grp_id] * gain : 0.0f;
+                bool in_on = (within >= on_start && within < on_end);
+                bool spk = false;
+
+                if (isE) {
+                    gn *= dN; gg *= dG; xE *= dX;
+                    float gcan_eff = 0.0f;
+                    if (g_can_max > 0.0f) {
+                        c_can *= d_can;
+                        float c2 = c_can * c_can;
+                        gcan_eff = g_can_max * (c2 / (c2 + K_CAN * K_CAN));
+                        stp_x += stp_drec * (1.0f - stp_x);
+                    }
+                    float I_word = in_on ? I_word_w : 0.0f;
             float Vs_prev = Vs;
             pyr_step_mid_can(lut4, Vs, Vd, m, h, n, pM, I_base + I_word, 0.0f, 0.0f, gn, gg, gcan_eff, dt);
             if (Vs_prev < SPK_TH && Vs >= SPK_TH) {
@@ -341,7 +344,9 @@ _STM_SOURCE = """
             fr_s = clamp(1.0f - abeta * (astro_s - ath) / ath, 0.0f, 1.0f);
         }
 
-        if ((s + 1) % bs == 0) {
+                s++;
+                within++;
+            }
             if (tid < (uint)NGRP && bi < nbo) {
                 int qval = atomic_exchange_explicit(&bin_grp_q[tid], 0, memory_order_relaxed);
                 float rate_hz = ((float)qval * 0.001f) / (cells_per_grp * dur_bin_s);

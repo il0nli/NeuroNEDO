@@ -285,9 +285,41 @@ Added **Area 4 — Layer-2/3 Rigotti (2013) Nonlinear Mixed-Selectivity HH Coinc
 
 ---
 
+## Results Log — Experiments 12 & 13: GPU Acceleration & 5-Area BTSP HH Cortex (`results/step2_exp12_abl16k.json`, `step2_exp13_btsp_*.json`, 2026-12-13)
+
+### Part A — Bit-Exact GPU Kernel Optimizations & Fluent-Reading Cadence (`150 ms/word`)
+- Transposed dendritic SRAM `[NBR][NE_MC]` (zero bank conflicts), compile-time `PLAST==0` calcium gate (halved SRAM → 2× occupancy), bit-exact analytical quiet-branch fast-path (`ga+gn < 1e-6`), coalesced 128-thread weight copies, division-free nested STM loop, parallel STM+Conj+Sem GPU dispatch, compact sparse active-channel lists (`MAX_ACT=128` out of `3,424` channels), and `150 ms` fluent human reading cadence (`400 wpm`):
+  - **`3-Area NoSTM`:** `101 w/s → 260 w/s` (**`2.6×` faster**)
+  - **`3-Area +STM`:** `100 w/s → 200 w/s` (**`2.0×` faster**)
+  - **`5-Area FULL (9,720 HH/PV neurons, 25,600 active NMDA branches, 3,424 channels)`:** **`160–172 w/s`** (**`1.9×` faster than Exp 11** while simulating **`50%` more HH neurons & `5.6×` more channels!**)
+
+### Part B — Destexhe (2003) *In Vivo* OU Noise + Low-Rest Calibration + Zero-Collision BTSP/CREB Conjunctive HH (`16k/2.5k` & `80k/2.5k`)
+
+| Arm (`vocab=256`, `<unk>` excluded) | Scale | HH Neurons | Top-1 | Top-5 | MRR | Zero-Sm LinPPL | SmRt PPL | LogRt PPL | Pronoun | NameAUC | Pre Hz | Speed |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Exp 12 Arm 1: 3-Area Base +STM** | `16k/2.5k` | 6,200 | 24.96% | 44.58% | 0.3500 | 55.41 | 68.06 | — | 48.4% | 75.6% | 0.68 Hz | **200 w/s** |
+| **Exp 12 Arm 2: 4-Area RandConj-1280** | `16k/2.5k` | 8,440 | 19.42% | 43.82% | 0.3182 | 53.35 | 65.60 | — | 44.5% | 77.7% | 2.44 Hz | 176 w/s |
+| **Exp 12 Arm 3: 5-Area RandConj+Sem256** | `16k/2.5k` | 8,760 | 19.16% | 44.53% | 0.3152 | 54.62 | 67.22 | — | **54.2%** | 88.2% | 2.36 Hz | 163 w/s |
+| **Exp 13 Arm 1: 3-Area Base (asymExc)** | `16k/2.5k` | 6,200 | 23.30% | 45.39% | 0.3447 | **50.15** | 76.95 | **49.94** | 53.5% | 75.0% | 1.34 Hz | 196 w/s |
+| **Exp 13b Arm A: 4-Area BTSP Residual (`res=1.0`)** | `16k/2.5k` | 9,400 | **25.52%** | **45.99%** | **0.3655** | 52.53 | **57.55** | 52.43 | 50.6% | **90.3%** | 1.12 Hz | 171 w/s |
+| **Exp 13b Arm B: 4-Area BTSP Interp (`res=-1.0`)** | `16k/2.5k` | 9,400 | 14.67% | 39.49% | 0.2704 | 63.09 | 106.33 | 62.93 | 52.6% | 83.8% | 2.71 Hz | 171 w/s |
+| *Exact Ceilings (`16k/2.5k`)* | *Bi / Tri* | — | *27.74 / 32.93%* | *53.76 / 58.65%* | — | *30.89 / 28.18* | — | — | — | — | — | — |
+| **Exp 13 `80k` Arm 1: 4-Area BTSP Residual** | `80k/2.5k` | 9,400 | 17.35% | 41.89% | 0.2923 | 63.63 | 82.47 | 64.76 | 40.2% | 63.6% | 1.21 Hz | 172 w/s |
+| **Exp 13 `80k` Arm 2: 5-Area BTSP +Sem256** | `80k/2.5k` | **9,720** | 16.34% | 40.71% | 0.2833 | 65.69 | 84.17 | 67.28 | 42.1% | 65.5% | 1.24 Hz | 166 w/s |
+| *Exact Ceilings (`80k/2.5k`)* | *Bi / Tri* | — | *22.40 / 26.12%* | *46.77 / 51.07%* | — | *38.84 / 35.00* | — | — | — | — | — | — |
+
+### Key Findings (Exp 12–13)
+1. **First Sub-50 PPL (`49.94` LogRt / `50.15` Zero-Softmax LinPPL) & All-Time Best `MRR = 0.3655` / `SmRt = 57.55` / `16k NameAUC = 90.3%`:** Removing random-projection `29`-way collisions via BTSP/CREB zero-collision conjunctive HH + strict somatic residual explaining-away (`res_mix = 1.0`) + Destexhe OU noise (`2.2`) + Low-Rest (`Vh=-15, b=5.5`) beat our earlier `50k` records on **`3×` less data (`16k` words)** at **`171 w/s`**.
+2. **A/B Proof of Predictive Explaining-Away:** Removing explaining-away (`res_mix = -1.0` independent branches) double-counted basal + trigram drives (`Pre: 1.12 → 2.71 Hz`) and degraded `SmRt` by **`+48.8` PPL** (`57.55 → 106.33`) and Top-1 by **`-10.85 pp`** (`25.52% → 14.67%`).
+3. **Diagnostic Clue from `80k` Saturation:** On `80k` words, all `2,048` BTSP trigram cells and `512` 4-gram cells filled early (`~20k` words) and constant `eta = 0.011` pinned `Wmax(basal)=0.40, Wmax(tri)=0.35`, leaving a clear target for **synaptic consolidation / metaplasticity + higher-capacity BTSP / calibrated firing-rate competition** in Exp 14.
+4. **Interactive 3D Neural Mesh Animation Built (`viz/hh_cortex_mesh.html`):** Recorded real Before (`0.0%` Top-1/Top-5) vs After (`48.4%` Top-1 / `80.6%` Top-5 on a 32-word TinyStories passage) 5-Area HH telemetry (`viz/cortex_trace.json`) and commissioned `gpt-6.3-astra` (high effort) to build a standalone 447 KB offline interactive 3D/2.5D visualization.
+
+---
+
 ## Honest Modeling Idealizations Ledger
 Every biophysical simplification in the current codebase is recorded explicitly here:
-1. **Inter-area communication (`cortex.py`):** Intra-area STM synapses are individual spike-triggered CSR conductances; inter-area projections (`STM -> LTM`) currently pass `10 ms`-binned sub-assembly spike rates delayed by `20 ms` (2 bins) rather than individual inter-area axonal spikes. Every neuron in both STM and LTM still integrates full `dt = 0.10 ms` 2-comp HH ODEs.
+1. **Inter-area communication (`cortex.py`, `cortex_5area.py`):** Intra-area STM synapses are individual spike-triggered CSR conductances; inter-area projections pass `10 ms`-binned sub-assembly spike rates delayed by `20 ms` (2 bins) rather than individual inter-area axonal spikes. Every neuron across all 5 areas integrates full `dt = 0.10 ms` HH ODEs.
+2. **BTSP / CREB allocation bookkeeping (`conjunctive_hh.py`):** All `2,048` Trigram and `512` 4-Gram conjunctive neurons integrate full continuous `dt = 0.10 ms` 2-comp Traub–Miles HH + $\text{Mg}^{2+}$-NMDA + PV ODEs as verified zero-leak physical AND gates (`0.0 Hz` on partial match, `50–62.5 Hz` on full coincidence), while the one-shot synaptic allocation of newly repeating word contexts onto silent neurons (`allocate_causal_chunk`, strictly causal during training only, frozen during eval) is implemented as discrete causal bookkeeping rather than simulating dendritic spine growth inside the GPU kernel.
 2. **LTM shared PV pool (`cortex.py`):** LTM lateral inhibition broadcasts total LTM E spikes to the 128 Wang–Buzsáki PV HH cells and total PV spikes back to LTM E somata (`O(1)` uniform local PV pool) rather than sparse random E↔PV CSR within LTM.
 3. **Plasticity timing in LTM (`cortex.py`):** Dendritic calcium `ca_d` and pre-bAP dendritic voltage `u_d` evolve continuously at every `dt = 0.10 ms` step inside the HH kernel, while the weight update is applied once at the end of each `100 ms` teaching window using the pre-onset eligibility trace `e_pre` and peak teaching-window calcium `ca_peak` (equivalent to a slow 100 ms biochemical integration window).
 4. **Word-level sensory timing:** Words arrive at a fixed `200 ms` cadence (`50 ms` pre-onset predictive window + `100 ms` sensory onset + `50 ms` post-word settle) via fixed sparse binary random codes (`k = 8 / 512` LTM somata, `k = 6 / 128` prev-word channels, `4` STM Context and `2` STM Item sub-assemblies per word).
