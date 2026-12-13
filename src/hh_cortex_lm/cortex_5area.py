@@ -77,6 +77,7 @@ _LTM11_SPARSE_SOURCE = """
     const int burst_th      = iprm[5];
     const int pre_start     = iprm[6];
     const int tri_rule_mode = iprm[7];  // 0=legacy res_mix, 1=smooth fam mix, 2=bounded-efficacy Hebbian on tri/4g
+    const int br9_ch0       = iprm[8];  // >=0 enables baseline-subtracted excess association on 256 anterior br9 channels
     const int n_pre_bins    = max(1, pre_bins - pre_start);
 
     const float dt = fprm[0];
@@ -110,6 +111,11 @@ _LTM11_SPARSE_SOURCE = """
     const float nmda_wk_boost = fprm[45];  // weak-synapse NMDA gain boost (0 = off, strictly 0 at w=0!)
     const float w_prune       = fprm[46];  // microglia-style synaptic pruning threshold (w < w_prune -> 0)
     const float alpha_bas_hebb = fprm[47]; // bounded-efficacy local Hebbian scale on basal/skip2 (mode == 3)
+    const float g_sd_9_in     = fprm[48];  // separate branch-9 apical coupling (<=0 falls back to g_sd_api)
+    const float br9_alpha     = fprm[49];  // local synaptic conditional-burst trace rate on branch 9
+    const float br9_base_mult = fprm[50];  // baseline multiplier for excess association P(S|j) - mult*P(S)
+    const float br9_gain      = fprm[51];  // expressed synaptic weight gain for positive excess on branch 9
+    const float g_sd_9_eff    = (g_sd_9_in > 0.0f) ? g_sd_9_in : g_sd_api;
 
     bool isE  = tid < (uint)NE_MC;
     bool isPV = (tid >= (uint)NE_MC && tid < (uint)N_SOM_I);
@@ -119,8 +125,13 @@ _LTM11_SPARSE_SOURCE = """
 
     const int mc_w_base = (int)g * NPRE * NE_MC;
     const int mc_w_len  = NPRE * NE_MC;
+    const int mc_p9_base = (int)g * 256 * NE_MC;
+    const int mc_p9_len  = 256 * NE_MC;
     if (LEARN == 1) {
         for (int s = (int)tid; s < mc_w_len; s += TG_MC) W_out[mc_w_base + s] = W_in[mc_w_base + s];
+        if (br9_ch0 >= 0) {
+            for (int s = (int)tid; s < mc_p9_len; s += TG_MC) p9_out[mc_p9_base + s] = p9_in[mc_p9_base + s];
+        }
     }
 
     float Vs = 0.0f, m = 0.0f, h = 0.0f, n = 0.0f, pM = 0.0f;
@@ -128,11 +139,12 @@ _LTM11_SPARSE_SOURCE = """
     float r_cell = 2.5f;
     float i_exc = 0.0f;
     float i_ou = 0.0f;
+    float rho_burst = 0.004f;
     uint rng_st = 0u;
     const float d_ou = metal::fast::exp(-dt / 3.0f);
     const float s_ou = i_noise_std * metal::sqrt(max(0.0f, 1.0f - d_ou * d_ou));
 
-    const int E_SLEN = 11 + 3 * NBR;
+    const int E_SLEN = 12 + 3 * NBR;
     const int MC_SLEN = NE_MC * E_SLEN + (NI_MC + NI_DEND) * 4 + 1;
     const int mc_off = (int)g * MC_SLEN;
     float I_jit = (tid < (uint)N_SOM_I) ? ibg[(int)g * N_SOM_I + (int)tid] : 0.0f;
@@ -147,15 +159,16 @@ _LTM11_SPARSE_SOURCE = """
         int off = mc_off + (int)tid * E_SLEN;
         Vs = st_in[off + 0]; m = st_in[off + 1]; h = st_in[off + 2];
         n  = st_in[off + 3]; pM = st_in[off + 4]; gGs = st_in[off + 5];
-        r_cell   = st_in[off + 6];
-        i_exc    = st_in[off + 7];
-        i_ou     = st_in[off + 8];
-        rng_st   = as_type<uint>(st_in[off + 9]);
-        gG_basal = st_in[off + 10];
+        r_cell    = st_in[off + 6];
+        i_exc     = st_in[off + 7];
+        i_ou      = st_in[off + 8];
+        rng_st    = as_type<uint>(st_in[off + 9]);
+        gG_basal  = st_in[off + 10];
+        rho_burst = st_in[off + 11];
         for (int b = 0; b < NBR; b++) {
-            tg_Vd[b][tid] = st_in[off + 11 + b];
-            tg_gA[b][tid] = st_in[off + 11 + NBR + b];
-            tg_gN[b][tid] = st_in[off + 11 + 2 * NBR + b];
+            tg_Vd[b][tid] = st_in[off + 12 + b];
+            tg_gA[b][tid] = st_in[off + 12 + NBR + b];
+            tg_gN[b][tid] = st_in[off + 12 + 2 * NBR + b];
         }
     } else if (isPV || isDI) {
         uint j = tid - NE_MC;
@@ -177,7 +190,7 @@ _LTM11_SPARSE_SOURCE = """
     threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
 
     int step_idx = 0;
-    const float g_sd_tot = 4.0f * g_sd_basal + 4.0f * g_sd_obl + 2.0f * g_sd_api;
+    const float g_sd_tot = 4.0f * g_sd_basal + 4.0f * g_sd_obl + g_sd_api + g_sd_9_eff;
     const float dt_h = 0.5f * dt;
     const float g_quiet_d = BR_GLD + BR_GDS;
     const float inv_quiet_d = 1.0f / g_quiet_d;
@@ -254,9 +267,16 @@ _LTM11_SPARSE_SOURCE = """
                     int w_idx = mc_w_base + ch * NE_MC + (int)tid;
                     float wv = (LEARN == 1) ? W_out[w_idx] : W_in[w_idx];
                     if (wv > 1e-6f) {
-                        float wk_frac = (wv > max(1e-6f, w_prune)) ? (ampa_wk_K / (ampa_wk_K + wv)) : 0.0f;
-                        float a_m = (ampa_wk_boost > 0.0f) ? (1.0f + ampa_wk_boost * wk_frac) : 1.0f;
-                        float n_m = (nmda_wk_boost > 0.0f) ? (1.0f + nmda_wk_boost * wk_frac) : 1.0f;
+                        float a_m, n_m;
+                        if (br == 9 && br9_ch0 >= 0) {
+                            float wk9 = (wv > 0.0005f) ? (ampa_wk_K / (ampa_wk_K + wv)) : 0.0f;
+                            a_m = 1.0f + 0.50f * wk9;
+                            n_m = 1.0f + 1.00f * wk9;
+                        } else {
+                            float wk_frac = (wv > max(1e-6f, w_prune)) ? (ampa_wk_K / (ampa_wk_K + wv)) : 0.0f;
+                            a_m = (ampa_wk_boost > 0.0f) ? (1.0f + ampa_wk_boost * wk_frac) : 1.0f;
+                            n_m = (nmda_wk_boost > 0.0f) ? (1.0f + nmda_wk_boost * wk_frac) : 1.0f;
+                        }
                         drv_A[br] = fma(wv * a_m, r, drv_A[br]);
                         drv_N[br] = fma(wv * n_m, r, drv_N[br]);
                     }
@@ -296,7 +316,7 @@ _LTM11_SPARSE_SOURCE = """
                     float sum_gVd0 = 0.0f;
                     #pragma unroll
                     for (int br = 0; br < NBR; br++) {
-                        float gb = (br < 4) ? g_sd_basal : ((br < 8) ? g_sd_obl : g_sd_api);
+                        float gb = (br < 4) ? g_sd_basal : ((br < 8) ? g_sd_obl : ((br == 8) ? g_sd_api : g_sd_9_eff));
                         sum_gVd0 = fma(gb, tg_Vd[br][tid], sum_gVd0);
                     }
 
@@ -339,7 +359,7 @@ _LTM11_SPARSE_SOURCE = """
                             vb1 = Vinf_d + (vb0 - Vinf_d) * metal::fast::exp(-dt * gtot_d);
                         }
                         tg_Vd[br][tid] = vb1;
-                        float gb = (br < 4) ? g_sd_basal : ((br < 8) ? g_sd_obl : g_sd_api);
+                        float gb = (br < 4) ? g_sd_basal : ((br < 8) ? g_sd_obl : ((br == 8) ? g_sd_api : g_sd_9_eff));
                         sum_gVd_mid = fma(gb, 0.5f * (vb0 + vb1), sum_gVd_mid);
 
                         if (is_pre) {
@@ -426,6 +446,8 @@ _LTM11_SPARSE_SOURCE = """
                 out_teach_spk[w * tot_e + global_e] = (float)teach_spk;
                 if (LEARN == 1) {
                     float S_obs = (teach_spk >= burst_th) ? 1.0f : 0.0f;
+                    float rho_pre = rho_burst;
+                    rho_burst += 0.0010f * (S_obs - rho_burst);
                     float vs_pre_mean = vs_pre_sum / (float)(n_pre_bins * b_steps);
                     float r_vs = 1.0f / (1.0f + metal::fast::exp(-(vs_pre_mean - soma_v_half) / soma_v_beta));
 
@@ -466,6 +488,22 @@ _LTM11_SPARSE_SOURCE = """
                         float wv = W_out[w_idx];
                         float dw = 0.0f;
 
+                        if (br == 9 && br9_ch0 >= 0 && ch >= br9_ch0 && ch < br9_ch0 + 256) {
+                            // Local baseline-subtracted excess association: w* = gain * [P(S_i | j) - base_mult * P(S_i)]_+
+                            // Automatically suppresses ubiquitous function words ("the","and","was") to 0 while
+                            // learning clean, unvetoed entity->pronoun & entity->entity associations!
+                            float x_e = min(1.0f, 1.8f * e);
+                            float a_p = br9_alpha * x_e;
+                            int p_idx = mc_p9_base + (ch - br9_ch0) * NE_MC + (int)tid;
+                            float p_cur = p9_out[p_idx];
+                            p_cur = clamp(p_cur + a_p * (S_obs - p_cur), 0.0f, 1.0f);
+                            p9_out[p_idx] = p_cur;
+                            float excess = p_cur - br9_base_mult * rho_pre;
+                            float w_new = clamp(br9_gain * excess, 0.0f, min(br_wcap[9], 0.040f));
+                            if (w_new < 0.0005f) w_new = 0.0f;
+                            W_out[w_idx] = w_new;
+                            continue;
+                        }
                         if ((tri_rule_mode == 2 && (br == 5 || br == 6 || br == 7)) || (tri_rule_mode == 3 && br < 8)) {
                             // Local bounded-efficacy Hebbian rule: exact fixed point w* = w_cap * P(S=1 | j active)!
                             float x_e = min(1.0f, 0.65f * e);
@@ -481,6 +519,8 @@ _LTM11_SPARSE_SOURCE = """
                             float r_guarded = max(r_loc, res_mix * r_guard);
                             float r_use;
                             if (br < 4) {
+                                r_use = r_loc;
+                            } else if (br == 9 && tri_rule_mode == 2) {
                                 r_use = r_loc;
                             } else if (tri_rule_mode == 1 && (br == 5 || br == 6)) {
                                 r_use = mix(r_guarded, r_loc, mat);
@@ -511,10 +551,11 @@ _LTM11_SPARSE_SOURCE = """
         st_out[off + 8] = i_ou;
         st_out[off + 9] = as_type<float>(rng_st);
         st_out[off + 10] = gG_basal;
+        st_out[off + 11] = rho_burst;
         for (int b = 0; b < NBR; b++) {
-            st_out[off + 11 + b] = tg_Vd[b][tid];
-            st_out[off + 11 + NBR + b] = tg_gA[b][tid];
-            st_out[off + 11 + 2 * NBR + b] = tg_gN[b][tid];
+            st_out[off + 12 + b] = tg_Vd[b][tid];
+            st_out[off + 12 + NBR + b] = tg_gA[b][tid];
+            st_out[off + 12 + 2 * NBR + b] = tg_gN[b][tid];
         }
     } else if (isPV || isDI) {
         uint j = tid - NE_MC;
@@ -525,13 +566,13 @@ _LTM11_SPARSE_SOURCE = """
 """
 
 _LTM11_SPARSE_KERNEL = mx.fast.metal_kernel(
-    name="hh11_ltm_sparse_5area_v3",
+    name="hh11_ltm_sparse_5area_v4",
     input_names=[
-        "lut", "iprm", "fprm", "st_in", "W_in", "ibg", "di_prm", "targets",
+        "lut", "iprm", "fprm", "st_in", "W_in", "p9_in", "ibg", "di_prm", "targets",
         "bin_act_cnt", "bin_act_ch", "bin_act_br", "bin_act_val", "bin_di_drv",
         "w_elig_cnt", "w_elig_ch", "w_elig_br", "w_elig_val", "w_elig_eta", "w_elig_mat",
     ],
-    output_names=["st_out", "W_out", "out_pred_spk", "out_teach_spk", "out_n_plateaus"],
+    output_names=["st_out", "W_out", "p9_out", "out_pred_spk", "out_teach_spk", "out_n_plateaus"],
     source=_LTM11_SPARSE_SOURCE,
     header=_MB_HEADER,
 )
@@ -564,6 +605,7 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
         w_nascent_4g: float = 0.35,
         hab_tau_s: float = 15.0,
         hab_deplete: float = 0.35,
+        extra_stm_ch: int = 0,
     ):
         self.use_conj_tri = bool(use_conj_tri)
         self.use_conj_4g = bool(use_conj_4g)
@@ -593,7 +635,7 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
         self.ch_bank_0 = self.ch_4g_1          # 256-ch bank: Area 2 dedicated 256-ch Item OR Area 5 Semantic
         self.ch_bank_1 = self.ch_bank_0 + 256
         self.ch_stm_0 = self.ch_bank_1         # 96-ch legacy STM (64 ctx + 32 item) + optional BOS onset channel
-        self.ch_stm_1 = self.ch_stm_0 + 96
+        self.ch_stm_1 = self.ch_stm_0 + 96 + int(extra_stm_ch)
         self.n_pre_5 = self.ch_stm_1
 
         ch2br = np.zeros(self.n_pre_5, dtype=np.int32)
@@ -712,7 +754,7 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
 
         Vs0, Vd0, m0, h0, n0, pM0 = pyr_resting_state()
         Vpv0, hpv0, npv0 = pv_resting_state()
-        E_SLEN = 11 + 3 * N_BRANCH
+        E_SLEN = 12 + 3 * N_BRANCH
         MC_SLEN = NE_MC * E_SLEN + (NI_MC + NI_DEND) * 4 + 1
         lst = np.zeros(self.p_ltm * MC_SLEN, dtype=np.float32)
         for g in range(self.p_ltm):
@@ -726,7 +768,8 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
                 seed_u32 = np.uint32(((g * NE_MC + i + 1) * 747796405 + self.seed * 2654435761) & 0xFFFFFFFF)
                 lst[o + 9] = seed_u32.view(np.float32)
                 lst[o + 10] = 0.0
-                lst[o + 11:o + 11 + N_BRANCH] = Vd0
+                lst[o + 11] = 0.004  # initial slow postsynaptic teaching-burst baseline rho_burst (~1/256)
+                lst[o + 12:o + 12 + N_BRANCH] = Vd0
             bi = mc_off + NE_MC * E_SLEN
             for j in range(NI_MC + NI_DEND):
                 o = bi + j * 4
@@ -745,7 +788,7 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
             W0 = np.zeros((self.n_ltm_e, self.n_pre_5), dtype=np.float32)
             W0[:, 0:256] = rng_w.uniform(0.0004, 0.0012, size=(self.n_ltm_e, 256))
             W0[:, 256:self.ch_bank_1] = rng_w.uniform(0.00005, 0.00020, size=(self.n_ltm_e, self.ch_bank_1 - 256))
-            W0[:, self.ch_stm_0:self.ch_stm_1] = rng_w.uniform(0.00005, 0.00015, size=(self.n_ltm_e, 96))
+            W0[:, self.ch_stm_0:self.ch_stm_1] = rng_w.uniform(0.00005, 0.00015, size=(self.n_ltm_e, self.ch_stm_1 - self.ch_stm_0))
             # Optional weak apical continuity projection from dedicated Area 2 Item channel -> matching Area 3 word assembly
             if self.use_item256 and self.item_diag_w > 0.0 and hasattr(self, "word_ltm_codes"):
                 for w in range(2, self.vocab_size):
@@ -753,6 +796,7 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
                     W0[self.word_ltm_codes[w] > 0.5, ch] = self.item_diag_w
             W_t = W0.reshape(self.p_ltm, NE_MC, self.n_pre_5).transpose(0, 2, 1).copy()
             self.W_5area = mx.array(W_t.reshape(-1))
+            self.p_br9 = mx.zeros((self.p_ltm * 256 * NE_MC,), dtype=mx.float32)
             self.consol_c = np.zeros(self.n_pre_5, dtype=np.float32)
             self.consol_t = np.zeros(self.n_pre_5, dtype=np.int32)
             self.fam_f = np.zeros(self.n_pre_5, dtype=np.float32)
@@ -762,7 +806,7 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
             self.overflow_elig = 0
             self.max_act_seen = 0
             self.max_elig_seen = 0
-            mx.eval(self.mc_st_5, self.W_5area)
+            mx.eval(self.mc_st_5, self.W_5area, self.p_br9)
         else:
             mx.eval(self.mc_st_5)
 
@@ -773,7 +817,7 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
 
     def get_i_exc(self) -> np.ndarray:
         """Return per-E-neuron intrinsic somatic excitability bias vector (n_ltm_e,)."""
-        E_SLEN = 11 + 3 * N_BRANCH
+        E_SLEN = 12 + 3 * N_BRANCH
         MC_SLEN = NE_MC * E_SLEN + (NI_MC + NI_DEND) * 4 + 1
         st = np.array(self.mc_st_5, dtype=np.float32).reshape(self.p_ltm, MC_SLEN)
         return np.concatenate([st[g, :NE_MC * E_SLEN].reshape(NE_MC, E_SLEN)[:, 7] for g in range(self.p_ltm)])
@@ -1244,17 +1288,24 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
             kw.get("nmda_weak_boost", 0.0),
             kw.get("w_prune", 0.0),
             kw.get("alpha_bas_hebb", 0.05),
+            kw.get("g_sd_9", 0.0),
+            kw.get("br9_alpha", 0.015),
+            kw.get("br9_base_mult", 1.12),
+            kw.get("br9_gain", 1.60),
         ], dtype=np.float32)
 
         burst_th = int(kw.get("burst_th", 5))
         tri_rule_mode = int(kw.get("tri_rule_mode", 0))
+        br9_ch0 = int(kw.get("br9_ch0", -1))
         learn_id = 1 if do_learn else 0
         di_prm_mx = self.di_prm_het if kw.get("di_het", False) else self.di_prm_uni
-        iprm_ltm = mx.array(np.array([W, b_steps, n_bins_w, pre_bins, teach_end, burst_th, pre_start, tri_rule_mode], dtype=np.int32))
+        iprm_ltm = mx.array(np.array([W, b_steps, n_bins_w, pre_bins, teach_end, burst_th, pre_start, tri_rule_mode, br9_ch0], dtype=np.int32))
         w_out_shape = self.W_5area.shape if do_learn else (1,)
+        p9_in_mx = self.p_br9 if (br9_ch0 >= 0) else mx.zeros((1,), dtype=mx.float32)
+        p9_out_shape = self.p_br9.shape if (do_learn and br9_ch0 >= 0) else (1,)
         out_ltm = _LTM11_SPARSE_KERNEL(
             inputs=[
-                self.lut, iprm_ltm, mx.array(fprm), self.mc_st_5, self.W_5area,
+                self.lut, iprm_ltm, mx.array(fprm), self.mc_st_5, self.W_5area, p9_in_mx,
                 self.mc_ibg, di_prm_mx, mx.array(targets),
                 mx.array(bin_cnt), mx.array(bin_ch.reshape(-1)), mx.array(bin_br.reshape(-1)), mx.array(bin_val.reshape(-1)), mx.array(bin_di_drv),
                 mx.array(w_cnt), mx.array(w_ch.reshape(-1)), mx.array(w_br.reshape(-1)), mx.array(w_val.reshape(-1)), mx.array(w_eta.reshape(-1)), mx.array(w_mat.reshape(-1)),
@@ -1265,10 +1316,12 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
                 ("P_LTM", self.p_ltm), ("NPRE", self.n_pre_5),
                 ("MAX_ACT", MAX_ACT_BIN), ("MAX_ELIG", MAX_ELIG_W), ("LEARN", learn_id),
             ],
-            output_shapes=[self.mc_st_5.shape, w_out_shape, (W, self.n_ltm_e), (W, self.n_ltm_e), (W, self.n_ltm_e)],
-            output_dtypes=[mx.float32] * 5,
+            output_shapes=[self.mc_st_5.shape, w_out_shape, p9_out_shape, (W, self.n_ltm_e), (W, self.n_ltm_e), (W, self.n_ltm_e)],
+            output_dtypes=[mx.float32] * 6,
         )
-        self.mc_st_5, W_new, pred_spk, teach_spk, n_plat = out_ltm
+        self.mc_st_5, W_new, p9_new, pred_spk, teach_spk, n_plat = out_ltm
+        if do_learn and br9_ch0 >= 0:
+            self.p_br9 = p9_new
         if do_learn:
             if recycled_global_chs:
                 # Microglia synaptic pruning of stale recycled conjunctive neurons' outgoing LTM columns!

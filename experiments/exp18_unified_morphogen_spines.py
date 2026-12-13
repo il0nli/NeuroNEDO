@@ -72,11 +72,19 @@ def main():
         f"Trigram: T1={ceil['trigram_top1_pct']}% T5={ceil['trigram_top5_pct']}% PPL={ceil['trigram_ppl']}\n"
     )
 
-    # 1. Unified 16-column Developmental Morphogen Sheet (2,560 HH/PV neurons, ZERO hand-coded STM areas!)
+    # 1. Unified 16-column Developmental Morphogen Sheet (3,840 HH/PV neurons, 16 cols x 32 micro-assemblies = 512 ch, ZERO hand-coded STM!)
     sheet = MorphogenCorticalSheet(
-        vocab_size=256, p_col=16, n_grp=16, dt=0.10, seed=7,
+        vocab_size=256, p_col=16, n_grp=32, dt=0.10, seed=7,
         use_morphogens=True, use_critical_period=True,
     )
+    # Reverse lookup (col, grp) -> word for diagnostic telemetry only (never used in dynamics!)
+    _wd_np = np.array(sheet.word_drive_mx, dtype=np.float32).reshape(16, 256, 32)
+    ant_slot_word = {}
+    for _w in range(2, 256):
+        for _c in range(8, 16):
+            _gs = np.where(_wd_np[_c, _w] > 0.5)[0]
+            if len(_gs):
+                ant_slot_word[(_c, int(_gs[0]))] = vocab[_w]
 
     # 2. Structural-Spine Association Zone + 64-mc Area 3 Predictive Cortex (use_stm=False! Sheet replaces Areas 1 & 2!)
     cortex = FiveAreaHHCortex(
@@ -87,27 +95,31 @@ def main():
         use_item256=True, boundary_circuit=True,
         p_tri_mc=64, p_4g_mc=48,
         structural_conj=True, w_nascent_tri=1.00, w_nascent_4g=0.50,
+        extra_stm_ch=256,
     )
     C, mc_ibg = build_disjoint_minicolumn_code(256, p_ltm=64, hetero_span=0.85, seed=7)
     cortex.word_ltm_codes = C
     cortex.mc_ibg = mx.array(mc_ibg)
     cortex.reset_state(reset_weights=True)
 
-    # Route the 256 unified morphogen-sheet channels cleanly into Area 3's distal apical branches (8 & 9):
-    #   Posterior/Mid cols 0..10 (176 ch) -> branch 8 (context/syntactic)
-    #   Anterior cols 11..15 (80 ch)      -> branch 9 (persistent working memory)
+    # Route the 512 unified morphogen-sheet channels cleanly into Area 3's distal apical branches (8 & 9):
+    #   Posterior/Mid cols 0..7 (256 ch)  -> branch 8 (fast sensory + middle NMDA associative reverberation)
+    #   Anterior cols 8..15 (256 ch)      -> branch 9 (ZERO-COLLISION selective entity I_CAN working memory, unvetoed!)
     ch0 = cortex.ch_bank_0
-    cortex.ch2br[ch0 : ch0 + 176] = 8
-    cortex.ch2br[ch0 + 176 : ch0 + 256] = 9
+    ch_bos = ch0 + 512
+    cortex.ch2br[ch0 : ch0 + 256] = 8
+    cortex.ch2br[ch0 + 256 : ch0 + 512] = 9
+    cortex.ch2br[ch_bos] = 8
 
     kw = base_kw_exp13_anchor()
     kw.update(
         tau_NMDA_ltm=30.0, dec_cut=6, dec1_amp=1.8, dec2_amp=1.4, tri_amp=1.9, g4_amp=1.8,
         ampa_gain=1.40, nmda_gain=1.50, us_v_half=-16.5, us_v_beta=6.5,
-        g_sd_basal=0.074, g_sd_obl=0.092, g_sd_api=0.055,
-        w_max=0.52, w_max_obl=0.68, w_max_api=0.18,
+        g_sd_basal=0.074, g_sd_obl=0.092, g_sd_api=0.060, g_sd_9=0.078,
+        w_max=0.52, w_max_obl=0.68, w_max_api=0.28,
         I_bg_e=6.80, I_teach=13.8, burst_th=7,
-        eta_skip2=0.75, eta_tri=1.60, eta_4g=1.35, eta_distal=1.80,
+        eta_skip2=0.75, eta_tri=1.60, eta_4g=1.35, eta_distal=2.80,
+        br9_alpha=0.006, br9_base_mult=1.15, br9_gain=0.65,
         exc_spk_scale=0.060, exc_v_scale=0.15, eta_exc=0.003,
         w_conj_to_di=0.055, w_di_to_basal=0.032, tau_GABA_basal=15.0,
         di_fam_gated=True, di_het=True, unk_rel=0.25,
@@ -171,12 +183,15 @@ def main():
             p1_i, p2_i = int(pw1_arr[wi]), int(pw2_arr[wi])
             if 0 <= p1_i < 256: raw_pre[b0:b0 + n_bins_w, p1_i] = dec1
             if 0 <= p2_i < 256: raw_pre[b0:b0 + n_bins_w, 256 + p2_i] = dec2
-            if bos_arr[wi] > 0.05: raw_pre[b0:b0 + 6, cortex.ch_stm_0 + 64] = bos_arr[wi] * 1.2
+            if bos_arr[wi] > 0.05: raw_pre[b0:b0 + 6, ch_bos] = bos_arr[wi] * 1.2
 
         raw_pre[:, cortex.ch_tri_0:cortex.ch_tri_1] = np.clip(np.array(tri_mx, dtype=np.float32) / 60.0, 0.0, 2.0) * kw["tri_amp"]
         raw_pre[:, cortex.ch_4g_0:cortex.ch_4g_1] = np.clip(np.array(g4_mx, dtype=np.float32) / 50.0, 0.0, 2.0) * kw["g4_amp"]
-        sheet_norm = np.clip(np.maximum(0.0, sheet_r.reshape(n_bins_tot, 256) - 2.0) / 40.0, 0.0, 1.3)
-        raw_pre[:, ch0:ch0 + 256] = sheet_norm
+        # Posterior/Mid (cols 0..7): transient sensory/NMDA rates normalized by /35 Hz;
+        # Anterior (cols 8..15): delay-period I_CAN working-memory rates (6-14 Hz) normalized by /12 Hz!
+        sh_flat = sheet_r.reshape(n_bins_tot, 512)
+        raw_pre[:, ch0:ch0 + 256] = np.clip(np.maximum(0.0, sh_flat[:, :256] - 2.0) / 35.0, 0.0, 1.3)
+        raw_pre[:, ch0 + 256:ch0 + 512] = np.clip(np.maximum(0.0, sh_flat[:, 256:] - 2.0) / 12.0, 0.0, 1.3)
 
         delayed_pre = np.empty_like(raw_pre)
         delayed_pre[:2] = cortex.delay_tail_5
@@ -204,22 +219,25 @@ def main():
             kw["w_conj_to_di"], kw["w_di_to_basal"], np.exp(-dt / kw["tau_GABA_basal"]),
             kw["eta_skip2"], kw["eta_4g"], kw["ampa_weak_boost"], kw["ampa_weak_K"], kw["alpha_tri_hebb"],
             kw["nmda_weak_boost"], kw["w_prune"], 0.05,
+            kw["g_sd_9"], kw["br9_alpha"], kw["br9_base_mult"], kw["br9_gain"],
         ], dtype=np.float32)
-        iprm = mx.array(np.array([W, b_steps, n_bins_w, pre_bins, teach_end, int(kw["burst_th"]), pre_start, 2], dtype=np.int32))
+        br9_ch0 = -1  # Arm 18f-A: competitive local r_use = r_loc on Branch 9 with Bugs A+B+C fixed & 4-grp PM!
+        iprm = mx.array(np.array([W, b_steps, n_bins_w, pre_bins, teach_end, int(kw["burst_th"]), pre_start, 2, br9_ch0], dtype=np.int32))
         w_out_shape = cortex.W_5area.shape if do_learn else (1,)
+        p9_out_shape = cortex.p_br9.shape if do_learn else (1,)
         out = _LTM11_SPARSE_KERNEL(
             inputs=[
-                cortex.lut, iprm, mx.array(fprm), cortex.mc_st_5, cortex.W_5area, cortex.mc_ibg, cortex.di_prm_het, mx.array(targets),
+                cortex.lut, iprm, mx.array(fprm), cortex.mc_st_5, cortex.W_5area, cortex.p_br9, cortex.mc_ibg, cortex.di_prm_het, mx.array(targets),
                 mx.array(bin_cnt), mx.array(bin_ch.reshape(-1)), mx.array(bin_br.reshape(-1)), mx.array(bin_val.reshape(-1)), mx.array(bin_di_drv),
                 mx.array(w_cnt), mx.array(w_ch.reshape(-1)), mx.array(w_br.reshape(-1)), mx.array(w_val.reshape(-1)), mx.array(w_eta.reshape(-1)), mx.array(w_mat.reshape(-1)),
             ],
             grid=(cortex.p_ltm * TG_MC, 1, 1), threadgroup=(TG_MC, 1, 1),
             template=[("NE_MC", NE_MC), ("NI_MC", NI_MC), ("NI_DEND", NI_DEND), ("TG_MC", TG_MC),
                       ("P_LTM", cortex.p_ltm), ("NPRE", cortex.n_pre_5), ("MAX_ACT", MAX_ACT_BIN), ("MAX_ELIG", MAX_ELIG_W), ("LEARN", 1 if do_learn else 0)],
-            output_shapes=[cortex.mc_st_5.shape, w_out_shape, (W, cortex.n_ltm_e), (W, cortex.n_ltm_e), (W, cortex.n_ltm_e)],
-            output_dtypes=[mx.float32] * 5,
+            output_shapes=[cortex.mc_st_5.shape, w_out_shape, p9_out_shape, (W, cortex.n_ltm_e), (W, cortex.n_ltm_e), (W, cortex.n_ltm_e)],
+            output_dtypes=[mx.float32] * 6,
         )
-        cortex.mc_st_5, W_new, pred_spk, teach_spk, _ = out
+        cortex.mc_st_5, W_new, p9_new, pred_spk, teach_spk, _ = out
         if do_learn:
             if recycled_chs:
                 m_np = np.ones((1, cortex.n_pre_5, 1), dtype=np.float32)
@@ -228,15 +246,17 @@ def main():
                 cortex.fam_f[recycled_chs] = 0.0; cortex.fam_t[recycled_chs] = cortex.word_clock
                 cortex.consol_c[recycled_chs] = 0.0; cortex.consol_t[recycled_chs] = cortex.word_clock
             cortex.W_5area = W_new
-        mx.eval(cortex.mc_st_5, cortex.W_5area, pred_spk, teach_spk)
+            cortex.p_br9 = p9_new
+        mx.eval(cortex.mc_st_5, cortex.W_5area, cortex.p_br9, pred_spk, teach_spk)
         if return_sheet:
-            return np.array(pred_spk, np.float32), np.array(teach_spk, np.float32), sheet_r.reshape(W, n_bins_w, 16, 16).mean(axis=1)
+            return np.array(pred_spk, np.float32), np.array(teach_spk, np.float32), sheet_r.reshape(W, n_bins_w, 16, 32).mean(axis=1)
         return np.array(pred_spk, np.float32), np.array(teach_spk, np.float32)
 
     def capture_developmental_snapshot(stage_id: str, label: str, words_seen: int, maturity: float) -> dict:
         """Freeze weights & record a rich snapshot of self-organization on the 32-word probe passage + 512-word eval slice."""
-        # Save live dynamic states so training continues seamlessly after snapshot
+        # Save ALL live dynamic states (including input_hab!) so snapshots NEVER contaminate training!
         snap_sh = sheet.st
+        snap_hab = sheet.input_hab.copy()
         snap_ltm = (cortex.mc_st_5, cortex.conj_tri.st, cortex.conj_4g.st, cortex.delay_tail_5.copy(),
                     cortex.prev_word_id, cortex.prev2_word_id, cortex.prev3_word_id, cortex.bos_trace, cortex.word_clock)
 
@@ -250,19 +270,18 @@ def main():
 
         # 2) Measure structural connectome & spine metrics
         W_all = cortex.get_W_dense()
-        W_sh = W_all[:, ch0:ch0 + 256].reshape(cortex.n_ltm_e, 16, 16)
+        W_sh = W_all[:, ch0:ch0 + 512].reshape(cortex.n_ltm_e, 16, 32)
         col_w_mean = [round(float(W_sh[:, c, :].mean()), 5) for c in range(16)]
         col_w_nz_pct = [round(100.0 * float(np.mean(W_sh[:, c, :] > 1e-6)), 1) for c in range(16)]
         basal_pruned_pct = round(100.0 * float(np.mean(W_all[:, :256] <= 1e-6)), 1)
         all_pruned_pct = round(100.0 * float(np.mean(W_all <= 1e-6)), 1)
 
-        # Sample top-12 strongest basal links and top-16 strongest morphogen-column->word links for visual mesh edges
-        W_word_bas = (C @ W_all[:, :256]) / (C.sum(axis=1, keepdims=True) + 1e-6)  # (256, 256)
-        W_word_col = (C @ W_all[:, ch0:ch0 + 256]) / (C.sum(axis=1, keepdims=True) + 1e-6)  # (256, 256)
+        # Sample top-16 strongest morphogen-column->word links for visual mesh edges
+        W_word_col = (C @ W_all[:, ch0:ch0 + 512]) / (C.sum(axis=1, keepdims=True) + 1e-6)  # (256, 512)
         probe_wids = list(dict.fromkeys(int(x) for x in passage_ids))
         col_to_word_edges = []
         for c in range(16):
-            c_strengths = W_word_col[probe_wids, c * 16:(c + 1) * 16].max(axis=1)
+            c_strengths = W_word_col[probe_wids, c * 32:(c + 1) * 32].max(axis=1)
             top_j = np.argsort(-c_strengths)[:3]
             for j in top_j:
                 if c_strengths[j] > 0.00008:
@@ -283,9 +302,10 @@ def main():
                 motif=f"{vocab[s1]} {vocab[s0]}" if (s0 >= 0 and s1 >= 0) else None,
             ))
 
-        # 3) Run the 32-word probe passage and record live per-word sheet column activity + Top-5 predictions
+        # 3) Warm up realistic reading habituation (512 words) + <eos> boundary, then record the 32-word probe passage!
         sheet.reset_state()
         cortex.reset_state(reset_weights=False)
+        _ = run_unified_chunk(np.append(eval_ids[:512], w2i["<eos>"]), do_learn=False, maturity=maturity, return_sheet=False)
         ps_p, _, sh_p = run_unified_chunk(passage_ids, do_learn=False, maturity=maturity, return_sheet=True)
         _, rs_p = decode_reverse_cosine(ps_p, C)
         passage_steps = []
@@ -302,14 +322,22 @@ def main():
                 if rk <= 5: p_t5 += 1
             else:
                 rk = None
+            active_ant = [
+                ant_slot_word[(c, g)]
+                for c in range(8, 16)
+                for g in range(32)
+                if sh_p[t, c, g] > 5.0 and (c, g) in ant_slot_word
+            ]
             passage_steps.append(dict(
                 step=t, word=vocab[wid], rank=rk,
                 col_hz_16=[round(float(x), 1) for x in sh_p[t].mean(axis=1)],
+                active_ant_words=active_ant,
                 top3=[dict(word=vocab[int(j)], prob=round(float(probs[j - 1]), 3)) for j in top5_i[:3]],
             ))
 
-        # Restore live dynamic states
+        # Restore ALL live dynamic states identically
         sheet.st = snap_sh
+        sheet.input_hab[:] = snap_hab
         (cortex.mc_st_5, cortex.conj_tri.st, cortex.conj_4g.st, cortex.delay_tail_5,
          cortex.prev_word_id, cortex.prev2_word_id, cortex.prev3_word_id, cortex.bos_trace, cortex.word_clock) = snap_ltm
 
@@ -388,15 +416,22 @@ def main():
     eos_id = w2i["<eos>"]
     male_ids = [w2i[w] for w in MALE_PRONOUNS if w in w2i]
     fem_ids = [w2i[w] for w in FEMALE_PRONOUNS if w in w2i]
-    name_ids = [w2i[w] for w in COMMON_NAMES if w in w2i]
+    ext_names = list(dict.fromkeys(list(COMMON_NAMES) + ["timmy", "tim", "tom", "sam", "max", "ben", "lily", "mia", "lucy", "anna", "emma"]))
+    name_ids = [w2i[w] for w in ext_names if w in w2i]
     tri_map = cortex.conj_tri.alloc_map
 
-    t1_l, t5_l, rr_l, nll_l, kt_t1, kt_nll, pron_l, name_l, sil_l = [], [], [], [], [], [], [], [], []
+    t1_l, t5_l, rr_l, nll_l, kt_t1, kt_nll, pron_l, pron_pair_l, pron_pair_m, pron_pair_f, pron_subj_l, pron_cued_l, pron_uncued_l, name_l, sil_l = [], [], [], [], [], [], [], [], [], [], [], [], [], [], []
+    pron_w = pron_lo = pron_tie0 = pron_tiep = 0
+    w_he, w_she = w2i.get("he", -1), w2i.get("she", -1)
+    w_his, w_him, w_her = w2i.get("his", -1), w2i.get("him", -1), w2i.get("her", -1)
+    m_cues = {w2i[w] for w in ("timmy", "boy") if w in w2i}
+    f_cues = {w2i[w] for w in ("lily", "girl") if w in w2i}
+    seen_story = set()
     last_nm = {}
     for t in range(1, len(eval_ids)):
         wid = int(eval_ids[t])
         if wid == eos_id:
-            last_nm.clear(); continue
+            last_nm.clear(); seen_story.clear(); continue
         if wid == 0: continue
         sc = rate_scores[t].copy(); sc[0] = -1e9
         better = int(np.sum(sc[1:] > sc[wid]))
@@ -415,6 +450,38 @@ def main():
             pron_l.append(1.0 if sc[male_ids].mean() > sc[fem_ids].mean() else 0.0)
         elif wid in fem_ids and male_ids:
             pron_l.append(1.0 if sc[fem_ids].mean() > sc[male_ids].mean() else 0.0)
+        # Exact 1-vs-1 case-matched gender pairs (he<->she, his<->her, him<->her; eval-only object/possessive check for her!)
+        tgt_sc = cmp_sc = None; is_male_p = None; is_subj = False
+        if wid == w_he and w_she >= 0:
+            tgt_sc, cmp_sc, is_male_p, is_subj = float(sc[w_he]), float(sc[w_she]), True, True
+        elif wid == w_she and w_he >= 0:
+            tgt_sc, cmp_sc, is_male_p, is_subj = float(sc[w_she]), float(sc[w_he]), False, True
+        elif wid == w_his and w_her >= 0:
+            tgt_sc, cmp_sc, is_male_p = float(sc[w_his]), float(sc[w_her]), True
+        elif wid == w_him and w_her >= 0:
+            tgt_sc, cmp_sc, is_male_p = float(sc[w_him]), float(sc[w_her]), True
+        elif wid == w_her and w_his >= 0:
+            nxt_w = vocab[int(eval_ids[t + 1])] if t + 1 < len(eval_ids) else "<eos>"
+            is_obj = nxt_w in ("<eos>", "and", "to", "in", "on", "with", "that", "was", "so", "for", "at", "up", "away", "out", "down")
+            cmp_id = w_him if (is_obj and w_him >= 0) else w_his
+            tgt_sc, cmp_sc, is_male_p = float(sc[w_her]), float(sc[cmp_id]), False
+        if tgt_sc is not None:
+            if tgt_sc > cmp_sc:
+                ok = 1.0; pron_w += 1
+            elif tgt_sc < cmp_sc:
+                ok = 0.0; pron_lo += 1
+            else:
+                ok = 0.5
+                if tgt_sc <= 1e-6: pron_tie0 += 1
+                else: pron_tiep += 1
+            pron_pair_l.append(ok)
+            if is_male_p: pron_pair_m.append(ok)
+            else: pron_pair_f.append(ok)
+            if is_subj: pron_subj_l.append(ok)
+            has_m = bool(seen_story & m_cues); has_f = bool(seen_story & f_cues)
+            if has_m ^ has_f: pron_cued_l.append(ok)
+            else: pron_uncued_l.append(ok)
+        seen_story.add(wid)
         if wid in name_ids:
             if wid in last_nm and (t - last_nm[wid]) >= 10:
                 oth = [j for j in name_ids if j != wid]
@@ -429,7 +496,7 @@ def main():
 
     summary = dict(
         name="Exp 18: Unified Morphogen Sheet + Zero-Dict Physical Spines + Microglia Pruning",
-        n_total_hh_neurons=2560 + 5376 + 64 * 80 + 48 * 80,
+        n_total_hh_neurons=3840 + 5376 + 64 * 80 + 48 * 80,
         top1_pct=round(100.0 * float(np.mean(t1_l)), 2),
         top5_pct=round(100.0 * float(np.mean(t5_l)), 2),
         mrr=round(float(np.mean(rr_l)), 4),
@@ -439,7 +506,15 @@ def main():
         known_tri_top1_pct=round(100.0 * float(np.mean(kt_t1)), 2) if kt_t1 else None,
         known_tri_ppl=round(float(np.exp(np.mean(kt_nll))), 2) if kt_nll else None,
         pronoun_acc=round(100.0 * float(np.mean(pron_l)), 2) if pron_l else None,
+        pronoun_pair_acc=round(100.0 * float(np.mean(pron_pair_l)), 2) if pron_pair_l else None,
+        pronoun_balanced_acc=round(50.0 * (float(np.mean(pron_pair_m)) + float(np.mean(pron_pair_f))), 2) if (pron_pair_m and pron_pair_f) else None,
+        pronoun_subj_acc=round(100.0 * float(np.mean(pron_subj_l)), 2) if pron_subj_l else None,
+        pronoun_pair_male_acc=round(100.0 * float(np.mean(pron_pair_m)), 2) if pron_pair_m else None,
+        pronoun_pair_fem_acc=round(100.0 * float(np.mean(pron_pair_f)), 2) if pron_pair_f else None,
+        pronoun_cued_acc=round(100.0 * float(np.mean(pron_cued_l)), 2) if pron_cued_l else None,
+        pronoun_uncued_acc=round(100.0 * float(np.mean(pron_uncued_l)), 2) if pron_uncued_l else None,
         name_auc=round(100.0 * float(np.mean(name_l)), 2) if name_l else None,
+        name_n_events=len(name_l),
         silent_target_pct=round(100.0 * float(np.mean(sil_l)), 2),
         burst_sens_pct=round(b_sens, 3),
         burst_fp_pct=round(b_fp, 5),
@@ -453,7 +528,7 @@ def main():
     )
 
     print(
-        f"\n  EXP 18 UNIFIED (16,896 HH/PV/DI) | T1={summary['top1_pct']:5.2f}% T5={summary['top5_pct']:5.2f}% MRR={summary['mrr']:.4f} "
+        f"\n  EXP 18 UNIFIED ({summary['n_total_hh_neurons']:,} HH/PV/DI) | T1={summary['top1_pct']:5.2f}% T5={summary['top5_pct']:5.2f}% MRR={summary['mrr']:.4f} "
         f"LinPPL={summary['linear_spiking_ppl']:5.2f} LogRt={summary['diag_log_rate_ppl']:5.2f} | "
         f"Pron={summary['pronoun_acc']:5.1f}% Name={summary['name_auc']:5.1f}% | {summary['words_per_sec']:.0f}w/s"
     )
@@ -466,8 +541,22 @@ def main():
         f"Spines Tri={summary['tri_spines']} | 4G={summary['g4_spines']}"
     )
     print(
-        f"    Emergent AC(lag5) Before Post/Mid/Ant={np.mean(snap_before['col_ac_lag5'][:5]):.3f}/{np.mean(snap_before['col_ac_lag5'][5:11]):.3f}/{np.mean(snap_before['col_ac_lag5'][11:]):.3f} "
-        f"-> After={np.mean(snap_after['col_ac_lag5'][:5]):.3f}/{np.mean(snap_after['col_ac_lag5'][5:11]):.3f}/{np.mean(snap_after['col_ac_lag5'][11:]):.3f}"
+        f"    Pronoun Breakdown: Legacy={summary['pronoun_acc']}% | Pair1v1({len(pron_pair_l)})={summary['pronoun_pair_acc']}% "
+        f"SexBalanced={summary['pronoun_balanced_acc']}% Subj(he/she,{len(pron_subj_l)})={summary['pronoun_subj_acc']}% "
+        f"(M={summary['pronoun_pair_male_acc']}%, F={summary['pronoun_pair_fem_acc']}% | Cued({len(pron_cued_l)})={summary['pronoun_cued_acc']}% Uncued({len(pron_uncued_l)})={summary['pronoun_uncued_acc']}% | W={pron_w} L={pron_lo} T0={pron_tie0} T+={pron_tiep}) | NameN={len(name_l)}"
+    )
+    W_end = cortex.get_W_dense()
+    W_ant_w = (C @ W_end[:, ch0 + 256:ch0 + 512]) / (C.sum(axis=1, keepdims=True) + 1e-6)
+    word_to_ant_idx = {w_str: (c - 8) * 32 + g for (c, g), w_str in ant_slot_word.items()}
+    print("    Learned Branch-9 (Anterior I_CAN -> Target Word) Weights:")
+    for src_w in ["lily", "girl", "mom", "timmy", "boy", "dad"]:
+        if src_w in word_to_ant_idx:
+            si = word_to_ant_idx[src_w]
+            vals_str = "  ".join(f"{tw}:{W_ant_w[w2i[tw], si]:.4f}" for tw in ["she", "her", "he", "his", "him", "the", "and"] if tw in w2i)
+            print(f"      {src_w:6s} -> {vals_str}")
+    print(
+        f"    Emergent AC(lag5) Before Post/Mid/Ant={np.mean(snap_before['col_ac_lag5'][:4]):.3f}/{np.mean(snap_before['col_ac_lag5'][4:8]):.3f}/{np.mean(snap_before['col_ac_lag5'][8:]):.3f} "
+        f"-> After={np.mean(snap_after['col_ac_lag5'][:4]):.3f}/{np.mean(snap_after['col_ac_lag5'][4:8]):.3f}/{np.mean(snap_after['col_ac_lag5'][8:]):.3f}"
     )
 
     os.makedirs("results", exist_ok=True)
@@ -480,18 +569,18 @@ def main():
         dict(
             col=c,
             x=x_coords[c],
-            zone="posterior" if c < 5 else ("middle" if c < 11 else "anterior"),
-            tau_nmda_adult_ms=round(float(30.0 * ((500.0 / 30.0) ** x_coords[c])), 1),
-            g_can_max=round(float(0.24 / (1.0 + np.exp(-8.0 * (x_coords[c] - 0.62)))), 3),
-            w_ee_rec=round(float(0.0008 + 0.0115 * (x_coords[c] ** 1.4)), 4),
-            sens_gain=round(float(4.6 - 1.4 * x_coords[c]), 2),
+            zone="posterior" if c < 4 else ("middle" if c < 8 else "anterior"),
+            tau_nmda_adult_ms=round(float(30.0 + 470.0 * (x_coords[c] ** 0.75)), 1),
+            g_can_max=round(float(0.36 / (1.0 + np.exp(-28.0 * (x_coords[c] - 0.50)))), 3),
+            w_ee_rec=round(float(0.0012 + 0.0155 * np.exp(-((x_coords[c] - 0.36) / 0.15) ** 2)), 4),
+            sens_gain=round(float(4.6 if x_coords[c] <= 0.50 else 5.2), 2),
         )
         for c in range(16)
     ]
     viz_payload = dict(
         meta=dict(
             title="Cortical Self-Assembly: Before, During Critical Period, and After Organizing",
-            subtitle="Unified Morphogen-Gradient HH Sheet (2,560 HH/PV) + Physical Spine Creation/Maturation/Microglia Pruning + Area 3 Predictive Cortex (16,896 HH/PV/DI Neurons)",
+            subtitle="Unified Morphogen-Gradient HH Sheet (3,840 HH/PV, 256 Zero-Collision Anterior Micro-Assemblies) + Physical Spine Creation/Maturation/Microglia Pruning + Area 3 Predictive Cortex (18,176 HH/PV/DI Neurons)",
             n_total_hh_neurons=summary["n_total_hh_neurons"],
             n_columns=16,
             train_words=n_train,

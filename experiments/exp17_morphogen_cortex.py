@@ -155,23 +155,24 @@ def run_exp17_arm(
             kw["g_sd_basal"], kw["g_sd_obl"], kw["g_sd_api"], kw["w_max_obl"], kw["w_max_api"],
             kw["spk_scale"], kw["i_noise_std"], 0.35, kw["exc_spk_scale"], kw["exc_v_scale"],
             0.0, 0.0, np.exp(-dt / SYN_PARAMS.tau_GABA), 0.75, 1.0,
-            kw["ampa_weak_boost"], kw["ampa_weak_K"], 0.08, kw["nmda_weak_boost"], kw["w_prune"], 0.05,
+            kw["ampa_weak_boost"], kw["ampa_weak_K"], 0.08, kw["nmda_weak_boost"], kw["w_prune"], 0.05, 0.0, 0.015, 1.12, 1.60,
         ], dtype=np.float32)
-        iprm = mx.array(np.array([W, b_steps, n_bins_w, pre_bins, teach_end, int(kw["burst_th"]), pre_start, 0], dtype=np.int32))
+        iprm = mx.array(np.array([W, b_steps, n_bins_w, pre_bins, teach_end, int(kw["burst_th"]), pre_start, 0, -1], dtype=np.int32))
         w_out_shape = ltm.W_5area.shape if do_learn else (1,)
+        p9_dummy = mx.zeros((1,), dtype=mx.float32)
         out = _LTM11_SPARSE_KERNEL(
             inputs=[
-                ltm.lut, iprm, mx.array(fprm), ltm.mc_st_5, ltm.W_5area, ltm.mc_ibg, ltm.di_prm_uni, mx.array(targets),
+                ltm.lut, iprm, mx.array(fprm), ltm.mc_st_5, ltm.W_5area, p9_dummy, ltm.mc_ibg, ltm.di_prm_uni, mx.array(targets),
                 mx.array(bin_cnt), mx.array(bin_ch.reshape(-1)), mx.array(bin_br.reshape(-1)), mx.array(bin_val.reshape(-1)), mx.array(bin_di_drv),
                 mx.array(w_cnt), mx.array(w_ch.reshape(-1)), mx.array(w_br.reshape(-1)), mx.array(w_val.reshape(-1)), mx.array(w_eta.reshape(-1)), mx.array(w_mat.reshape(-1)),
             ],
             grid=(ltm.p_ltm * TG_MC, 1, 1), threadgroup=(TG_MC, 1, 1),
             template=[("NE_MC", NE_MC), ("NI_MC", NI_MC), ("NI_DEND", NI_DEND), ("TG_MC", TG_MC),
                       ("P_LTM", ltm.p_ltm), ("NPRE", ltm.n_pre_5), ("MAX_ACT", MAX_ACT_BIN), ("MAX_ELIG", MAX_ELIG_W), ("LEARN", 1 if do_learn else 0)],
-            output_shapes=[ltm.mc_st_5.shape, w_out_shape, (W, ltm.n_ltm_e), (W, ltm.n_ltm_e), (W, ltm.n_ltm_e)],
-            output_dtypes=[mx.float32] * 5,
+            output_shapes=[ltm.mc_st_5.shape, w_out_shape, (1,), (W, ltm.n_ltm_e), (W, ltm.n_ltm_e), (W, ltm.n_ltm_e)],
+            output_dtypes=[mx.float32] * 6,
         )
-        ltm.mc_st_5, W_new, pred_spk, _, _ = out
+        ltm.mc_st_5, W_new, _, pred_spk, _, _ = out
         if do_learn:
             ltm.W_5area = W_new
         mx.eval(ltm.mc_st_5, ltm.W_5area, pred_spk)
