@@ -26,6 +26,7 @@ from .neurons import SYN_PARAMS, pyr_resting_state, pv_resting_state
 from .multibranch import _MB_HEADER, N_BRANCH
 from .minicolumn_ltm import MultiCoreHHCortex, NE_MC, NI_MC, TG_MC
 from .conjunctive_hh import ConjunctiveBTSPHHArea
+from .structural_conjunctive_hh import StructuralConjunctiveHHArea
 from .semantic_hh import SemanticFeatureHHArea
 
 N_PRE_5AREA = 3424  # Legacy default constant kept for backward compatibility
@@ -558,6 +559,9 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
         p_4g_mc: int = 8,
         min_seen_tri: int = 2,
         min_seen_4g: int = 3,
+        structural_conj: bool = False,
+        w_nascent_tri: float = 0.50,
+        w_nascent_4g: float = 0.35,
         hab_tau_s: float = 15.0,
         hab_deplete: float = 0.35,
     ):
@@ -575,6 +579,9 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
         self.n_4g_ch = self.p_4g_mc * 64
         self.min_seen_tri = int(min_seen_tri)
         self.min_seen_4g = int(min_seen_4g)
+        self.structural_conj = bool(structural_conj)
+        self.w_nascent_tri = float(w_nascent_tri)
+        self.w_nascent_4g = float(w_nascent_4g)
 
         # Dynamic channel layout (backward-compatible at p_tri_mc=32, p_4g_mc=8 -> N_PRE=3424!)
         self.ch_w1_0, self.ch_w1_1 = 0, 256
@@ -649,20 +656,38 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
         di_u[:, :, 0] = 1.0
         self.di_prm_uni = mx.array(di_u.reshape(-1))
 
-        self.conj_tri = (
-            ConjunctiveBTSPHHArea(
-                p_cj=self.p_tri_mc, order=2, min_seen=self.min_seen_tri, dt=dt,
-                allow_unk=self.allow_unk_conj, allow_bos=self.allow_bos,
+        if self.structural_conj:
+            self.conj_tri = (
+                StructuralConjunctiveHHArea(
+                    p_cj=self.p_tri_mc, order=2, dt=dt, seed=seed + 211,
+                    allow_unk=self.allow_unk_conj, allow_bos=self.allow_bos,
+                    w_nascent=self.w_nascent_tri, w_mature_step=0.55,
+                )
+                if self.use_conj_tri else None
             )
-            if self.use_conj_tri else None
-        )
-        self.conj_4g = (
-            ConjunctiveBTSPHHArea(
-                p_cj=self.p_4g_mc, order=3, min_seen=self.min_seen_4g, dt=dt,
-                allow_unk=self.allow_unk_conj, allow_bos=self.allow_bos,
+            self.conj_4g = (
+                StructuralConjunctiveHHArea(
+                    p_cj=self.p_4g_mc, order=3, dt=dt, seed=seed + 317,
+                    allow_unk=self.allow_unk_conj, allow_bos=self.allow_bos,
+                    w_nascent=self.w_nascent_4g, w_mature_step=0.35,
+                )
+                if self.use_conj_4g else None
             )
-            if self.use_conj_4g else None
-        )
+        else:
+            self.conj_tri = (
+                ConjunctiveBTSPHHArea(
+                    p_cj=self.p_tri_mc, order=2, min_seen=self.min_seen_tri, dt=dt,
+                    allow_unk=self.allow_unk_conj, allow_bos=self.allow_bos,
+                )
+                if self.use_conj_tri else None
+            )
+            self.conj_4g = (
+                ConjunctiveBTSPHHArea(
+                    p_cj=self.p_4g_mc, order=3, min_seen=self.min_seen_4g, dt=dt,
+                    allow_unk=self.allow_unk_conj, allow_bos=self.allow_bos,
+                )
+                if self.use_conj_4g else None
+            )
         self.sem_area = (
             SemanticFeatureHHArea(vocab_size=vocab_size, p_sf=4, dt=dt, seed=seed + 377)
             if self.use_semantic else None
@@ -1045,7 +1070,13 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
                 to_eval.extend([self.stm_st, self.stm_wG, stm_rates_mx])
 
         conj_ampa = float(kw.get("conj_g_ampa_in", 0.028))
+        conj_nmda = float(kw.get("conj_g_nmda_in", 0.085))
+        conj_nmda_4g = float(kw.get("conj_g_nmda_4g", conj_nmda))
+        conj_tau_nmda = float(kw.get("conj_tau_nmda_ms", 100.0))
+        conj_ibg = float(kw.get("conj_I_bg_e", 1.0))
         recycle_th = float(kw.get("recycle_th", 0.0)) if do_learn else 0.0
+        recycle_th_4g = float(kw.get("recycle_th_4g", recycle_th * 0.25)) if do_learn else 0.0
+        grace_words = int(kw.get("recycle_grace_words", 4000))
         dec_f_rec = float(np.exp(-(n_bins_w * 0.010) / float(kw.get("fam_tau_s", 600.0))))
         recycled_global_chs: list[int] = []
         tri_mx = None
@@ -1056,8 +1087,9 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
                 fam_tri = self.fam_f[sl] * (dec_f_rec ** (self.word_clock - self.fam_t[sl]))
             tri_mx = self.conj_tri.run_chunk(
                 pw1_arr, pw2_arr, pw3_arr, do_learn=do_learn,
-                g_ampa_in=conj_ampa, n_bins_w=n_bins_w, sync=False,
-                fam_f=fam_tri, recycle_th=recycle_th,
+                I_bg_e=conj_ibg, g_ampa_in=conj_ampa, g_nmda_in=conj_nmda, tau_nmda_ms=conj_tau_nmda,
+                n_bins_w=n_bins_w, sync=False,
+                fam_f=fam_tri, recycle_th=recycle_th, word_clock=self.word_clock, grace_words=grace_words,
             )
             if self.conj_tri.last_recycled_cids:
                 recycled_global_chs.extend(self.ch_tri_0 + cid for cid in self.conj_tri.last_recycled_cids)
@@ -1066,13 +1098,14 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
         g4_mx = None
         if self.conj_4g is not None:
             fam_4g = None
-            if recycle_th > 0.0 and self.conj_4g.n_allocated >= self.conj_4g.n_conj:
+            if recycle_th_4g > 0.0 and self.conj_4g.n_allocated >= self.conj_4g.n_conj:
                 sl = slice(self.ch_4g_0, self.ch_4g_1)
                 fam_4g = self.fam_f[sl] * (dec_f_rec ** (self.word_clock - self.fam_t[sl]))
             g4_mx = self.conj_4g.run_chunk(
                 pw1_arr, pw2_arr, pw3_arr, do_learn=do_learn,
-                g_ampa_in=conj_ampa, n_bins_w=n_bins_w, sync=False,
-                fam_f=fam_4g, recycle_th=recycle_th,
+                g_ampa_in=conj_ampa, g_nmda_in=conj_nmda_4g, tau_nmda_ms=conj_tau_nmda,
+                n_bins_w=n_bins_w, sync=False,
+                fam_f=fam_4g, recycle_th=recycle_th_4g, word_clock=self.word_clock, grace_words=grace_words,
             )
             if self.conj_4g.last_recycled_cids:
                 recycled_global_chs.extend(self.ch_4g_0 + cid for cid in self.conj_4g.last_recycled_cids)

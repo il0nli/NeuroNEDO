@@ -533,6 +533,7 @@ class ConjunctiveBTSPHHArea:
             self.alloc_w_np = np.full((self.n_conj, 3), -1, dtype=np.int32)
             self.alloc_w_mx = mx.array(self.alloc_w_np.reshape(-1))
             self.alloc_has_unk = np.zeros(self.n_conj, dtype=np.bool_)
+            self.alloc_birth = np.zeros(self.n_conj, dtype=np.int32)
             self.alloc_map = {}
             self.cid_to_key = {}
             self.seen_cnt = {}
@@ -548,22 +549,24 @@ class ConjunctiveBTSPHHArea:
         prev3_ids: np.ndarray,
         fam_f: np.ndarray | None = None,
         recycle_th: float = 0.0,
+        word_clock: int = 0,
+        grace_words: int = 4000,
     ) -> list[int]:
-        """Strictly causal online BTSP/CREB allocation + microglia stale-neuron recycling."""
+        """Strictly causal online BTSP/CREB allocation + grace-protected microglia stale-neuron recycling."""
         if self.n_allocated >= self.n_conj and (recycle_th <= 0.0 or fam_f is None):
             return []
         changed = False
         recycled_cids: list[int] = []
-        # Track active keys in this chunk so we never recycle a neuron that just fired!
-        chunk_active_cids = set()
         if self.n_allocated >= self.n_conj and recycle_th > 0.0 and fam_f is not None:
             fam_work = fam_f.copy()
+            # Protect recently recruited/recycled neurons during maturation grace window!
+            young_mask = (word_clock - self.alloc_birth) < grace_words
+            fam_work[young_mask] = 1.0
             for wi in range(len(prev1_ids)):
                 p1, p2, p3 = int(prev1_ids[wi]), int(prev2_ids[wi]), int(prev3_ids[wi])
                 k_act = (p1, p2) if self.order == 2 else (p1, p2, p3)
                 cid_a = self.alloc_map.get(k_act, -1)
                 if cid_a >= 0:
-                    chunk_active_cids.add(cid_a)
                     fam_work[cid_a] = 1.0
         else:
             fam_work = None
@@ -614,6 +617,7 @@ class ConjunctiveBTSPHHArea:
                 self.alloc_w_np[cid, 1] = p2
                 self.alloc_w_np[cid, 2] = p3 if self.order == 3 else -1
                 self.alloc_has_unk[cid] = has_unk
+                self.alloc_birth[cid] = word_clock
                 changed = True
                 if self.n_allocated >= self.n_conj and fam_work is None:
                     break
@@ -630,25 +634,26 @@ class ConjunctiveBTSPHHArea:
         I_bg_e: float = 1.0,
         g_ampa_in: float = 0.028,
         g_nmda_in: float = 0.085,
+        tau_nmda_ms: float = 100.0,
         n_bins_w: int = 15,
         sync: bool = True,
         fam_f: np.ndarray | None = None,
         recycle_th: float = 0.0,
+        word_clock: int = 0,
+        grace_words: int = 4000,
     ):
         W = len(prev1_ids)
         dt = self.dt
         b_steps = int(round(10.0 / dt))
         dec = np.exp(-np.arange(n_bins_w, dtype=np.float32) * 10.0 / 90.0)
-        dec[max(1, n_bins_w - 5):] = 0.0
-        # For order==3, partial 2/3 match has conj_hit = 1.33 vs full 3/3 match = 2.00;
-        # setting ibg = 0.10, g_nmda_in = 0.075 guarantees 0.0 Hz on 2/3 match and ~45 Hz on 3/3 match!
+        dec[min(6, max(1, n_bins_w - 5)):] = 0.0
         ibg = 0.10 if self.order == 3 else I_bg_e
-        gn_eff = 0.075 if self.order == 3 else g_nmda_in
+        gn_eff = (0.075 if tau_nmda_ms > 50.0 else g_nmda_in) if self.order == 3 else g_nmda_in
         iprm = mx.array(np.array([W, b_steps, n_bins_w, self.order], dtype=np.int32))
         fprm = mx.array(np.array([
             dt,
             np.exp(-dt / SYN_PARAMS.tau_AMPA),
-            np.exp(-dt / SYN_PARAMS.tau_NMDA_fast),
+            np.exp(-dt / tau_nmda_ms),
             np.exp(-dt / SYN_PARAMS.tau_GABA),
             0.0040,
             0.0160,
@@ -677,6 +682,7 @@ class ConjunctiveBTSPHHArea:
             # Allocate newly repeating contexts AFTER running this chunk (strictly causal: zero same-chunk leak!)
             self.last_recycled_cids = self.allocate_causal_chunk(
                 prev1_ids, prev2_ids, prev3_ids, fam_f=fam_f, recycle_th=recycle_th,
+                word_clock=word_clock, grace_words=grace_words,
             )
         if not sync:
             return rates_mx

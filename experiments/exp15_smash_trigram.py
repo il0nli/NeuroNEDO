@@ -298,7 +298,7 @@ def run_exp15_arm(
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=["abl16k", "smash16k", "ko16k", "final16k", "break16k", "smash_final16k", "scale80k"], default="abl16k")
+    ap.add_argument("--mode", choices=["abl16k", "smash16k", "ko16k", "final16k", "break16k", "smash_final16k", "aim1_16k", "scale80k"], default="abl16k")
     args = ap.parse_args()
 
     n_train, n_eval = (80000, 2500) if args.mode == "scale80k" else (16000, 2500)
@@ -464,30 +464,59 @@ def main():
     elif args.mode == "smash_final16k":
         m_sf = dict(use_item256=True, item_diag_w=0.012, boundary_circuit=True, allow_bos=True, p_tri_mc=64, p_4g_mc=48, min_seen_tri=1, min_seen_4g=2, p_ltm=64)
         sf_kw = dict(
-            I_teach=13.8, burst_th=7, tri_rule_mode=2, alpha_tri_hebb=0.125, w_max=0.52, w_max_obl=0.72,
-            us_v_half=-17.0, us_v_beta=6.8, g_sd_basal=0.074, g_sd_obl=0.094,
-            nmda_gain=1.55, ampa_weak_boost=0.85, ampa_weak_K=0.022, nmda_weak_boost=1.70,
-            w_prune=0.0015, w_di_to_basal=0.034, tau_GABA_basal=15.0,
+            I_teach=13.8, burst_th=7, tri_rule_mode=2, alpha_tri_hebb=0.115, w_max=0.52, w_max_obl=0.68,
+            us_v_half=-16.5, us_v_beta=6.5, g_sd_basal=0.074, g_sd_obl=0.092,
+            nmda_gain=1.50, ampa_weak_boost=0.80, ampa_weak_K=0.022, nmda_weak_boost=1.60,
+            w_prune=0.0015, w_di_to_basal=0.032, tau_GABA_basal=15.0,
+            conj_tau_nmda_ms=25.0, conj_g_ampa_in=0.055, conj_g_nmda_in=0.24, conj_g_nmda_4g=0.22, conj_I_bg_e=0.10,
             item_stp_U=0.20, item_stp_tau_ms=500.0,
         )
         arms = [
             (
-                "15X-1: 64mc+3072-4G+Iteach13.8+Obl.72+DI.034",
+                "15T3-16k: StrictZeroLeakA4(tau25,ga.055,gn.24/.22)",
                 dict(m_sf),
                 sf_kw,
+                0.020, True,
+            ),
+        ]
+    elif args.mode == "aim1_16k":
+        m_a1 = dict(use_item256=True, item_diag_w=0.022, boundary_circuit=True, allow_bos=True, p_tri_mc=64, p_4g_mc=48, min_seen_tri=1, min_seen_4g=2, p_ltm=64)
+        a1_kw = dict(
+            I_teach=13.8, burst_th=7, tri_rule_mode=2, alpha_tri_hebb=0.115, w_max=0.52, w_max_obl=0.68,
+            w_max_api=0.18, g_sd_api=0.055,
+            us_v_half=-16.5, us_v_beta=6.5, g_sd_basal=0.074, g_sd_obl=0.092,
+            nmda_gain=1.50, ampa_weak_boost=0.80, ampa_weak_K=0.022, nmda_weak_boost=1.60,
+            w_prune=0.0015, w_di_to_basal=0.032, tau_GABA_basal=15.0,
+            conj_tau_nmda_ms=25.0, conj_g_ampa_in=0.040, conj_g_nmda_in=0.20, conj_g_nmda_4g=0.19, conj_I_bg_e=0.10,
+            item_stp_U=0.20, item_stp_tau_ms=500.0,
+        )
+        arms = [
+            (
+                "Aim1-16k: ZeroLeakA4(ga.04,gn.20/.19)+ApicalItem+DI",
+                dict(m_a1),
+                a1_kw,
+                0.020, True,
+            ),
+            (
+                "Aim1-16k-V2: Same + Vh=-17.5 + Obl.72 + alpha.125",
+                dict(m_a1),
+                {**a1_kw, "us_v_half": -17.5, "us_v_beta": 6.8, "w_max_obl": 0.72, "alpha_tri_hebb": 0.125, "w_di_to_basal": 0.035},
                 0.020, True,
             ),
         ]
     else:
         arms = [
             (
-                "15X-80k: 64mc + 4096Tri + 2048-4G + Item256 + BOS + Prune + Recycle",
-                dict(use_item256=True, item_diag_w=0.010, boundary_circuit=True, allow_bos=True, p_tri_mc=64, p_4g_mc=32, min_seen_tri=2, min_seen_4g=3, p_ltm=64),
+                "Aim1-80k: ZeroLeakA4(tau25)+64mc+4096Tri+2048-4G+GraceRec",
+                dict(use_item256=True, item_diag_w=0.020, boundary_circuit=True, allow_bos=True, p_tri_mc=64, p_4g_mc=32, min_seen_tri=2, min_seen_4g=3, p_ltm=64),
                 dict(
                     I_teach=13.8, burst_th=7, tri_rule_mode=2, alpha_tri_hebb=0.115, w_max=0.52, w_max_obl=0.68,
-                    us_v_half=-17.0, us_v_beta=6.8, g_sd_basal=0.074, g_sd_obl=0.092,
+                    w_max_api=0.18, g_sd_api=0.055,
+                    us_v_half=-16.5, us_v_beta=6.5, g_sd_basal=0.074, g_sd_obl=0.092,
                     nmda_gain=1.50, ampa_weak_boost=0.80, ampa_weak_K=0.022, nmda_weak_boost=1.60,
-                    w_prune=0.0015, recycle_th=0.04, w_di_to_basal=0.032, tau_GABA_basal=15.0,
+                    w_prune=0.0015, recycle_th=0.03, recycle_th_4g=0.01, recycle_grace_words=4000,
+                    w_di_to_basal=0.032, tau_GABA_basal=15.0,
+                    conj_tau_nmda_ms=25.0, conj_g_ampa_in=0.040, conj_g_nmda_in=0.20, conj_g_nmda_4g=0.19, conj_I_bg_e=0.10,
                     item_stp_U=0.20, item_stp_tau_ms=500.0, eta_min=0.0025, cons_tau_s=600.0, cons_inc=0.020,
                 ),
                 0.018, True,

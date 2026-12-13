@@ -1,0 +1,148 @@
+{
+  "ceilings": {
+    "unigram_ppl": 123.89,
+    "bigram_top1_pct": 26.8,
+    "bigram_top5_pct": 50.72,
+    "bigram_ppl": 37.42
+  },
+  "arms": [
+    {
+      "name": "17A: Flat Homogeneous Control Sheet",
+      "full": {
+        "top1": 21.74,
+        "top5": 38.35,
+        "lin_ppl": 82.21,
+        "pron": 45.8,
+        "name_auc": 61.17
+      },
+      "lesion_no_anterior": {
+        "top1": 21.8,
+        "top5": 38.54,
+        "lin_ppl": 82.88,
+        "pron": 45.8,
+        "name_auc": 61.08
+      },
+      "lesion_no_posterior": {
+        "top1": 21.74,
+        "top5": 38.91,
+        "lin_ppl": 82.81,
+        "pron": 44.27,
+        "name_auc": 61.17
+      },
+      "zones": {
+        "posterior": {
+          "ac_lag1": -0.006,
+          "ac_lag5": -0.001,
+          "mean_hz": 0.29,
+          "ltm_w_mean": 0.00012
+        },
+        "middle": {
+          "ac_lag1": -0.004,
+          "ac_lag5": -0.001,
+          "mean_hz": 0.36,
+          "ltm_w_mean": 0.00012
+        },
+        "anterior": {
+          "ac_lag1": -0.008,
+          "ac_lag5": -0.002,
+          "mean_hz": 0.31,
+          "ltm_w_mean": 0.00013
+        }
+      },
+      "sheet_pruned_zero_pct": 0.0,
+      "words_per_sec": 247.2
+    },
+    {
+      "name": "17B: Smooth Morphogen-Gradient Sheet (Adult)",
+      "full": {
+        "top1": 22.8,
+        "top5": 38.98,
+        "lin_ppl": 71.84,
+        "pron": 47.33,
+        "name_auc": 76.6
+      },
+      "lesion_no_anterior": {
+        "top1": 23.11,
+        "top5": 39.91,
+        "lin_ppl": 74.35,
+        "pron": 56.49,
+        "name_auc": 64.1
+      },
+      "lesion_no_posterior": {
+        "top1": 22.99,
+        "top5": 38.6,
+        "lin_ppl": 73.25,
+        "pron": 47.33,
+        "name_auc": 75.0
+      },
+      "zones": {
+        "posterior": {
+          "ac_lag1": -0.008,
+          "ac_lag5": -0.002,
+          "mean_hz": 0.24,
+          "ltm_w_mean": 0.00012
+        },
+        "middle": {
+          "ac_lag1": 0.146,
+          "ac_lag5": 0.19,
+          "mean_hz": 1.65,
+          "ltm_w_mean": 0.00064
+        },
+        "anterior": {
+          "ac_lag1": 0.268,
+          "ac_lag5": 0.301,
+          "mean_hz": 4.79,
+          "ltm_w_mean": 0.00026
+        }
+      },
+      "sheet_pruned_zero_pct": 38.9,
+      "words_per_sec": 222.3
+    },
+    {
+      "name": "17C: Morphogen + Hyperplastic CritPeriod + Prune",
+      "full": {
+        "top1": 19.55,
+        "top5": 39.54,
+        "lin_ppl": 73.47,
+        "pron": 50.38,
+        "name_auc": 75.44
+      },
+      "lesion_no_anterior": {
+        "top1": 21.24,
+        "top5": 40.16,
+        "lin_ppl": 73.12,
+        "pron": 54.2,
+        "name_auc": 69.06
+      },
+      "lesion_no_posterior": {
+        "top1": 19.49,
+        "top5": 39.54,
+        "lin_ppl": 72.94,
+        "pron": 48.85,
+        "name_auc": 74.29
+      },
+      "zones": {
+        "posterior": {
+          "ac_lag1": -0.008,
+          "ac_lag5": -0.002,
+          "mean_hz": 0.24,
+          "ltm_w_mean": 0.00012
+        },
+        "middle": {
+          "ac_lag1": 0.146,
+          "ac_lag5": 0.19,
+          "mean_hz": 1.65,
+          "ltm_w_mean": 0.00082
+        },
+        "anterior": {
+          "ac_lag1": 0.268,
+          "ac_lag5": 0.301,
+          "mean_hz": 4.79,
+          "ltm_w_mean": 0.00027
+        }
+      },
+      "sheet_pruned_zero_pct": 51.8,
+      "words_per_sec": 221.2
+    }
+  ]
+}
