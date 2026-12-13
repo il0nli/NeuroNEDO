@@ -30,8 +30,8 @@ from .structural_conjunctive_hh import StructuralConjunctiveHHArea
 from .semantic_hh import SemanticFeatureHHArea
 
 N_PRE_5AREA = 3424  # Legacy default constant kept for backward compatibility
-MAX_ACT_BIN = 160
-MAX_ELIG_W = 224
+MAX_ACT_BIN = 208
+MAX_ELIG_W = 288
 NI_DEND = 4  # 4 explicit dendrite-targeting inhibitory HH neurons per minicolumn (160 total across 40 mc)
 
 _LTM11_SPARSE_SOURCE = """

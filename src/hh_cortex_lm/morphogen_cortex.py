@@ -429,7 +429,7 @@ class MorphogenCorticalSheet:
             prm[k, 15] = bnd_clr
         return prm
 
-    def run_chunk(self, word_ids: np.ndarray, maturity: float = 1.0, n_bins_w: int = 15, pre_bins: int = 8, teach_end: int = 13):
+    def run_chunk(self, word_ids: np.ndarray, maturity: float = 1.0, n_bins_w: int = 15, pre_bins: int = 8, teach_end: int = 13, sync: bool = True):
         W = len(word_ids)
         b_steps = int(round(10.0 / self.dt))
         w_steps = b_steps * n_bins_w
@@ -465,5 +465,7 @@ class MorphogenCorticalSheet:
             output_shapes=[self.st.shape, (n_bins_tot, self.p_col, self.n_grp)],
             output_dtypes=[mx.float32, mx.float32],
         )
-        mx.eval(self.st, rates_mx)
-        return np.array(rates_mx, dtype=np.float32)
+        if sync:
+            mx.eval(self.st, rates_mx)
+            return np.array(rates_mx, dtype=np.float32)
+        return rates_mx
