@@ -1,0 +1,45 @@
+{
+  "ceilings": {
+    "unigram_ppl": 111.38,
+    "bigram_top1_pct": 27.74,
+    "bigram_top5_pct": 53.76,
+    "bigram_ppl": 30.89,
+    "trigram_top1_pct": 32.93,
+    "trigram_top5_pct": 58.65,
+    "trigram_ppl": 28.18
+  },
+  "summary": {
+    "name": "Exp 18: Unified Morphogen Sheet + Zero-Dict Physical Spines + Microglia Pruning",
+    "n_total_hh_neurons": 16896,
+    "top1_pct": 32.68,
+    "top5_pct": 53.71,
+    "mrr": 0.4274,
+    "linear_spiking_ppl": 34.74,
+    "diag_softmax_rate_ppl": 56.83,
+    "diag_log_rate_ppl": 33.76,
+    "known_tri_top1_pct": 44.59,
+    "known_tri_ppl": 21.43,
+    "pronoun_acc": 38.46,
+    "name_auc": 85.0,
+    "silent_target_pct": 24.0,
+    "burst_sens_pct": 99.839,
+    "burst_fp_pct": 0.00087,
+    "overflow": "0/0",
+    "max_act_seen": 104,
+    "basal_pruned_zero_pct": 94.8,
+    "all_pruned_zero_pct": 68.4,
+    "tri_spines": {
+      "created": 3434,
+      "matured": 3434,
+      "pruned": 238,
+      "active_mature": 3196
+    },
+    "g4_spines": {
+      "created": 7707,
+      "matured": 755,
+      "pruned": 4650,
+      "active_mature": 755
+    },
+    "words_per_sec": 139.5
+  }
+}

@@ -377,11 +377,13 @@ class MorphogenCorticalSheet:
                 tau_adult = 30.0 * ((500.0 / 30.0) ** x)
                 # Critical-period GluN2B (100 ms) -> adult tau_NMDA_adult(x) maturation!
                 tau_nmda = (1.0 - mat) * 100.0 + mat * tau_adult
-                # Smooth anterior persistent I_CAN gradient
-                g_can = 0.24 / (1.0 + np.exp(-8.0 * (x - 0.62)))
+                # Smooth anterior persistent I_CAN gradient (emerges postnatally during critical period!)
+                g_can_adult = 0.24 / (1.0 + np.exp(-8.0 * (x - 0.62)))
+                g_can = g_can_adult * mat
                 c_jump = 0.70 if g_can > 0.03 else 0.0
-                # Smooth recurrent E<->E gradient
-                w_ee = 0.0008 + 0.0115 * (x ** 1.4)
+                # Smooth recurrent E<->E gradient (matures from uniform neonatal 0.003 -> graded adult!)
+                w_ee_adult = 0.0008 + 0.0115 * (x ** 1.4)
+                w_ee = (1.0 - mat) * 0.0030 + mat * w_ee_adult
                 # Smooth sensory innervation gradient (stronger posterior, gentler anterior)
                 sens_g = 4.6 - 1.4 * x
                 bnd_clr = 1.0 if x > 0.55 else 0.0

@@ -526,10 +526,23 @@ Added **Area 4 — Layer-2/3 Rigotti (2013) Nonlinear Mixed-Selectivity HH Coinc
 
 ---
 
+## Results Log — Experiment 18: Unified Self-Wiring, Self-Differentiating HH Cortex (`results/step2_exp18_unified_morphogen_spines.json`, `16k/2.5k`, 2026-12-13)
+- **Architecture (`16,896` continuous `dt = 0.10 ms` HH/PV/DI neurons, ZERO hand-coded STM areas, ZERO Python `alloc_map`/`seen_cnt` dicts):**
+  - Unified 16-column Developmental Morphogen-Gradient HH Sheet (`2,560` HH/PV, postnatal maturation of `tau_NMDA: 100ms → 30..500ms`, `g_CAN: 0 → 0..0.24`, `w_ee: 0.003 → 0.0008..0.0123`, anterior `BOS` clearance) + Zero-Dict Physical Structural Spine Association (`StructuralConjunctiveHHArea`, `4,096` Tri + `3,072` 4-Gram) + `64`-mc Area 3 Predictive Cortex (`5,376` HH/PV/DI, `40,960` fast `30 ms` NMDA branches, familiarity-gated heterogeneous DI, microglia pruning `w < 0.0015 → 0`).
+- **Held-Out `16k/2.5k` Results (`140 w/s`, `Ovfl = 0/0`, `Burst = 99.84% / FP = 0.00087%`):**
+  - **`Top-1 = 32.68%`** (`+4.94 pp` above Bigram `27.74%`, within `0.25 pp` = `5` tokens of exact `32.93%` Trigram ceiling!), **`Top-5 = 53.71%`**, **`MRR = 0.4274`**, **`Zero-Softmax LinPPL = 34.74`**, **`LogRt = 33.76`**, **`NameAUC = 85.0%`** (`87.9%` with adult-on `g_can`).
+  - **`KnownTri (1,025 tokens): Top-1 = 44.59%` (all-time record!), `Zero-Softmax LinPPL = 21.43`** (`-6.75` PPL below Trigram `28.18`).
+  - **Self-Organization & Structural Pruning Proof:**
+    - `AC(lag5) Post/Mid/Ant`: **`BEFORE (Word 0) = -0.010 / +0.006 / -0.002` (flat neonatal sheet!) → `AFTER (Word 16,000) = -0.010 / +0.229 / +0.306` (emergent 3-tier timescale hierarchy!)**
+    - Microglia Pruning: **`68.4%` of all Area 3 synapses (`94.8%` of basal synapses) pruned to exact `0.0`**; `7,707` 4-gram filopodia created → `755` matured → `4,650` retracted (`3,196` active mature trigram mushroom detectors).
+    - Recorded 3-stage developmental telemetry (`viz/self_assembly_trace.json`, `41.3 KB`) & commissioned persistent `gpt-6.3-astra` (`01a26ff8-182a-7d12-8683-ec5e9549f6e6`) to build `viz/cortical_self_assembly.html`.
+
+---
+
 ## Honest Modeling Idealizations Ledger
 Every biophysical simplification in the current codebase is recorded explicitly here:
 1. **Inter-area communication (`cortex.py`, `cortex_5area.py`):** Intra-area STM synapses are individual spike-triggered CSR conductances; inter-area projections pass `10 ms`-binned sub-assembly spike rates delayed by `20 ms` (2 bins) rather than individual inter-area axonal spikes. Every neuron across all 5 areas integrates full `dt = 0.10 ms` HH ODEs.
-2. **BTSP / CREB allocation bookkeeping (`conjunctive_hh.py`):** All `2,048` Trigram and `512` 4-Gram conjunctive neurons integrate full continuous `dt = 0.10 ms` 2-comp Traub–Miles HH + $\text{Mg}^{2+}$-NMDA + PV ODEs as verified zero-leak physical AND gates (`0.0 Hz` on partial match, `50–62.5 Hz` on full coincidence), while the one-shot synaptic allocation of newly repeating word contexts onto silent neurons (`allocate_causal_chunk`, strictly causal during training only, frozen during eval) is implemented as discrete causal bookkeeping rather than simulating dendritic spine growth inside the GPU kernel.
+2. **BTSP / CREB allocation bookkeeping (`conjunctive_hh.py` vs `structural_conjunctive_hh.py`):** Legacy `ConjunctiveBTSPHHArea` (Exp 13–15) used host-side causal tuple bookkeeping (`alloc_map`/`seen_cnt`) for one-shot synaptic allocation; **Exp 16 & Exp 18 (`StructuralConjunctiveHHArea`) eliminated all host-side allocation dictionaries**, replacing them with continuous physical dendritic spine weights (`spine_src, spine_w`), CREB competition, filopodium→mushroom maturation, and microglia retraction.
 2. **LTM shared PV pool (`cortex.py`):** LTM lateral inhibition broadcasts total LTM E spikes to the 128 Wang–Buzsáki PV HH cells and total PV spikes back to LTM E somata (`O(1)` uniform local PV pool) rather than sparse random E↔PV CSR within LTM.
 3. **Plasticity timing in LTM (`cortex.py`):** Dendritic calcium `ca_d` and pre-bAP dendritic voltage `u_d` evolve continuously at every `dt = 0.10 ms` step inside the HH kernel, while the weight update is applied once at the end of each `100 ms` teaching window using the pre-onset eligibility trace `e_pre` and peak teaching-window calcium `ca_peak` (equivalent to a slow 100 ms biochemical integration window).
 4. **Word-level sensory timing:** Words arrive at a fixed `200 ms` cadence (`50 ms` pre-onset predictive window + `100 ms` sensory onset + `50 ms` post-word settle) via fixed sparse binary random codes (`k = 8 / 512` LTM somata, `k = 6 / 128` prev-word channels, `4` STM Context and `2` STM Item sub-assemblies per word).

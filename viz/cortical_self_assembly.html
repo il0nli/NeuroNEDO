@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Cortical self-assembly · Experiment 18</title>
+<style>
+:root{color-scheme:dark;--bg:#080e16;--panel:#0f1926;--line:#253345;--ink:#e9f2fa;--sub:#9cafc3;--cyan:#6cddff;--green:#67e8ba;--violet:#b39aff;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);margin:0;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1790px;padding:0 clamp(14px,2.5vw,42px) 16px;margin:auto}
+header,.row,.brand,.tools,nav,.tabs,.dev,.legend,.bench,.btns{display:flex;align-items:center;gap:12px}
+header,.row,nav{justify-content:space-between}
+header{min-height:94px;padding:14px 0}
+.brand svg{width:45px;color:var(--cyan)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(22px,2vw,31px);line-height:1.18;font-weight:610;letter-spacing:-.9px}
+h2{font-size:15px;font-weight:600;letter-spacing:-.2px}
+h3{font-size:13px;font-weight:580}
+small,.sub,.muted{font-size:12px;color:var(--sub)}
+.meta,.tag,.mono,output,td,.tip,.step,.mini{font-family:var(--mono)}
+.meta,.tag,.mini{font-weight:550;letter-spacing:1.15px;text-transform:uppercase;font-size:10px}
+.meta{color:#94b0c8;margin-bottom:5px}
+.tag{color:var(--cyan)}
+.bench{border:1px solid var(--line);border-radius:16px;padding:8px 17px;background:#0d1622;gap:16px;font-size:11px}
+.bench .lead{border-right:1px solid var(--line);padding-right:16px}
+.lead b,.lead small{display:block;white-space:nowrap}
+.lead b{color:var(--green);font-size:13px;margin-bottom:2px}
+.lead small{font-size:11px}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:12px}
+th{font-weight:480;color:var(--sub);font-size:11px}
+td,th{padding:4px 0}
+td:first-child,th:first-child{text-align:left;font:inherit;font-family:inherit}
+td:first-child{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+.bench table{width:auto;font-size:11px;line-height:1.35}
+.bench td,.bench th{padding:0 0 0 16px}
+.bench :is(td,th):first-child{padding-left:0}
+.bench tbody tr:first-child{color:var(--green)}
+.bench tbody tr:not(:first-child){color:#b7c8d9}
+button,select{color:inherit;background:transparent;font:inherit;cursor:pointer;border:0;border-radius:7px}
+button,select,input{touch-action:manipulation}
+button:hover,select:hover{background-color:#233648;color:white}
+button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible,summary:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+nav{border-block:1px solid var(--line);padding:11px 0;gap:clamp(16px,3vw,64px);margin-bottom:15px}
+.tabs{background:#101a28;border-radius:11px;padding:4px;gap:3px}
+.tabs button{padding:7px clamp(10px,1.35vw,24px);font-size:13px;font-weight:570;color:#bdd0df;white-space:nowrap}
+.tabs small{display:block;font-size:10px;margin-top:2px;font-family:var(--mono)}
+.tabs button[aria-pressed=true]{background:#23465c;color:#e7fbff;box-shadow:inset 0 0 0 1px #417996}
+.tabs button[aria-pressed=true] small{color:#92e4ff}
+.dev{flex:1;align-items:stretch;flex-direction:column;gap:3px}
+.dev output{font-size:11px;color:var(--ink)}
+input[type=range]{--pct:0%;appearance:none;background:transparent;width:100%;height:17px;cursor:pointer;margin:0;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:linear-gradient(to right,var(--cyan) var(--pct),#304258 var(--pct))}
+input[type=range]::-moz-range-track{height:4px;border-radius:3px;background:linear-gradient(to right,var(--cyan) var(--pct),#304258 var(--pct))}
+input[type=range]::-webkit-slider-thumb{appearance:none;height:13px;width:13px;background:#c8f2ff;border:2px solid #62d6fa;border-radius:50%;margin-top:-4.5px}
+input[type=range]::-moz-range-thumb{height:11px;width:11px;background:#c8f2ff;border:2px solid #62d6fa;border-radius:50%}
+.scale{display:grid;grid-template-columns:1fr 1fr 1fr;font:10px var(--mono);color:var(--sub)}
+.scale span:nth-child(2){text-align:center}.scale span:last-child{text-align:right}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(328px,26vw,392px);gap:15px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;min-width:0;overflow:hidden}
+.viewer{display:flex;flex-direction:column}
+.tools{padding:9px 15px;justify-content:space-between;min-height:44px;border-bottom:1px solid var(--line)}
+.btns{gap:5px}
+.btns button,.btns select,.transport button,.transport select{padding:5px 8px;font-size:12px;background:#162435;border:1px solid #2e4055}
+.btns button:hover,.transport button:hover{background:#25415c}
+.btns select{max-width:133px}
+.tools .sub{font-size:11px}
+#scene{display:block;width:100%;height:100%;position:absolute;inset:0;cursor:grab;touch-action:none}
+#scene:active{cursor:grabbing}
+.field{position:relative;background:radial-gradient(ellipse at 50% 23%,#122538 0%,#091320 56%,#09121d 90%);flex:auto;min-height:clamp(470px,calc(100dvh - 390px),770px)}
+#tip{position:absolute;z-index:2;background:#101e2efa;border:1px solid #46637b;box-shadow:0 8px 25px #03091088;pointer-events:none;border-radius:9px;padding:10px 13px;font:11px/1.65 var(--mono);color:#c6d6e3;white-space:pre-line;max-width:calc(100% - 8px)}
+#tip strong{color:var(--cyan);display:block;font:600 13px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+.story{border-top:1px solid var(--line);padding:12px 16px 13px}
+.transport{display:flex;gap:7px;align-items:center}
+.transport button{width:29px;height:30px;padding:0;display:grid;place-items:center}
+.transport button#play{background:var(--cyan);color:#081420;width:34px;border:0}
+.transport svg{width:16px;height:16px;fill:currentColor}
+.transport input{flex:1;min-width:40px}
+.transport output{font-size:11px;min-width:56px;text-align:center}
+#tokens{display:flex;flex-wrap:wrap;margin-top:9px;gap:1px}
+#tokens button{padding:2px 4px;font-size:14px;color:#a7bbce;border-radius:4px}
+#tokens button.past{color:#e2ecf5}
+#tokens button[aria-current=true]{background:#85e4ff;color:#0c1a26;font-weight:600}
+aside{display:flex;flex-direction:column;justify-content:space-between}
+section{padding:16px 17px}
+aside section+section{border-top:1px solid var(--line)}
+.legend{font-size:11px;color:#bdcede;gap:13px;margin:8px 0 5px}
+.legend span:before{display:inline-block;content:"";width:13px;border-top:2px solid var(--key);vertical-align:middle;margin-right:5px}
+#chart{display:block;width:100%;height:clamp(112px,14vh,174px)}
+#column{font:11px/1.5 var(--mono);color:#b9cee1;min-height:16px;margin-top:6px}
+#chart:focus{outline-offset:0}
+.bar{background:#26374a;height:6px;border-radius:4px;overflow:hidden}
+.bar i{height:100%;display:block;background:var(--green);border-radius:4px}
+.metrics .row{font-size:12px;margin:11px 0 5px}
+.metrics output{color:var(--green);font-size:12px}
+.metrics table{margin-top:11px}
+.metrics thead{border-bottom:1px solid #29374b}
+.metrics td{padding-top:7px}
+.metrics td:first-child{font-size:12px}
+.mini{color:#98b1c7;letter-spacing:.7px}
+#pred{display:flex;gap:14px}
+.prediction{flex:1;min-width:0}
+.prediction .row{font-size:12px;gap:5px;margin-top:9px}
+.prediction b{font-weight:550;font-size:14px}
+.prediction .bar{margin-top:4px;height:4px}
+.prediction .bar i{background:#6990ba}
+.prediction .match{color:var(--green)}
+.prediction .match .bar i{background:var(--green)}
+.prediction .rank{color:var(--sub);font-size:11px;margin-top:7px}
+#target{color:var(--cyan);font-weight:600}
+#accuracy{border-top:1px solid var(--line);padding-top:10px;margin-top:13px}
+#accuracy .row{font-size:12px}
+#accuracy .mono{color:#d2e5f5}
+details{font-size:12px;color:var(--sub);margin-top:12px;line-height:1.65}
+summary{cursor:pointer;width:fit-content}
+details p{max-width:1000px;padding-top:7px}
+[hidden]{display:none!important}
+@media(min-width:1051px) and (max-height:840px){
+header{min-height:76px;padding:8px 0}.bench{padding-block:5px}nav{padding:7px 0;margin-bottom:10px}
+section{padding:12px 15px}.field{min-height:425px}.story{padding:9px 14px}#chart{height:100px}
+.prediction .row{margin-top:6px}.metrics .row{margin-top:8px}.tools{padding-block:6px;min-height:39px}
+}
+@media(max-width:1050px){
+main{padding-inline:14px}.workspace{grid-template-columns:100%}aside{display:grid;grid-template-columns:1fr 1fr}
+aside section+section{border-top:0;border-left:1px solid var(--line)}aside section:last-child{grid-column:1/-1;border-top:1px solid var(--line);border-left:0}
+.field{min-height:490px}.tabs button{padding-inline:10px}.dev .tag{display:none}.bench .lead{display:none}.meta{font-size:9px}
+}
+@media(max-width:780px){
+header,nav{flex-direction:column;align-items:stretch;gap:10px}.bench{padding:7px 14px;border-radius:10px}.bench .lead{display:block}.bench table{flex:1}
+.tabs button{flex:1}.dev .tag{display:block}.tools .sub{display:none}.tools{padding:8px}
+}
+@media(max-width:600px){
+main{padding-inline:7px}header{padding:13px 3px}.brand svg{width:34px}.bench .lead{display:none}.tabs button{white-space:normal;font-size:12px;padding:6px 3px}
+.tabs small{font-size:9px}.tabs button:last-child small{font-size:8px}.tabs{gap:0}.tools{gap:5px}.tools .tag{letter-spacing:.4px;font-size:9px}
+.btns{gap:3px}.btns select{max-width:90px}.btns button,.btns select{padding:5px 6px;font-size:11px}.story{padding:10px}
+.transport{gap:4px}.transport .mini{display:none}.field{min-height:470px}.transport select{padding:4px}#tokens button{font-size:13px}
+aside{display:block}aside section+section{border-top:1px solid var(--line);border-left:0}.bench td,.bench th{padding-left:6px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <svg aria-hidden="true" viewBox="0 0 46 46" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M4 24 12 13 20 17 28 7 40 12M4 30 12 20 20 24 28 14 40 19M4 36 12 27 20 31 28 21 40 26M4 42 12 34 20 38 28 28 40 33" />
+      <path stroke="#b49bff" stroke-width="4" d="M12 13h0M28 7h0M20 31h0M40 33h0"/>
+    </svg>
+    <div><div class="meta" id="meta"></div><h1>Cortical self-assembly</h1></div>
+  </div>
+  <div class="bench">
+    <div class="lead"><b>Held-out benchmark</b><small>16k train · 2.5k test</small><small>Zero-softmax LinPPL</small></div>
+    <table aria-label="Experiment 18 held-out benchmark and reference ceilings">
+      <thead><tr><th>16k / 2.5k</th><th>Top-1</th><th>Top-5</th><th title="Linear spiking PPL for Exp 18, reference PPL for n-grams">LinPPL</th></tr></thead>
+      <tbody id="benchmark"></tbody>
+    </table>
+  </div>
+</header>
+<nav aria-label="Developmental stage">
+  <div class="tabs" id="tabs">
+    <button data-stage="before">Before<small>Word 0</small></button>
+    <button data-stage="mid">Critical Period<small>Word 3,072</small></button>
+    <button data-stage="after">After<small>Word 16,000</small></button>
+    <button data-stage="split">Split<small>Before vs After</small></button>
+  </div>
+  <div class="dev">
+    <div class="row"><label class="tag" for="development">Development</label><output id="age"></output></div>
+    <input id="development" type="range" min="0" max="2000" value="2000" aria-label="Development across three checkpoints">
+    <div class="scale"><span>0</span><span>3,072</span><span>16,000 words</span></div>
+  </div>
+</nav>
+<div class="workspace">
+  <article class="card viewer">
+    <div class="tools">
+      <span class="tag" id="mode"></span>
+      <div class="btns">
+        <span class="sub">Drag to orbit · Scroll to zoom</span>
+        <select aria-label="Inspect a sampled spine" id="samples"></select>
+        <button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button>
+        <button id="reset" title="Reset camera and clear selection">Reset</button>
+      </div>
+    </div>
+    <div class="field" id="field">
+      <canvas id="scene" tabindex="0" aria-label="Interactive cortical sheet, sampled spines and predictive word assemblies. Arrow keys orbit, plus and minus zoom, Escape resets."></canvas>
+      <div id="tip" role="status" hidden></div>
+    </div>
+    <div class="story">
+      <div class="transport">
+        <span class="mini">Story</span>
+        <button id="prev" aria-label="Previous word"><svg viewBox="0 0 20 20"><path d="M4 4h2v12H4zM16 4v12L7 10z"/></svg></button>
+        <button id="play" aria-label="Play story"></button>
+        <button id="next" aria-label="Next word"><svg viewBox="0 0 20 20"><path d="M14 4h2v12h-2zM4 4v12l9-6z"/></svg></button>
+        <input id="story" type="range" min="0" max="31" value="8" aria-label="Story word">
+        <output id="position"></output>
+        <select id="speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      </div>
+      <div id="tokens" aria-label="Select a story word"></div>
+    </div>
+  </article>
+  <aside class="card" aria-label="Scientific inspector">
+    <section>
+      <div class="row"><h2>Emergent timescales</h2><span class="mini">512 words</span></div>
+      <div class="legend"><span style="--key:var(--cyan)">AC lag 1</span><span style="--key:var(--violet)">AC lag 5</span><span style="--key:#677e95" id="ref">Before</span></div>
+      <canvas id="chart" tabindex="0" aria-label="Autocorrelation by column, 0 to 15. Arrow keys select a column."></canvas>
+      <div id="column"></div>
+    </section>
+    <section class="metrics">
+      <div class="row"><h2>Structural change</h2><span class="mini" id="compare"></span></div>
+      <div id="pruning"></div>
+      <table aria-label="Spine counts, active means active mature spines">
+        <thead><tr><th>Spines</th><th>Created</th><th>Matured</th><th>Pruned</th><th title="Active mature spines">Active</th></tr></thead>
+        <tbody id="counts"></tbody>
+      </table>
+    </section>
+    <section>
+      <div class="row"><h2>Top 3 spiking predictions</h2><span id="target"></span></div>
+      <div id="pred"></div>
+      <div id="accuracy"></div>
+    </section>
+  </aside>
+</div>
+<details><summary>Reading the recording · measured and illustrated activity</summary>
+<p id="notes"></p>
+<p>Each checkpoint replays the same 32-word probe. The current highlighted word is the prediction target. The first word is unscored. Probabilities come from the recorded linear spiking readout. Passage accuracy covers the other 31 words. The separate held-out benchmark uses zero-softmax LinPPL for Exp 18 and reference PPL for the n-grams.</p>
+<p>Between checkpoints, numeric profiles and anatomy blend for orientation. Counts, ranks, predictions and sampled motifs refer to the nearest recorded checkpoint. Split fixes both endpoints and shares the camera and story clock. Move the development slider to return to a single view.</p>
+<p>Column brightness follows per-word mean rates. Cell locations, within-word timing, recurrent arcs, fine background fibers and pruning sparks are illustrative. The colored long tracts show recorded column-to-word links. The sample contains only empty and mature trigram cells. Thin exploratory filopodia illustrate critical-period growth, and sparks show synaptic thinning. No individual retraction times were recorded.</p>
+<p>Hover a column, spine or word assembly for details. Click to pin, click again to release, or select a spine from the menu. Use the arrow keys on the scene to orbit and on the chart to inspect a column.</p>
+</details>
+</main>
+<script id="trace" type="application/json">{"meta": {"title": "Cortical Self-Assembly: Before, During Critical Period, and After Organizing", "subtitle": "Unified Morphogen-Gradient HH Sheet (2,560 HH/PV) + Physical Spine Creation/Maturation/Microglia Pruning + Area 3 Predictive Cortex (16,896 HH/PV/DI Neurons)", "n_total_hh_neurons": 16896, "n_columns": 16, "train_words": 16000, "critical_period_words": 4000, "probe_passage": ["once", "upon", "a", "time", "there", "was", "a", "little", "girl", "named", "lily", "she", "went", "to", "the", "park", "and", "she", "saw", "a", "big", "dog", "lily", "was", "so", "happy", "that", "she", "played", "with", "the", "dog"], "morphogen_profile": [{"col": 0, "x": 0.0, "zone": "posterior", "tau_nmda_adult_ms": 30.0, "g_can_max": 0.002, "w_ee_rec": 0.0008, "sens_gain": 4.6}, {"col": 1, "x": 0.067, "zone": "posterior", "tau_nmda_adult_ms": 36.2, "g_can_max": 0.003, "w_ee_rec": 0.0011, "sens_gain": 4.51}, {"col": 2, "x": 0.133, "zone": "posterior", "tau_nmda_adult_ms": 43.6, "g_can_max": 0.005, "w_ee_rec": 0.0015, "sens_gain": 4.41}, {"col": 3, "x": 0.2, "zone": "posterior", "tau_nmda_adult_ms": 52.7, "g_can_max": 0.008, "w_ee_rec": 0.002, "sens_gain": 4.32}, {"col": 4, "x": 0.267, "zone": "posterior", "tau_nmda_adult_ms": 63.6, "g_can_max": 0.013, "w_ee_rec": 0.0026, "sens_gain": 4.23}, {"col": 5, "x": 0.333, "zone": "middle", "tau_nmda_adult_ms": 76.6, "g_can_max": 0.022, "w_ee_rec": 0.0033, "sens_gain": 4.13}, {"col": 6, "x": 0.4, "zone": "middle", "tau_nmda_adult_ms": 92.4, "g_can_max": 0.035, "w_ee_rec": 0.004, "sens_gain": 4.04}, {"col": 7, "x": 0.467, "zone": "middle", "tau_nmda_adult_ms": 111.6, "g_can_max": 0.055, "w_ee_rec": 0.0048, "sens_gain": 3.95}, {"col": 8, "x": 0.533, "zone": "middle", "tau_nmda_adult_ms": 134.4, "g_can_max": 0.08, "w_ee_rec": 0.0056, "sens_gain": 3.85}, {"col": 9, "x": 0.6, "zone": "middle", "tau_nmda_adult_ms": 162.3, "g_can_max": 0.11, "w_ee_rec": 0.0064, "sens_gain": 3.76}, {"col": 10, "x": 0.667, "zone": "middle", "tau_nmda_adult_ms": 195.9, "g_can_max": 0.142, "w_ee_rec": 0.0073, "sens_gain": 3.67}, {"col": 11, "x": 0.733, "zone": "anterior", "tau_nmda_adult_ms": 235.9, "g_can_max": 0.171, "w_ee_rec": 0.0082, "sens_gain": 3.57}, {"col": 12, "x": 0.8, "zone": "anterior", "tau_nmda_adult_ms": 284.8, "g_can_max": 0.194, "w_ee_rec": 0.0092, "sens_gain": 3.48}, {"col": 13, "x": 0.867, "zone": "anterior", "tau_nmda_adult_ms": 343.9, "g_can_max": 0.211, "w_ee_rec": 0.0102, "sens_gain": 3.39}, {"col": 14, "x": 0.933, "zone": "anterior", "tau_nmda_adult_ms": 414.1, "g_can_max": 0.222, "w_ee_rec": 0.0112, "sens_gain": 3.29}, {"col": 15, "x": 1.0, "zone": "anterior", "tau_nmda_adult_ms": 500.0, "g_can_max": 0.229, "w_ee_rec": 0.0123, "sens_gain": 3.2}], "benchmark_summary": {"name": "Exp 18: Unified Morphogen Sheet + Zero-Dict Physical Spines + Microglia Pruning", "n_total_hh_neurons": 16896, "top1_pct": 32.68, "top5_pct": 53.71, "mrr": 0.4274, "linear_spiking_ppl": 34.74, "diag_softmax_rate_ppl": 56.83, "diag_log_rate_ppl": 33.76, "known_tri_top1_pct": 44.59, "known_tri_ppl": 21.43, "pronoun_acc": 38.46, "name_auc": 85.0, "silent_target_pct": 24.0, "burst_sens_pct": 99.839, "burst_fp_pct": 0.00087, "overflow": "0/0", "max_act_seen": 104, "basal_pruned_zero_pct": 94.8, "all_pruned_zero_pct": 68.4, "tri_spines": {"created": 3434, "matured": 3434, "pruned": 238, "active_mature": 3196}, "g4_spines": {"created": 7707, "matured": 755, "pruned": 4650, "active_mature": 755}, "words_per_sec": 139.5}, "ceilings": {"unigram_ppl": 111.38, "bigram_top1_pct": 27.74, "bigram_top5_pct": 53.76, "bigram_ppl": 30.89, "trigram_top1_pct": 32.93, "trigram_top5_pct": 58.65, "trigram_ppl": 28.18}}, "stages": [{"id": "before", "label": "Before Organizing (Word 0 \u2014 Neonatal Sheet)", "words_seen": 0, "maturity": 0.0, "passage_top1_pct": 0.0, "passage_top5_pct": 3.2, "col_ac_lag1": [0.004, -0.02, -0.01, -0.011, -0.015, -0.013, -0.008, -0.011, 0.001, -0.009, -0.013, 0.008, -0.011, -0.009, -0.015, -0.003], "col_ac_lag5": [-0.012, -0.011, -0.004, -0.011, -0.012, -0.006, -0.006, 0.002, 0.011, 0.012, 0.026, -0.007, 0.002, 0.003, -0.007, -0.002], "col_mean_hz": [0.33, 0.62, 0.42, 0.36, 0.47, 0.39, 0.52, 0.25, 0.62, 0.39, 0.28, 0.16, 0.26, 0.31, 0.36, 0.26], "col_ltm_w_mean": [0.00013, 0.00012, 0.00013, 0.00013, 0.00012, 0.00013, 0.00012, 0.00013, 0.00013, 0.00013, 0.00013, 0.00013, 0.00013, 0.00013, 0.00012, 0.00012], "col_ltm_active_pct": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0], "basal_pruned_zero_pct": 0.0, "all_pruned_zero_pct": 0.0, "tri_spines": {"created": 0, "matured": 0, "pruned": 0, "active_mature": 0}, "g4_spines": {"created": 0, "matured": 0, "pruned": 0, "active_mature": 0}, "sample_tri_spines": [{"id": 0, "state": "empty", "weight": 0.0, "motif": null}, {"id": 16, "state": "empty", "weight": 0.0, "motif": null}, {"id": 33, "state": "empty", "weight": 0.0, "motif": null}, {"id": 49, "state": "empty", "weight": 0.0, "motif": null}, {"id": 66, "state": "empty", "weight": 0.0, "motif": null}, {"id": 82, "state": "empty", "weight": 0.0, "motif": null}, {"id": 99, "state": "empty", "weight": 0.0, "motif": null}, {"id": 115, "state": "empty", "weight": 0.0, "motif": null}, {"id": 132, "state": "empty", "weight": 0.0, "motif": null}, {"id": 148, "state": "empty", "weight": 0.0, "motif": null}, {"id": 165, "state": "empty", "weight": 0.0, "motif": null}, {"id": 181, "state": "empty", "weight": 0.0, "motif": null}, {"id": 198, "state": "empty", "weight": 0.0, "motif": null}, {"id": 214, "state": "empty", "weight": 0.0, "motif": null}, {"id": 231, "state": "empty", "weight": 0.0, "motif": null}, {"id": 247, "state": "empty", "weight": 0.0, "motif": null}, {"id": 264, "state": "empty", "weight": 0.0, "motif": null}, {"id": 280, "state": "empty", "weight": 0.0, "motif": null}, {"id": 297, "state": "empty", "weight": 0.0, "motif": null}, {"id": 313, "state": "empty", "weight": 0.0, "motif": null}, {"id": 330, "state": "empty", "weight": 0.0, "motif": null}, {"id": 346, "state": "empty", "weight": 0.0, "motif": null}, {"id": 363, "state": "empty", "weight": 0.0, "motif": null}, {"id": 379, "state": "empty", "weight": 0.0, "motif": null}, {"id": 396, "state": "empty", "weight": 0.0, "motif": null}, {"id": 412, "state": "empty", "weight": 0.0, "motif": null}, {"id": 429, "state": "empty", "weight": 0.0, "motif": null}, {"id": 445, "state": "empty", "weight": 0.0, "motif": null}, {"id": 462, "state": "empty", "weight": 0.0, "motif": null}, {"id": 478, "state": "empty", "weight": 0.0, "motif": null}, {"id": 495, "state": "empty", "weight": 0.0, "motif": null}, {"id": 512, "state": "empty", "weight": 0.0, "motif": null}], "col_to_word_edges": [{"col": 0, "word": "with", "w": 0.0002}, {"col": 0, "word": "went", "w": 0.0002}, {"col": 0, "word": "happy", "w": 0.0002}, {"col": 1, "word": "with", "w": 0.0002}, {"col": 1, "word": "she", "w": 0.0002}, {"col": 1, "word": "lily", "w": 0.0001}, {"col": 2, "word": "there", "w": 0.0002}, {"col": 2, "word": "to", "w": 0.0002}, {"col": 2, "word": "once", "w": 0.0002}, {"col": 3, "word": "little", "w": 0.0002}, {"col": 3, "word": "that", "w": 0.0002}, {"col": 3, "word": "dog", "w": 0.0002}, {"col": 4, "word": "played", "w": 0.0002}, {"col": 4, "word": "dog", "w": 0.0002}, {"col": 4, "word": "upon", "w": 0.0002}, {"col": 5, "word": "once", "w": 0.0002}, {"col": 5, "word": "time", "w": 0.0002}, {"col": 5, "word": "dog", "w": 0.0002}, {"col": 6, "word": "named", "w": 0.0002}, {"col": 6, "word": "a", "w": 0.0002}, {"col": 6, "word": "big", "w": 0.0002}, {"col": 7, "word": "time", "w": 0.0002}, {"col": 7, "word": "named", "w": 0.0002}, {"col": 7, "word": "the", "w": 0.0001}, {"col": 8, "word": "there", "w": 0.0002}, {"col": 8, "word": "once", "w": 0.0002}, {"col": 8, "word": "upon", "w": 0.0002}, {"col": 9, "word": "big", "w": 0.0002}, {"col": 9, "word": "girl", "w": 0.0002}, {"col": 9, "word": "so", "w": 0.0002}, {"col": 10, "word": "time", "w": 0.0001}, {"col": 10, "word": "named", "w": 0.0001}, {"col": 10, "word": "played", "w": 0.0001}, {"col": 11, "word": "park", "w": 0.0002}, {"col": 11, "word": "upon", "w": 0.0002}, {"col": 11, "word": "that", "w": 0.0001}, {"col": 12, "word": "was", "w": 0.0002}, {"col": 12, "word": "named", "w": 0.0002}, {"col": 12, "word": "girl", "w": 0.0001}, {"col": 13, "word": "little", "w": 0.0002}, {"col": 13, "word": "time", "w": 0.0002}, {"col": 13, "word": "went", "w": 0.0002}, {"col": 14, "word": "to", "w": 0.0002}, {"col": 14, "word": "went", "w": 0.0001}, {"col": 14, "word": "there", "w": 0.0001}, {"col": 15, "word": "big", "w": 0.0002}, {"col": 15, "word": "she", "w": 0.0002}, {"col": 15, "word": "so", "w": 0.0002}], "passage_steps": [{"step": 0, "word": "once", "rank": null, "col_hz_16": [0.0, 0.0, 2.4, 2.4, 0.0, 0.0, 0.0, 0.0, 0.0, 2.1, 0.0, 0.0, 0.0, 0.0, 0.0, 1.7], "top3": [{"word": "clean", "prob": 0.022}, {"word": "better", "prob": 0.015}, {"word": "now", "prob": 0.015}]}, {"step": 1, "word": "upon", "rank": 35, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 2.0, 1.8, 0.0, 0.0, 0.0, 1.5, 0.0, 0.0], "top3": [{"word": "down", "prob": 0.032}, {"word": "all", "prob": 0.022}, {"word": "touch", "prob": 0.022}]}, {"step": 2, "word": "a", "rank": 35, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.8, 2.0, 1.8, 0.0, 0.0, 0.0, 0.0, 1.2], "top3": [{"word": "under", "prob": 0.023}, {"word": "them", "prob": 0.023}, {"word": "had", "prob": 0.013}]}, {"step": 3, "word": "time", "rank": 33, "col_hz_16": [0.0, 0.0, 0.0, 2.3, 0.0, 0.0, 0.0, 0.0, 0.0, 3.2, 0.0, 0.0, 0.0, 0.0, 1.5, 0.0], "top3": [{"word": "boy", "prob": 0.023}, {"word": "garden", "prob": 0.023}, {"word": "friend", "prob": 0.023}]}, {"step": 4, "word": "there", "rank": 46, "col_hz_16": [0.0, 2.6, 0.0, 0.0, 2.1, 0.0, 0.0, 0.0, 1.9, 0.0, 0.0, 0.0, 0.0, 1.4, 0.0, 0.0], "top3": [{"word": "man", "prob": 0.02}, {"word": "mia", "prob": 0.02}, {"word": "ran", "prob": 0.02}]}, {"step": 5, "word": "was", "rank": 44, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 2.2, 0.0, 1.9, 0.0, 0.0, 0.0, 1.7, 0.0, 0.0, 0.0, 1.6, 0.0], "top3": [{"word": "your", "prob": 0.02}, {"word": "all", "prob": 0.02}, {"word": "fell", "prob": 0.02}]}, {"step": 6, "word": "a", "rank": 31, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.8, 2.1, 1.7, 0.0, 0.0, 0.0, 0.0, 1.1], "top3": [{"word": "help", "prob": 0.023}, {"word": "girl", "prob": 0.023}, {"word": "up", "prob": 0.023}]}, {"step": 7, "word": "little", "rank": 34, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 2.2, 0.0, 0.0, 0.0, 2.0, 1.6, 0.0, 0.0, 0.0, 1.7, 0.0, 0.0], "top3": [{"word": "very", "prob": 0.032}, {"word": "mom", "prob": 0.022}, {"word": "help", "prob": 0.022}]}, {"step": 8, "word": "girl", "rank": 30, "col_hz_16": [2.6, 0.0, 2.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.7, 0.0, 0.0, 0.0, 0.0, 1.5, 0.0], "top3": [{"word": "find", "prob": 0.024}, {"word": "tim", "prob": 0.024}, {"word": "box", "prob": 0.013}]}, {"step": 9, "word": "named", "rank": 31, "col_hz_16": [2.3, 0.0, 0.0, 0.0, 0.0, 2.2, 1.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.6, 0.0, 0.0], "top3": [{"word": "fast", "prob": 0.024}, {"word": "down", "prob": 0.024}, {"word": "into", "prob": 0.013}]}, {"step": 10, "word": "lily", "rank": 39, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 3.1, 0.0, 0.0, 0.0, 0.0, 0.0, 1.6, 0.0], "top3": [{"word": "pictures", "prob": 0.021}, {"word": "the", "prob": 0.021}, {"word": "because", "prob": 0.021}]}, {"step": 11, "word": "she", "rank": 6, "col_hz_16": [0.0, 0.0, 0.0, 2.1, 0.0, 2.2, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 1.5, 0.0, 0.0], "top3": [{"word": "are", "prob": 0.042}, {"word": "tall", "prob": 0.032}, {"word": "in", "prob": 0.032}]}, {"step": 12, "word": "went", "rank": 27, "col_hz_16": [0.0, 2.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.9, 1.9, 0.0, 0.0, 0.0, 0.0, 1.1, 0.0], "top3": [{"word": "roxy", "prob": 0.034}, {"word": "again", "prob": 0.034}, {"word": "down", "prob": 0.034}]}, {"step": 13, "word": "to", "rank": 4, "col_hz_16": [0.0, 0.0, 1.9, 0.0, 0.0, 0.0, 2.2, 0.0, 0.0, 1.6, 0.0, 0.0, 0.0, 0.0, 1.5, 0.0], "top3": [{"word": "then", "prob": 0.023}, {"word": "watch", "prob": 0.023}, {"word": "over", "prob": 0.023}]}, {"step": 14, "word": "the", "rank": 33, "col_hz_16": [2.5, 4.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.6, 0.0, 0.0, 0.0], "top3": [{"word": "way", "prob": 0.023}, {"word": "rock", "prob": 0.023}, {"word": "so", "prob": 0.023}]}, {"step": 15, "word": "park", "rank": 33, "col_hz_16": [2.4, 0.0, 0.0, 0.0, 0.0, 0.0, 2.1, 0.0, 2.0, 0.0, 0.0, 0.0, 1.5, 0.0, 0.0, 0.0], "top3": [{"word": "who", "prob": 0.023}, {"word": "max", "prob": 0.023}, {"word": "sam", "prob": 0.023}]}, {"step": 16, "word": "and", "rank": 29, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 2.1, 2.1, 0.0, 0.0, 1.9, 0.0, 0.0, 0.0, 0.0, 0.0, 1.5, 0.0], "top3": [{"word": "do", "prob": 0.025}, {"word": "watch", "prob": 0.014}, {"word": "eat", "prob": 0.014}]}, {"step": 17, "word": "she", "rank": 36, "col_hz_16": [0.0, 0.0, 0.0, 2.1, 0.0, 2.2, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 1.5, 0.0, 0.0], "top3": [{"word": "share", "prob": 0.023}, {"word": "thought", "prob": 0.023}, {"word": "billy", "prob": 0.023}]}, {"step": 18, "word": "saw", "rank": 35, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 3.5, 0.0, 0.0, 1.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.4], "top3": [{"word": "can", "prob": 0.023}, {"word": "by", "prob": 0.023}, {"word": "before", "prob": 0.013}]}, {"step": 19, "word": "a", "rank": 27, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.9, 2.1, 1.8, 0.0, 0.0, 0.0, 0.0, 1.1], "top3": [{"word": "car", "prob": 0.025}, {"word": "so", "prob": 0.025}, {"word": "home", "prob": 0.025}]}, {"step": 20, "word": "big", "rank": 30, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 2.0, 2.3, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.6, 0.0, 0.0], "top3": [{"word": "didn", "prob": 0.024}, {"word": "mom", "prob": 0.024}, {"word": "back", "prob": 0.024}]}, {"step": 21, "word": "dog", "rank": 8, "col_hz_16": [4.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.6, 0.0, 1.5, 0.0, 0.0], "top3": [{"word": "next", "prob": 0.028}, {"word": "lucy", "prob": 0.028}, {"word": "named", "prob": 0.02}]}, {"step": 22, "word": "lily", "rank": 35, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.6, 0.0], "top3": [{"word": "ball", "prob": 0.023}, {"word": "timmy", "prob": 0.023}, {"word": "couldn", "prob": 0.023}]}, {"step": 23, "word": "was", "rank": 31, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 2.2, 0.0, 1.9, 0.0, 0.0, 0.0, 1.7, 0.0, 0.0, 0.0, 1.6, 0.0], "top3": [{"word": "never", "prob": 0.032}, {"word": "from", "prob": 0.032}, {"word": "water", "prob": 0.022}]}, {"step": 24, "word": "so", "rank": 35, "col_hz_16": [2.3, 0.0, 0.0, 0.0, 2.3, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.4, 0.0, 0.0], "top3": [{"word": "friend", "prob": 0.023}, {"word": "got", "prob": 0.023}, {"word": "her", "prob": 0.023}]}, {"step": 25, "word": "happy", "rank": 34, "col_hz_16": [0.0, 0.0, 0.0, 3.9, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.5, 0.0], "top3": [{"word": "to", "prob": 0.023}, {"word": "best", "prob": 0.023}, {"word": "careful", "prob": 0.013}]}, {"step": 26, "word": "that", "rank": 28, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.9, 3.3, 0.0, 0.0, 0.0, 0.0, 1.6, 0.0, 0.0], "top3": [{"word": "fell", "prob": 0.024}, {"word": "the", "prob": 0.024}, {"word": "while", "prob": 0.024}]}, {"step": 27, "word": "she", "rank": 33, "col_hz_16": [0.0, 0.0, 0.0, 2.1, 0.0, 2.2, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 1.5, 0.0, 0.0], "top3": [{"word": "them", "prob": 0.033}, {"word": "bunny", "prob": 0.033}, {"word": "your", "prob": 0.023}]}, {"step": 28, "word": "played", "rank": 35, "col_hz_16": [0.0, 2.5, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 1.7, 1.6, 0.0, 0.0, 0.0], "top3": [{"word": "named", "prob": 0.022}, {"word": "climb", "prob": 0.022}, {"word": "replied", "prob": 0.022}]}, {"step": 29, "word": "with", "rank": 32, "col_hz_16": [0.0, 2.2, 2.4, 0.0, 0.0, 0.0, 0.0, 1.9, 0.0, 0.0, 0.0, 0.0, 0.0, 1.6, 0.0, 0.0], "top3": [{"word": "ran", "prob": 0.023}, {"word": "yes", "prob": 0.023}, {"word": "happy", "prob": 0.023}]}, {"step": 30, "word": "the", "rank": 36, "col_hz_16": [2.5, 4.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.7, 0.0, 0.0, 0.0], "top3": [{"word": "there", "prob": 0.042}, {"word": "going", "prob": 0.032}, {"word": "loved", "prob": 0.012}]}, {"step": 31, "word": "dog", "rank": 38, "col_hz_16": [4.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.7, 0.0, 1.4, 0.0, 0.0], "top3": [{"word": "end", "prob": 0.022}, {"word": "them", "prob": 0.022}, {"word": "bird", "prob": 0.022}]}]}, {"id": "mid", "label": "Critical Period (Word 3,072 \u2014 Sprouting & Pruning)", "words_seen": 3072, "maturity": 0.7, "passage_top1_pct": 45.2, "passage_top5_pct": 61.3, "col_ac_lag1": [-0.0, -0.021, -0.011, -0.011, -0.015, -0.013, -0.012, -0.021, -0.005, 0.254, 0.67, 0.524, 0.429, 0.365, 0.329, 0.404], "col_ac_lag5": [-0.012, -0.011, -0.004, -0.011, -0.013, -0.007, -0.007, 0.001, 0.068, 0.324, 0.642, 0.489, 0.393, 0.286, 0.212, 0.252], "col_mean_hz": [0.19, 0.37, 0.26, 0.23, 0.29, 0.25, 0.34, 0.26, 1.51, 1.5, 2.59, 1.49, 2.7, 3.99, 4.43, 4.78], "col_ltm_w_mean": [0.00013, 0.00012, 0.00013, 0.00013, 0.00012, 0.00013, 0.00012, 9e-05, 0.00011, 0.00026, 0.00057, 0.00024, 0.0002, 0.00017, 0.00018, 0.00013], "col_ltm_active_pct": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 68.9, 10.3, 20.2, 27.3, 7.9, 6.6, 5.7, 5.5, 4.3], "basal_pruned_zero_pct": 89.3, "all_pruned_zero_pct": 13.4, "tri_spines": {"created": 1343, "matured": 1343, "pruned": 0, "active_mature": 1343}, "g4_spines": {"created": 2289, "matured": 119, "pruned": 0, "active_mature": 119}, "sample_tri_spines": [{"id": 0, "state": "mature", "weight": 1.0, "motif": "in a"}, {"id": 16, "state": "empty", "weight": 0.0, "motif": null}, {"id": 33, "state": "mature", "weight": 1.0, "motif": "she was"}, {"id": 49, "state": "empty", "weight": 0.0, "motif": null}, {"id": 66, "state": "empty", "weight": 0.0, "motif": null}, {"id": 82, "state": "empty", "weight": 0.0, "motif": null}, {"id": 99, "state": "empty", "weight": 0.0, "motif": null}, {"id": 115, "state": "mature", "weight": 1.0, "motif": "park lucy"}, {"id": 132, "state": "empty", "weight": 0.0, "motif": null}, {"id": 148, "state": "empty", "weight": 0.0, "motif": null}, {"id": 165, "state": "mature", "weight": 1.0, "motif": "mom wanted"}, {"id": 181, "state": "mature", "weight": 1.0, "motif": "roxy found"}, {"id": 198, "state": "empty", "weight": 0.0, "motif": null}, {"id": 214, "state": "empty", "weight": 0.0, "motif": null}, {"id": 231, "state": "empty", "weight": 0.0, "motif": null}, {"id": 247, "state": "empty", "weight": 0.0, "motif": null}, {"id": 264, "state": "empty", "weight": 0.0, "motif": null}, {"id": 280, "state": "mature", "weight": 1.0, "motif": "<unk> he"}, {"id": 297, "state": "mature", "weight": 1.0, "motif": "were happy"}, {"id": 313, "state": "empty", "weight": 0.0, "motif": null}, {"id": 330, "state": "empty", "weight": 0.0, "motif": null}, {"id": 346, "state": "mature", "weight": 1.0, "motif": "then her"}, {"id": 363, "state": "empty", "weight": 0.0, "motif": null}, {"id": 379, "state": "empty", "weight": 0.0, "motif": null}, {"id": 396, "state": "mature", "weight": 1.0, "motif": "once upon"}, {"id": 412, "state": "mature", "weight": 1.0, "motif": "when the"}, {"id": 429, "state": "empty", "weight": 0.0, "motif": null}, {"id": 445, "state": "empty", "weight": 0.0, "motif": null}, {"id": 462, "state": "empty", "weight": 0.0, "motif": null}, {"id": 478, "state": "empty", "weight": 0.0, "motif": null}, {"id": 495, "state": "empty", "weight": 0.0, "motif": null}, {"id": 512, "state": "mature", "weight": 1.0, "motif": "but the"}], "col_to_word_edges": [{"col": 0, "word": "with", "w": 0.0002}, {"col": 0, "word": "went", "w": 0.0002}, {"col": 0, "word": "happy", "w": 0.0002}, {"col": 1, "word": "with", "w": 0.0002}, {"col": 1, "word": "she", "w": 0.0002}, {"col": 1, "word": "lily", "w": 0.0001}, {"col": 2, "word": "there", "w": 0.0002}, {"col": 2, "word": "to", "w": 0.0002}, {"col": 2, "word": "once", "w": 0.0002}, {"col": 3, "word": "little", "w": 0.0002}, {"col": 3, "word": "that", "w": 0.0002}, {"col": 3, "word": "dog", "w": 0.0002}, {"col": 4, "word": "played", "w": 0.0002}, {"col": 4, "word": "dog", "w": 0.0002}, {"col": 4, "word": "upon", "w": 0.0002}, {"col": 5, "word": "once", "w": 0.0002}, {"col": 5, "word": "time", "w": 0.0002}, {"col": 5, "word": "dog", "w": 0.0002}, {"col": 6, "word": "named", "w": 0.0002}, {"col": 6, "word": "a", "w": 0.0002}, {"col": 6, "word": "big", "w": 0.0002}, {"col": 7, "word": "the", "w": 0.0016}, {"col": 7, "word": "was", "w": 0.0012}, {"col": 7, "word": "big", "w": 0.0005}, {"col": 8, "word": "the", "w": 0.0047}, {"col": 8, "word": "was", "w": 0.0023}, {"col": 8, "word": "so", "w": 0.0022}, {"col": 9, "word": "a", "w": 0.0077}, {"col": 9, "word": "and", "w": 0.0039}, {"col": 9, "word": "saw", "w": 0.0037}, {"col": 10, "word": "a", "w": 0.0112}, {"col": 10, "word": "happy", "w": 0.0094}, {"col": 10, "word": "played", "w": 0.0062}, {"col": 11, "word": "a", "w": 0.0041}, {"col": 11, "word": "so", "w": 0.0031}, {"col": 11, "word": "that", "w": 0.0031}, {"col": 12, "word": "lily", "w": 0.0062}, {"col": 12, "word": "there", "w": 0.004}, {"col": 12, "word": "and", "w": 0.004}, {"col": 13, "word": "dog", "w": 0.0071}, {"col": 13, "word": "saw", "w": 0.0036}, {"col": 13, "word": "was", "w": 0.0023}, {"col": 14, "word": "a", "w": 0.0059}, {"col": 14, "word": "time", "w": 0.0054}, {"col": 14, "word": "and", "w": 0.0054}, {"col": 15, "word": "a", "w": 0.0037}, {"col": 15, "word": "played", "w": 0.0031}, {"col": 15, "word": "saw", "w": 0.0024}], "passage_steps": [{"step": 0, "word": "once", "rank": null, "col_hz_16": [0.0, 0.0, 1.5, 1.5, 0.0, 0.0, 0.0, 0.0, 0.0, 1.7, 0.0, 0.0, 0.0, 0.0, 0.0, 1.9], "top3": [{"word": "clean", "prob": 0.022}, {"word": "better", "prob": 0.015}, {"word": "now", "prob": 0.015}]}, {"step": 1, "word": "upon", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.5, 1.6, 1.7, 0.0, 0.0, 0.0, 1.7, 0.0, 1.3], "top3": [{"word": "upon", "prob": 0.248}, {"word": "down", "prob": 0.026}, {"word": "like", "prob": 0.018}]}, {"step": 2, "word": "a", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.6, 1.2, 1.6, 0.0, 0.0, 1.1, 0.0, 3.6], "top3": [{"word": "a", "prob": 0.507}, {"word": "playing", "prob": 0.008}, {"word": "tom", "prob": 0.008}]}, {"step": 3, "word": "time", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 1.5, 0.0, 0.0, 0.0, 0.0, 0.1, 2.3, 0.5, 0.0, 0.0, 0.9, 1.7, 6.2], "top3": [{"word": "time", "prob": 0.54}, {"word": "big", "prob": 0.022}, {"word": "small", "prob": 0.017}]}, {"step": 4, "word": "there", "rank": 1, "col_hz_16": [0.0, 1.5, 0.0, 0.0, 1.4, 0.0, 0.0, 0.0, 1.7, 0.9, 0.5, 0.0, 0.0, 2.1, 1.3, 7.1], "top3": [{"word": "there", "prob": 0.403}, {"word": "in", "prob": 0.259}, {"word": "time", "prob": 0.015}]}, {"step": 5, "word": "was", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 1.4, 0.0, 1.3, 0.0, 0.4, 0.7, 1.8, 0.0, 0.0, 2.2, 3.2, 7.8], "top3": [{"word": "was", "prob": 0.58}, {"word": "there", "prob": 0.016}, {"word": "your", "prob": 0.011}]}, {"step": 6, "word": "a", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.4, 1.5, 1.3, 0.0, 0.0, 2.1, 5.1, 7.9], "top3": [{"word": "a", "prob": 0.592}, {"word": "very", "prob": 0.01}, {"word": "happy", "prob": 0.01}]}, {"step": 7, "word": "little", "rank": 2, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.9, 1.7, 1.1, 0.0, 0.0, 3.4, 6.1, 7.5], "top3": [{"word": "big", "prob": 0.281}, {"word": "little", "prob": 0.238}, {"word": "tall", "prob": 0.1}]}, {"step": 8, "word": "girl", "rank": 7, "col_hz_16": [1.6, 0.0, 1.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.4, 2.1, 0.9, 0.0, 0.0, 4.7, 7.4, 6.4], "top3": [{"word": "boy", "prob": 0.453}, {"word": "bunny", "prob": 0.052}, {"word": "find", "prob": 0.013}]}, {"step": 9, "word": "named", "rank": 1, "col_hz_16": [0.8, 0.0, 0.0, 0.0, 0.0, 1.4, 1.2, 0.0, 0.3, 1.2, 0.9, 0.0, 0.0, 6.3, 6.9, 6.7], "top3": [{"word": "named", "prob": 0.334}, {"word": "catch", "prob": 0.015}, {"word": "down", "prob": 0.015}]}, {"step": 10, "word": "lily", "rank": 2, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.5, 2.4, 1.5, 1.1, 0.0, 0.0, 6.0, 7.1, 6.5], "top3": [{"word": "sue", "prob": 0.305}, {"word": "lucy", "prob": 0.066}, {"word": "lily", "prob": 0.066}]}, {"step": 11, "word": "she", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 1.4, 0.0, 1.4, 0.0, 0.0, 1.7, 1.4, 0.8, 0.0, 0.0, 7.1, 6.3, 6.0], "top3": [{"word": "she", "prob": 0.078}, {"word": "tom", "prob": 0.021}, {"word": "there", "prob": 0.021}]}, {"step": 12, "word": "went", "rank": 34, "col_hz_16": [0.0, 1.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.9, 2.3, 1.0, 0.0, 0.0, 6.5, 6.1, 5.7], "top3": [{"word": "had", "prob": 0.132}, {"word": "could", "prob": 0.091}, {"word": "was", "prob": 0.077}]}, {"step": 13, "word": "to", "rank": 1, "col_hz_16": [0.0, 0.0, 1.3, 0.0, 0.0, 0.0, 1.4, 0.0, 0.4, 2.4, 0.9, 0.0, 0.0, 6.5, 5.9, 5.4], "top3": [{"word": "to", "prob": 0.223}, {"word": "over", "prob": 0.017}, {"word": "never", "prob": 0.017}]}, {"step": 14, "word": "the", "rank": 4, "col_hz_16": [1.5, 2.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 1.7, 0.8, 0.0, 1.7, 6.6, 5.8, 5.9], "top3": [{"word": "play", "prob": 0.251}, {"word": "find", "prob": 0.164}, {"word": "catch", "prob": 0.022}]}, {"step": 15, "word": "park", "rank": 1, "col_hz_16": [0.8, 0.0, 0.0, 0.0, 0.0, 0.0, 1.4, 0.0, 1.6, 1.6, 0.8, 0.0, 2.1, 6.6, 5.5, 5.2], "top3": [{"word": "park", "prob": 0.146}, {"word": "man", "prob": 0.062}, {"word": "cow", "prob": 0.055}]}, {"step": 16, "word": "and", "rank": 30, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 1.4, 1.4, 0.0, 0.0, 1.8, 2.6, 1.2, 0.0, 1.4, 5.6, 5.3, 4.8], "top3": [{"word": "at", "prob": 0.27}, {"word": "tim", "prob": 0.057}, {"word": "to", "prob": 0.052}]}, {"step": 17, "word": "she", "rank": 49, "col_hz_16": [0.0, 0.0, 0.0, 1.3, 0.0, 1.3, 0.0, 0.0, 1.7, 1.7, 0.8, 0.0, 1.5, 5.9, 5.0, 5.2], "top3": [{"word": "they", "prob": 0.072}, {"word": "sue", "prob": 0.053}, {"word": "the", "prob": 0.04}]}, {"step": 18, "word": "saw", "rank": 5, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 2.4, 0.0, 0.0, 1.9, 1.6, 0.8, 0.0, 1.6, 5.2, 5.4, 5.2], "top3": [{"word": "was", "prob": 0.082}, {"word": "had", "prob": 0.06}, {"word": "wanted", "prob": 0.045}]}, {"step": 19, "word": "a", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.9, 2.3, 1.6, 0.0, 1.6, 5.1, 4.9, 5.4], "top3": [{"word": "a", "prob": 0.394}, {"word": "the", "prob": 0.067}, {"word": "him", "prob": 0.019}]}, {"step": 20, "word": "big", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 1.3, 1.5, 0.0, 1.5, 0.9, 1.6, 1.0, 0.0, 1.6, 4.8, 4.6, 5.2], "top3": [{"word": "big", "prob": 0.291}, {"word": "girl", "prob": 0.074}, {"word": "little", "prob": 0.048}]}, {"step": 21, "word": "dog", "rank": 6, "col_hz_16": [2.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.4, 1.6, 1.0, 1.6, 1.7, 5.3, 4.8, 4.9], "top3": [{"word": "candy", "prob": 0.234}, {"word": "tree", "prob": 0.104}, {"word": "rock", "prob": 0.064}]}, {"step": 22, "word": "lily", "rank": 33, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.6, 2.6, 2.5, 0.7, 0.7, 2.0, 4.8, 4.3, 5.0], "top3": [{"word": "came", "prob": 0.277}, {"word": "named", "prob": 0.045}, {"word": "couldn", "prob": 0.016}]}, {"step": 23, "word": "was", "rank": 35, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 1.4, 0.0, 1.3, 0.0, 0.9, 1.8, 1.5, 0.7, 1.9, 4.3, 4.3, 5.2], "top3": [{"word": "for", "prob": 0.031}, {"word": "never", "prob": 0.031}, {"word": "spot", "prob": 0.022}]}, {"step": 24, "word": "so", "rank": 6, "col_hz_16": [1.4, 0.0, 0.0, 0.0, 1.4, 0.0, 1.4, 0.0, 0.5, 1.6, 0.8, 0.7, 1.9, 4.6, 4.5, 4.9], "top3": [{"word": "a", "prob": 0.149}, {"word": "happy", "prob": 0.1}, {"word": "not", "prob": 0.094}]}, {"step": 25, "word": "happy", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 2.5, 0.0, 0.0, 1.3, 0.0, 0.5, 1.9, 1.0, 0.7, 2.1, 4.4, 4.6, 4.9], "top3": [{"word": "happy", "prob": 0.391}, {"word": "much", "prob": 0.025}, {"word": "<eos>", "prob": 0.017}]}, {"step": 26, "word": "that", "rank": 16, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.4, 2.6, 2.0, 0.8, 0.8, 2.6, 4.6, 4.6, 5.0], "top3": [{"word": "and", "prob": 0.373}, {"word": "he", "prob": 0.224}, {"word": "they", "prob": 0.079}]}, {"step": 27, "word": "she", "rank": 2, "col_hz_16": [0.0, 0.0, 0.0, 1.3, 0.0, 1.4, 0.0, 0.0, 1.9, 2.3, 1.1, 0.7, 2.6, 5.1, 4.6, 4.9], "top3": [{"word": "day", "prob": 0.067}, {"word": "he", "prob": 0.043}, {"word": "she", "prob": 0.043}]}, {"step": 28, "word": "played", "rank": 29, "col_hz_16": [0.0, 1.5, 0.0, 0.0, 0.0, 0.0, 1.3, 0.0, 0.6, 1.8, 0.9, 2.2, 3.0, 4.4, 4.4, 5.1], "top3": [{"word": "could", "prob": 0.306}, {"word": "had", "prob": 0.074}, {"word": "was", "prob": 0.028}]}, {"step": 29, "word": "with", "rank": 7, "col_hz_16": [0.0, 1.3, 1.4, 0.0, 0.0, 0.0, 0.0, 1.4, 0.4, 1.6, 0.9, 1.1, 2.7, 4.9, 4.2, 5.1], "top3": [{"word": "together", "prob": 0.141}, {"word": "on", "prob": 0.028}, {"word": "t", "prob": 0.028}]}, {"step": 30, "word": "the", "rank": 1, "col_hz_16": [1.5, 2.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 1.6, 1.2, 1.0, 2.4, 3.9, 5.0, 4.9], "top3": [{"word": "the", "prob": 0.217}, {"word": "his", "prob": 0.139}, {"word": "a", "prob": 0.028}]}, {"step": 31, "word": "dog", "rank": 16, "col_hz_16": [2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 2.5, 0.8, 1.1, 3.0, 5.0, 4.0, 5.2], "top3": [{"word": "ball", "prob": 0.279}, {"word": "cat", "prob": 0.126}, {"word": "sad", "prob": 0.071}]}]}, {"id": "after", "label": "After Organizing (Word 16,000 \u2014 Self-Organized Cortex)", "words_seen": 16000, "maturity": 1.0, "passage_top1_pct": 64.5, "passage_top5_pct": 80.6, "col_ac_lag1": [0.0, -0.021, -0.011, -0.011, -0.015, -0.013, -0.012, -0.038, 0.146, 0.486, 0.578, 0.611, 0.532, 0.328, 0.243, 0.339], "col_ac_lag5": [-0.012, -0.011, -0.004, -0.011, -0.013, -0.007, -0.007, 0.058, 0.284, 0.479, 0.567, 0.536, 0.478, 0.169, 0.133, 0.215], "col_mean_hz": [0.19, 0.36, 0.25, 0.22, 0.28, 0.24, 0.38, 0.91, 3.59, 1.8, 1.81, 3.62, 4.2, 5.25, 5.0, 5.45], "col_ltm_w_mean": [0.00013, 0.00012, 0.00013, 0.00013, 0.00012, 0.00013, 0.00012, 3e-05, 5e-05, 0.0002, 0.00015, 2e-05, 1e-05, 1e-05, 2e-05, 0.0], "col_ltm_active_pct": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 93.8, 1.5, 2.4, 6.5, 5.1, 0.9, 0.7, 0.7, 0.8, 0.4], "basal_pruned_zero_pct": 94.8, "all_pruned_zero_pct": 68.4, "tri_spines": {"created": 3434, "matured": 3434, "pruned": 238, "active_mature": 3196}, "g4_spines": {"created": 7707, "matured": 755, "pruned": 4650, "active_mature": 755}, "sample_tri_spines": [{"id": 0, "state": "mature", "weight": 1.0, "motif": "in a"}, {"id": 16, "state": "empty", "weight": 0.0, "motif": null}, {"id": 33, "state": "mature", "weight": 1.0, "motif": "she was"}, {"id": 49, "state": "mature", "weight": 1.0, "motif": "and be"}, {"id": 66, "state": "empty", "weight": 0.0, "motif": null}, {"id": 82, "state": "empty", "weight": 0.0, "motif": null}, {"id": 99, "state": "empty", "weight": 0.0, "motif": null}, {"id": 115, "state": "mature", "weight": 1.0, "motif": "all over"}, {"id": 132, "state": "mature", "weight": 1.0, "motif": "playing outside"}, {"id": 148, "state": "mature", "weight": 1.0, "motif": "timmy decided"}, {"id": 165, "state": "mature", "weight": 1.0, "motif": "mom wanted"}, {"id": 181, "state": "mature", "weight": 1.0, "motif": "their loved"}, {"id": 198, "state": "empty", "weight": 0.0, "motif": null}, {"id": 214, "state": "mature", "weight": 1.0, "motif": "lily put"}, {"id": 231, "state": "empty", "weight": 0.0, "motif": null}, {"id": 247, "state": "mature", "weight": 1.0, "motif": "way they"}, {"id": 264, "state": "mature", "weight": 1.0, "motif": "lily learned"}, {"id": 280, "state": "mature", "weight": 1.0, "motif": "<unk> he"}, {"id": 297, "state": "mature", "weight": 1.0, "motif": "were happy"}, {"id": 313, "state": "mature", "weight": 1.0, "motif": "sure the"}, {"id": 330, "state": "mature", "weight": 1.0, "motif": "so good"}, {"id": 346, "state": "mature", "weight": 1.0, "motif": "then her"}, {"id": 363, "state": "empty", "weight": 0.0, "motif": null}, {"id": 379, "state": "mature", "weight": 1.0, "motif": "something <unk>"}, {"id": 396, "state": "mature", "weight": 1.0, "motif": "once upon"}, {"id": 412, "state": "mature", "weight": 1.0, "motif": "when the"}, {"id": 429, "state": "mature", "weight": 1.0, "motif": "shiny <unk>"}, {"id": 445, "state": "mature", "weight": 1.0, "motif": "more careful"}, {"id": 462, "state": "mature", "weight": 1.0, "motif": "up when"}, {"id": 478, "state": "mature", "weight": 1.0, "motif": "friend timmy"}, {"id": 495, "state": "mature", "weight": 1.0, "motif": "better from"}, {"id": 512, "state": "mature", "weight": 1.0, "motif": "but the"}], "col_to_word_edges": [{"col": 0, "word": "with", "w": 0.0002}, {"col": 0, "word": "went", "w": 0.0002}, {"col": 0, "word": "happy", "w": 0.0002}, {"col": 1, "word": "with", "w": 0.0002}, {"col": 1, "word": "she", "w": 0.0002}, {"col": 1, "word": "lily", "w": 0.0001}, {"col": 2, "word": "there", "w": 0.0002}, {"col": 2, "word": "to", "w": 0.0002}, {"col": 2, "word": "once", "w": 0.0002}, {"col": 3, "word": "little", "w": 0.0002}, {"col": 3, "word": "that", "w": 0.0002}, {"col": 3, "word": "dog", "w": 0.0002}, {"col": 4, "word": "played", "w": 0.0002}, {"col": 4, "word": "dog", "w": 0.0002}, {"col": 4, "word": "upon", "w": 0.0002}, {"col": 5, "word": "once", "w": 0.0002}, {"col": 5, "word": "time", "w": 0.0002}, {"col": 5, "word": "dog", "w": 0.0002}, {"col": 6, "word": "the", "w": 0.0003}, {"col": 6, "word": "named", "w": 0.0002}, {"col": 6, "word": "a", "w": 0.0002}, {"col": 7, "word": "and", "w": 0.0028}, {"col": 7, "word": "that", "w": 0.0016}, {"col": 7, "word": "went", "w": 0.0014}, {"col": 8, "word": "dog", "w": 0.0016}, {"col": 8, "word": "she", "w": 0.0015}, {"col": 8, "word": "with", "w": 0.0008}, {"col": 9, "word": "went", "w": 0.0038}, {"col": 9, "word": "time", "w": 0.0031}, {"col": 9, "word": "happy", "w": 0.0029}, {"col": 10, "word": "dog", "w": 0.0036}, {"col": 10, "word": "the", "w": 0.0013}, {"col": 10, "word": "big", "w": 0.001}, {"col": 11, "word": "dog", "w": 0.0006}, {"col": 11, "word": "went", "w": 0.0001}, {"col": 12, "word": "there", "w": 0.0006}, {"col": 12, "word": "she", "w": 0.0001}, {"col": 13, "word": "dog", "w": 0.0039}, {"col": 13, "word": "went", "w": 0.0002}, {"col": 14, "word": "time", "w": 0.0005}, {"col": 14, "word": "she", "w": 0.0005}, {"col": 14, "word": "played", "w": 0.0004}], "passage_steps": [{"step": 0, "word": "once", "rank": null, "col_hz_16": [0.0, 0.0, 1.4, 1.5, 0.0, 0.0, 0.0, 0.0, 0.0, 1.8, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0], "top3": [{"word": "clean", "prob": 0.022}, {"word": "better", "prob": 0.015}, {"word": "now", "prob": 0.015}]}, {"step": 1, "word": "upon", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.6, 1.7, 2.1, 0.0, 0.0, 0.0, 1.8, 0.0, 2.4], "top3": [{"word": "upon", "prob": 0.28}, {"word": "down", "prob": 0.025}, {"word": "like", "prob": 0.017}]}, {"step": 2, "word": "a", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.8, 1.3, 1.7, 0.0, 0.0, 1.2, 0.0, 7.1], "top3": [{"word": "a", "prob": 0.525}, {"word": "playing", "prob": 0.007}, {"word": "just", "prob": 0.007}]}, {"step": 3, "word": "time", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 1.4, 0.0, 0.0, 0.0, 0.0, 0.7, 2.1, 0.9, 0.0, 0.0, 2.4, 1.9, 8.6], "top3": [{"word": "time", "prob": 0.558}, {"word": "little", "prob": 0.025}, {"word": "mommy", "prob": 0.011}]}, {"step": 4, "word": "there", "rank": 1, "col_hz_16": [0.0, 1.5, 0.0, 0.0, 1.4, 0.0, 0.0, 0.1, 1.9, 0.9, 0.8, 0.0, 0.0, 3.9, 2.0, 8.0], "top3": [{"word": "there", "prob": 0.564}, {"word": "time", "prob": 0.022}, {"word": "them", "prob": 0.011}]}, {"step": 5, "word": "was", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 1.4, 0.0, 1.4, 0.2, 1.2, 1.0, 1.9, 0.0, 0.0, 7.1, 6.1, 7.5], "top3": [{"word": "was", "prob": 0.58}, {"word": "lucy", "prob": 0.017}, {"word": "fluffy", "prob": 0.012}]}, {"step": 6, "word": "a", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 1.7, 1.1, 1.0, 0.0, 0.0, 7.9, 7.5, 7.3], "top3": [{"word": "a", "prob": 0.496}, {"word": "was", "prob": 0.029}, {"word": "happy", "prob": 0.024}]}, {"step": 7, "word": "little", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.2, 2.1, 1.7, 1.1, 0.0, 0.0, 8.1, 7.6, 6.9], "top3": [{"word": "little", "prob": 0.365}, {"word": "boy", "prob": 0.09}, {"word": "big", "prob": 0.057}]}, {"step": 8, "word": "girl", "rank": 1, "col_hz_16": [1.5, 0.0, 1.3, 0.0, 0.0, 0.0, 0.0, 0.1, 1.1, 1.9, 1.0, 0.0, 0.0, 9.4, 7.4, 6.8], "top3": [{"word": "girl", "prob": 0.327}, {"word": "boy", "prob": 0.249}, {"word": "bird", "prob": 0.15}]}, {"step": 9, "word": "named", "rank": 1, "col_hz_16": [0.8, 0.0, 0.0, 0.0, 0.0, 1.3, 1.2, 0.1, 1.3, 1.2, 1.0, 0.0, 0.0, 7.9, 6.7, 6.5], "top3": [{"word": "named", "prob": 0.572}, {"word": "girl", "prob": 0.012}, {"word": "gave", "prob": 0.012}]}, {"step": 10, "word": "lily", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.6, 3.1, 1.1, 0.9, 0.0, 0.0, 8.2, 6.0, 6.3], "top3": [{"word": "lily", "prob": 0.503}, {"word": "named", "prob": 0.027}, {"word": "timmy", "prob": 0.027}]}, {"step": 11, "word": "she", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 1.3, 0.0, 1.4, 0.0, 0.2, 1.6, 1.0, 1.1, 0.0, 0.0, 7.3, 6.5, 6.3], "top3": [{"word": "she", "prob": 0.349}, {"word": "who", "prob": 0.246}, {"word": "lily", "prob": 0.032}]}, {"step": 12, "word": "went", "rank": 9, "col_hz_16": [0.0, 1.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 1.5, 2.4, 1.1, 0.0, 0.0, 7.1, 6.4, 6.2], "top3": [{"word": "loved", "prob": 0.276}, {"word": "liked", "prob": 0.16}, {"word": "had", "prob": 0.142}]}, {"step": 13, "word": "to", "rank": 1, "col_hz_16": [0.0, 0.0, 1.3, 0.0, 0.0, 0.0, 1.5, 0.2, 1.5, 2.2, 1.3, 0.0, 0.0, 6.9, 6.8, 6.2], "top3": [{"word": "to", "prob": 0.248}, {"word": "up", "prob": 0.156}, {"word": "inside", "prob": 0.103}]}, {"step": 14, "word": "the", "rank": 1, "col_hz_16": [1.5, 2.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.2, 2.0, 1.7, 1.1, 0.0, 1.8, 7.0, 6.4, 6.4], "top3": [{"word": "the", "prob": 0.159}, {"word": "his", "prob": 0.125}, {"word": "her", "prob": 0.11}]}, {"step": 15, "word": "park", "rank": 1, "col_hz_16": [0.8, 0.0, 0.0, 0.0, 0.0, 0.0, 1.5, 0.3, 2.0, 1.4, 1.2, 0.0, 2.4, 6.4, 5.6, 5.5], "top3": [{"word": "park", "prob": 0.372}, {"word": "store", "prob": 0.095}, {"word": "cat", "prob": 0.036}]}, {"step": 16, "word": "and", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 1.3, 1.3, 0.0, 0.2, 2.3, 1.2, 1.1, 0.0, 2.1, 6.4, 5.8, 5.8], "top3": [{"word": "and", "prob": 0.214}, {"word": "to", "prob": 0.203}, {"word": "timmy", "prob": 0.137}]}, {"step": 17, "word": "she", "rank": 45, "col_hz_16": [0.0, 0.0, 0.0, 1.2, 0.0, 1.3, 0.0, 0.2, 2.3, 1.4, 1.2, 0.0, 2.2, 7.1, 5.5, 5.4], "top3": [{"word": "go", "prob": 0.185}, {"word": "went", "prob": 0.182}, {"word": "he", "prob": 0.155}]}, {"step": 18, "word": "saw", "rank": 10, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 2.3, 0.0, 0.2, 2.6, 1.3, 1.2, 0.0, 3.6, 5.7, 5.7, 6.3], "top3": [{"word": "would", "prob": 0.168}, {"word": "wanted", "prob": 0.127}, {"word": "couldn", "prob": 0.089}]}, {"step": 19, "word": "a", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.2, 2.7, 1.1, 1.1, 0.0, 4.4, 5.8, 5.1, 6.2], "top3": [{"word": "a", "prob": 0.331}, {"word": "that", "prob": 0.073}, {"word": "the", "prob": 0.056}]}, {"step": 20, "word": "big", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 1.3, 1.4, 0.0, 1.6, 1.9, 1.5, 1.3, 0.0, 6.4, 6.4, 5.2, 5.4], "top3": [{"word": "big", "prob": 0.272}, {"word": "sad", "prob": 0.136}, {"word": "little", "prob": 0.12}]}, {"step": 21, "word": "dog", "rank": 1, "col_hz_16": [2.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.2, 2.6, 1.3, 1.2, 1.7, 7.0, 5.9, 5.3, 5.2], "top3": [{"word": "dog", "prob": 0.222}, {"word": "tree", "prob": 0.218}, {"word": "cat", "prob": 0.146}]}, {"step": 22, "word": "lily", "rank": 28, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.6, 3.3, 1.4, 1.2, 1.1, 6.8, 6.0, 4.6, 5.8], "top3": [{"word": "named", "prob": 0.209}, {"word": "that", "prob": 0.173}, {"word": "in", "prob": 0.096}]}, {"step": 23, "word": "was", "rank": 4, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 1.4, 0.0, 1.4, 0.3, 1.6, 1.4, 2.3, 1.0, 7.0, 5.8, 6.0, 6.0], "top3": [{"word": "she", "prob": 0.051}, {"word": "went", "prob": 0.045}, {"word": "said", "prob": 0.045}]}, {"step": 24, "word": "so", "rank": 3, "col_hz_16": [1.4, 0.0, 0.0, 0.0, 1.4, 0.0, 1.5, 0.2, 2.8, 1.4, 1.3, 1.1, 6.0, 6.3, 5.0, 5.4], "top3": [{"word": "happy", "prob": 0.164}, {"word": "very", "prob": 0.151}, {"word": "so", "prob": 0.142}]}, {"step": 25, "word": "happy", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 2.4, 0.0, 0.0, 1.5, 0.2, 1.8, 1.5, 1.2, 1.8, 5.9, 6.0, 5.2, 5.8], "top3": [{"word": "happy", "prob": 0.417}, {"word": "pretty", "prob": 0.124}, {"word": "much", "prob": 0.035}]}, {"step": 26, "word": "that", "rank": 3, "col_hz_16": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.6, 3.7, 1.2, 1.1, 1.9, 5.9, 5.5, 5.1, 5.7], "top3": [{"word": "and", "prob": 0.235}, {"word": "to", "prob": 0.165}, {"word": "that", "prob": 0.157}]}, {"step": 27, "word": "she", "rank": 1, "col_hz_16": [0.0, 0.0, 0.0, 1.3, 0.0, 1.4, 0.0, 0.4, 2.1, 1.6, 1.2, 2.8, 6.1, 6.5, 5.3, 5.6], "top3": [{"word": "she", "prob": 0.189}, {"word": "they", "prob": 0.162}, {"word": "he", "prob": 0.109}]}, {"step": 28, "word": "played", "rank": 30, "col_hz_16": [0.0, 1.5, 0.0, 0.0, 0.0, 0.0, 1.4, 0.2, 2.1, 1.2, 1.2, 4.2, 5.6, 6.2, 5.1, 5.7], "top3": [{"word": "wanted", "prob": 0.155}, {"word": "could", "prob": 0.111}, {"word": "found", "prob": 0.107}]}, {"step": 29, "word": "with", "rank": 2, "col_hz_16": [0.0, 1.3, 1.4, 0.0, 0.0, 0.0, 0.0, 1.7, 2.5, 1.4, 1.2, 4.3, 5.6, 6.0, 4.9, 5.7], "top3": [{"word": "together", "prob": 0.23}, {"word": "with", "prob": 0.04}, {"word": "on", "prob": 0.025}]}, {"step": 30, "word": "the", "rank": 2, "col_hz_16": [1.5, 2.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.4, 1.7, 1.3, 1.2, 4.2, 5.9, 6.7, 5.0, 5.3], "top3": [{"word": "his", "prob": 0.173}, {"word": "them", "prob": 0.151}, {"word": "the", "prob": 0.151}]}, {"step": 31, "word": "dog", "rank": 8, "col_hz_16": [1.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.4, 2.8, 1.5, 1.1, 4.3, 5.6, 5.9, 4.7, 5.6], "top3": [{"word": "car", "prob": 0.28}, {"word": "end", "prob": 0.04}, {"word": "cat", "prob": 0.034}]}]}]}</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const {meta,stages}=JSON.parse($('trace').textContent);
+const profile=meta.morphogen_profile, story=meta.probe_passage, bench=meta.benchmark_summary;
+const labels=['Before','Critical Period','After'], titles=['Neonatal sheet','Critical period','Mature cortex'];
+const fmt=n=>n.toLocaleString('en-US'), pct=n=>n.toFixed(1)+'%';
+const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const clamp=(x,min=0,max=1)=>Math.min(max,Math.max(min,x)), mix=(a,b,t)=>a+(b-a)*t;
+const cyan='#70ddff', violet='#b59aff', green='#63efbe', sub='#97afc7';
+const canvas=$('scene'), ctx=canvas.getContext('2d'), chart=$('chart'), gc=chart.getContext('2d');
+const state={dev:2,split:false,step:8,playing:false,phase:0,speed:1,yaw:-.09,tilt:.26,zoom:1,col:11};
+let views=[], hits=[], hover=null, pin=null, drag=null, last=0, clock=0, width=0,height=0;
+const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const number=n=>n.toFixed(2);
+$('meta').textContent='Experiment 18  /  '+fmt(meta.n_total_hh_neurons)+' HH neurons';
+$('notes').textContent='Three recordings at '+stages.map(s=>fmt(s.words_seen)).join(' / ')+' words. The critical period spans the first '+fmt(meta.critical_period_words)+' words. The ribbon shows the adult morphogen profile. The chart measures autocorrelation (AC) at lags of one and five words on a separate 512-word probe.';
+const tableRow=cells=>'<tr>'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+$('benchmark').innerHTML=[['Exp 18',bench.top1_pct,bench.top5_pct,bench.linear_spiking_ppl],
+  ...['bigram','trigram'].map(k=>[k[0].toUpperCase()+k.slice(1),...['top1_pct','top5_pct','ppl'].map(s=>meta.ceilings[k+'_'+s])])]
+  .map(([name,a,b,c])=>tableRow([name,number(a)+'%',number(b)+'%',number(c)])).join('');
+const wordButtons=story.map((word,i)=>{
+  const b=document.createElement('button');b.textContent=word;b.onclick=()=>seek(i);$('tokens').append(b);return b;
+});
+const tabButtons=Array.from($('tabs').querySelectorAll('button'));
+const edgeKey=e=>e.col+'/'+e.word;
+function frame(dev){
+  const lo=Math.floor(dev), hi=Math.ceil(dev), t=dev-lo, a=stages[lo], b=stages[hi];
+  const idx=Math.round(dev), s=stages[idx];
+  const blend=(key,i)=>mix(a[key][i],b[key][i],t);
+  const edges=new Map();
+  for(const [stage,alpha] of [[a,1-t],[b,t]]) if(alpha>0) for(const e of stage.col_to_word_edges){
+    const k=edgeKey(e), old=edges.get(k);
+    if(old){old.w=mix(old.w,e.w,t);old.alpha=1}
+    else edges.set(k,{...e,alpha});
+  }
+  const cols=profile.map((p,i)=>({...p,ac1:blend('col_ac_lag1',i),ac5:blend('col_ac_lag5',i),
+    hz:mix(a.passage_steps[state.step].col_hz_16[i],b.passage_steps[state.step].col_hz_16[i],t),
+    mean:blend('col_mean_hz',i),w:blend('col_ltm_w_mean',i),active:blend('col_ltm_active_pct',i)}));
+  const spines=s.sample_tri_spines.map((q,i)=>({...q,growth:mix(a.sample_tri_spines[i].weight,b.sample_tri_spines[i].weight,t)}));
+  return {s,idx,cols,spines,dev,edges:[...edges.values()],step:s.passage_steps[state.step],critical:1-Math.abs(1-dev),
+    maturity:mix(a.maturity,b.maturity,t),basal:mix(a.basal_pruned_zero_pct,b.basal_pruned_zero_pct,t),
+    all:mix(a.all_pruned_zero_pct,b.all_pruned_zero_pct,t),words:Math.round(mix(a.words_seen,b.words_seen,t))};
+}
+function range(id,value){
+  const el=$(id);el.value=value;el.style.setProperty('--pct',100*value/+el.max+'%');
+}
+function refresh(stageChanged=false){
+  const split=state.split;
+  views=split?[frame(0),frame(2)]:[frame(state.dev)];
+  const v=views.at(-1);
+  if(stageChanged){
+    tabButtons.forEach((b,i)=>b.setAttribute('aria-pressed',split?i===3:i===state.dev));
+    range('development',state.dev*1000);
+    $('age').textContent=split?'0 ↔ 16,000 words':(Number.isInteger(v.dev)?'Recorded · ':'Interpolated · ')+fmt(v.words)+' words';
+    $('mode').textContent=split?'Before / After':Number.isInteger(v.dev)?titles[v.idx]:'Blend · '+labels[v.idx]+' data';
+    $('ref').hidden=!v.dev;
+    $('compare').textContent=split?'Before → After':Number.isInteger(v.dev)?labels[v.idx]:'Near '+labels[v.idx];
+    $('pruning').innerHTML=[['Basal synapses pruned','basal'],['All Area 3 pruned','all']].map(([name,key])=>
+      '<div class="row"><span>'+name+'</span><output>'+views.map(x=>pct(x[key])).join(' → ')+'</output></div>'+
+      '<div class="bar"><i style="width:'+v[key]+'%"></i></div>').join('');
+    $('counts').innerHTML=views.map(x=>[['Trigram','tri_spines'],['4-gram','g4_spines']].map(([name,k])=>
+      tableRow([name+(split?(x.idx?' · A':' · B'):''),...['created','matured','pruned','active_mature'].map(key=>fmt(x.s[k][key]))])).join('')).join('');
+    $('samples').innerHTML='<option value="">Inspect spine</option>'+v.spines.map((q,i)=>
+      '<option value="'+i+'">#'+q.id+' · '+safe(q.motif||q.state)+'</option>').join('');
+    $('samples').value=pin?.type==='spine'?String(pin.i):'';
+    $('accuracy').innerHTML=views.map(x=>'<div class="row"><span>'+(split?labels[x.idx]:'Passage')+' Top-1 / 5</span><span class="mono">'+pct(x.s.passage_top1_pct)+' / '+pct(x.s.passage_top5_pct)+'</span></div>').join('');
+    drawChart();
+  }
+  range('story',state.step);
+  $('position').textContent=String(state.step+1).padStart(2,'0')+' / '+story.length;
+  $('story').setAttribute('aria-valuetext',$('position').textContent+' '+story[state.step]);
+  $('target').textContent='“'+story[state.step]+'”';
+  wordButtons.forEach((b,i)=>{b.setAttribute('aria-current',i===state.step);b.className=i<state.step?'past':''});
+  $('pred').innerHTML=views.map(({step,idx})=>'<div class="prediction"><div class="rank">'+(split?labels[idx]+' · ':'')+
+    (step.rank===null?'Unscored opener':'Target rank '+step.rank)+'</div>'+step.top3.map((p,i)=>
+      '<div class="'+(p.word===step.word?'match':'')+'"><div class="row"><b><span class="mini">'+(i+1)+'</span> &nbsp;'+safe(p.word)+'</b><span class="mono">'+pct(p.prob*100)+'</span></div>'+
+      '<div class="bar"><i style="width:'+p.prob*100+'%"></i></div></div>').join('')+'</div>').join('');
+  chartDetail();
+}
+function stage(d,split=false){
+  state.dev=clamp(d,0,2);state.split=split;hover=null;
+  if(pin)pin.view=split?1:0;
+  refresh(true);
+}
+function play(on){
+  state.playing=on;
+  $('play').setAttribute('aria-label',on?'Pause story':'Play story');
+  $('play').innerHTML='<svg viewBox="0 0 20 20"><path d="'+(on?'M5 4h4v12H5zM12 4h4v12h-4z':'M5 3v14l12-7z')+'"/></svg>';
+}
+function seek(i,pause=true){
+  if(pause)play(false);
+  state.phase=0;state.step=(i+story.length)%story.length;refresh();
+}
+tabButtons.forEach((b,i)=>b.onclick=()=>stage(Math.min(i,2),i===3));
+$('development').oninput=e=>stage(+e.target.value/1000);
+$('story').oninput=e=>seek(+e.target.value);
+$('play').onclick=()=>play(!state.playing);
+$('speed').onchange=e=>state.speed=+e.target.value;
+$('next').onclick=()=>seek(state.step+1);
+$('prev').onclick=()=>seek(state.step-1);
+function size(c,g){
+  const dpr=Math.min(2,window.devicePixelRatio||1),box=c.getBoundingClientRect();
+  const w=Math.max(1,box.width),h=Math.max(1,box.height);
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){
+    c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
+  }
+  g.setTransform(dpr,0,0,dpr,0,0);
+  return [w,h];
+}
+function chartDetail(){
+  const i=state.col, c=views.at(-1).cols[i];
+  $('column').textContent='C'+String(i).padStart(2,'0')+' · '+c.hz.toFixed(1)+' Hz · AC '+c.ac1.toFixed(3)+' / '+c.ac5.toFixed(3);
+}
+function drawChart(){
+  const [w,h]=size(chart,gc),v=views.at(-1);
+  const X=i=>28+i*(w-39)/15,Y=n=>6+(.72-n)*(h-27)/.79;
+  gc.clearRect(0,0,w,h);
+  gc.font='10px ui-monospace, monospace';gc.textAlign='right';
+  for(const n of [0,.2,.4,.6]){
+    gc.fillStyle=sub;gc.fillText(n.toFixed(1),22,Y(n)+3);
+    gc.fillStyle='#293c50';gc.fillRect(28,Y(n),w-39,1);
+  }
+  gc.textAlign='center';
+  for(let i=0;i<16;i++){
+    gc.fillStyle=state.col===i?cyan:sub;gc.fillText(i,X(i),h-4);
+  }
+  gc.fillStyle='#789dbe21';gc.fillRect(X(state.col)-5,0,10,h-17);
+  function plot(arr,color,reference){
+    gc.strokeStyle=color;gc.lineWidth=reference?1.2:1.9;
+    gc.setLineDash(reference?[3,3]:[]);gc.beginPath();
+    arr.forEach((n,i)=>i?gc.lineTo(X(i),Y(n)):gc.moveTo(X(i),Y(n)));gc.stroke();
+    if(!reference){
+      gc.fillStyle=color;
+      arr.forEach((n,i)=>{const r=i===state.col?2.8:1.65;gc.fillRect(X(i)-r,Y(n)-r,2*r,2*r)});
+    }
+  }
+  if(v.dev)for(const k of ['col_ac_lag1','col_ac_lag5'])plot(stages[0][k],'#7c8ea688',true);
+  plot(v.cols.map(c=>c.ac5),violet,false);plot(v.cols.map(c=>c.ac1),cyan,false);
+}
+function chooseColumn(i){
+  state.col=clamp(i,0,15);drawChart();chartDetail();
+}
+chart.onpointermove=chart.onpointerdown=e=>{
+  const r=chart.getBoundingClientRect();chooseColumn(Math.round((e.clientX-r.left-28)*15/(r.width-39)));
+};
+chart.onkeydown=e=>{
+  if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();chooseColumn(state.col+(e.key==='ArrowRight'?1:-1))}
+};
+function resize(){[width,height]=size(canvas,ctx);if(views.length)drawChart()}
+window.addEventListener('resize',resize);
+if(window.ResizeObserver){const observer=new ResizeObserver(resize);observer.observe($('field'));observer.observe(chart)}
+
+// World x is the cortical axis, y is laminar depth, z is front-to-back
+// displacement. Network geometry uses a fixed seed so only telemetry changes.
+const tau=Math.PI*2;
+let seed=18016;
+function rand(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
+const cells=profile.map(()=>Array.from({length:29},(_,i)=>({
+  dx:(rand()-.5)*.79, y:(i+rand())/29, z:(rand()-.5)*1.76, r:1.2+rand()*1.65,phase:rand()
+})));
+const fibers=Array.from({length:370},()=>({x:rand(),end:rand(),bend:rand()-.5,z:rand()-.5,life:rand()}));
+const wordList=[...new Set(story)];
+const palette=profile.map(p=>p.x<.5?[79+57*p.x,220-52*p.x,248]:[108+178*(p.x-.5),194-89*(p.x-.5),255]);
+function tint(rgb,f=1){return 'rgb('+rgb.map(n=>Math.round(n*f)).join(',')+')'}
+const colors=palette.map(rgb=>tint(rgb)), resting=palette.map(rgb=>tint(rgb,.49));
+function line(a,b,color,alpha=1,lw=1){
+  ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=lw;
+  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+}
+function cubic(a,b,c,d,color,alpha,lw){
+  ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.beginPath();
+  ctx.moveTo(a.x,a.y);ctx.bezierCurveTo(b.x,b.y,c.x,c.y,d.x,d.y);ctx.stroke();
+}
+function along(a,b,c,d,t){
+  const u=1-t,q=u*u*u,r=3*u*u*t,s=3*u*t*t,k=t*t*t;
+  return {x:q*a.x+r*b.x+s*c.x+k*d.x,y:q*a.y+r*b.y+s*c.y+k*d.y};
+}
+function label(txt,x,y,color,size=11,align='left',bold=false){
+  ctx.globalAlpha=1;ctx.fillStyle=color;ctx.font=(bold?'600 ':'500 ')+size+'px -apple-system, BlinkMacSystemFont, Arial, sans-serif';
+  ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(txt,x,y);
+}
+// All cell outlines are filled silhouettes. The specular point stays inside
+// the body even at peak firing, and the path is discarded before any stroke.
+function core(p,r,hue,flash=0,alpha=1){
+  flash=clamp(flash);r*=1+.25*flash;
+  ctx.globalAlpha=alpha;ctx.fillStyle=hue;ctx.beginPath();ctx.arc(p.x,p.y,r,0,tau);ctx.fill();
+  if(flash>0){
+    ctx.fillStyle='#f1fcff';ctx.globalAlpha=alpha*flash*.86;ctx.fill();
+  }
+  ctx.beginPath();
+  if(r>2.7){
+    ctx.globalAlpha=alpha*(.38+.5*flash);ctx.fillStyle='#fff';
+    ctx.fillRect(p.x-r*.44,p.y-r*.55,r*.51,r*.45);
+  }
+}
+function spark(p,r){
+  ctx.globalAlpha=.9;ctx.fillStyle='#e8bcff';ctx.beginPath();
+  for(let i=0;i<8;i++){
+    const a=i*tau/8, d=i%2?r*.23:r;
+    ctx.lineTo(p.x+d*Math.cos(a),p.y+d*Math.sin(a));
+  }
+  ctx.fill();ctx.beginPath();
+}
+function drawView(v,index,w,h){
+  const offset=index*w, small=w<610, tiny=w<340, split=state.split;
+  const scale=clamp(w/900,.52,1.3), text=tiny?9:small?10:11;
+  const s=Math.sin(state.yaw), c=Math.cos(state.yaw), pitch=Math.sin(state.tilt), zoom=state.zoom;
+  const phase=state.playing?state.phase:(reduced?.25:clock%1);
+  const critical=v.critical, maturity=v.maturity;
+  const top=split?23:0,H=h-top;
+  const Y=y=>top+H*y;
+  function project(x,y,z=0){
+    const a=(x-.5)*.87, b=z*.046, depth=a*s+b*c;
+    const k=zoom/(1-depth*.32);
+    return {x:w*(.5+(a*c-b*s)*k),y:Y(.5+((y-.5)*Math.cos(state.tilt-.22)+depth*pitch*.88)*k)};
+  }
+  const shift=(p,x,y)=>({x:p.x+x,y:p.y+y});
+  function hit(type,i,p,r){hits.push({type,i,view:index,x:p.x+offset,y:p.y,r})}
+  function focus(type,i){const q=pin||hover;return q?.type===type&&q.i===i}
+  ctx.save();ctx.translate(offset,0);ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();ctx.beginPath();
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.fillStyle='#6b96c221';ctx.globalAlpha=1;
+  for(let x=14;x<w;x+=24)for(let y=13;y<h;y+=24)ctx.fillRect(x,y,1,1);
+  const bend=x=>.018*Math.sin(x*5.5-.45);
+  function sheet(x,u,z=0){return project(x,.163+.165*u+bend(x),z)}
+  const anchors=v.cols.map((col,i)=>sheet(i/15,1));
+  const power=v.cols.map(q=>{
+    const p=maturity*q.x;
+    const sustain=clamp(p*p+.28*Math.max(0,q.ac1));
+    const time=phase-.19*maturity*Math.sin(q.x*Math.PI);
+    const onset=Math.exp(-Math.abs(time-.13)/(.13+.32*sustain));
+    return clamp(Math.sqrt(q.hz/6)*(.29+.92*onset+.46*sustain));
+  });
+  // Keep the probe words in fixed positions as the predictions change.
+  const outputs=[...wordList,...v.step.top3.map(p=>p.word).filter(x=>!wordList.includes(x))];
+  const outputPoints=outputs.map((word,i)=>{
+    const x=i<wordList.length ? i/(wordList.length-1) : [.16,.5,.84][i-wordList.length];
+    return project(x,.879+.018*Math.sin(5.9*x)+.018*(i%2)-(i>=wordList.length?.073:0),.6*Math.cos(i*2.1));
+  });
+  // Fine background fibers encode the fraction of surviving basal contacts.
+  // These schematic connections are kept separate from the recorded links.
+  const survival=1-v.basal/100;
+  for(const f of fibers){
+    if(f.life>survival+.014)continue;
+    const a=project(f.x,.71+.045*f.z,f.z),d=project(f.end,.884,f.z);
+    const b=project(f.x+f.bend*.31,.803,f.z),cc=project(f.end-f.bend*.34,.782,-f.z);
+    cubic(a,b,cc,d,'#8eb3df',(.075+.12*(1-maturity))*clamp((survival+.014-f.life)/.014),.65);
+  }
+  // Preserve endpoints by identity, including links shared by two snapshots.
+  for(const e of v.edges){
+    const i=e.col,a=anchors[i],d=outputPoints[outputs.indexOf(e.word)], col=v.cols[i];
+    const k=Math.sqrt(clamp(e.w/.006)), lit=power[i],selected=focus('col',i)||focus('word',e.word);
+    const b=project(col.x,.71,(i%3)-1),cc={x:d.x*.82+a.x*.18,y:Y(.69)};
+    const alpha=e.alpha*(selected?.94:.10+.42*k+.24*lit);
+    cubic(a,b,cc,d,colors[i],alpha,selected?2.1:.56+1.55*k);
+    if(lit>.04){
+      const t=(phase*1.2+i*.123+e.word.length*.34)%1;
+      line(along(a,b,cc,d,t),along(a,b,cc,d,Math.max(t-.033,0)),colors[i],e.alpha*lit,1.1+1.4*k);
+    }
+  }
+  // A folded sheet, with repeated arbors in front and behind each column.
+  for(const z of [-1,0,1]){
+    for(const u of [0,.5,1]){
+      for(let i=0;i<15;i++)line(sheet(i/15,u,z),sheet((i+1)/15,u,z),colors[i],z===0?.27:.13,.85);
+    }
+  }
+  const stepWidth=w*.87/15;
+  for(const col of v.cols){
+    const i=col.col,x=col.x,light=power[i],hue=colors[i],pick=focus('col',i);
+    const a=sheet(x,0),d=anchors[i];
+    const paths=cells[i].map(q=>sheet(x+q.dx/15,q.y,q.z));
+    for(let k=0;k<paths.length;k++){
+      const p=paths[k], q=cells[i][k],branch=sheet(x+q.dx/54,Math.min(q.y+.17,1),q.z*.5);
+      const pair=paths[(k+6)%paths.length];
+      line(p,branch,hue,.22+.37*light,.75);
+      if(k%3===0){
+        const dx=stepWidth*(k%2?1:-1)*.42;
+        cubic(p,shift(p,dx,-8),shift(pair,dx,6),pair,hue,
+          clamp(.12+.2*col.w_ee_rec/.0123+.37*light),.75+light*.54);
+      }
+    }
+    line(a,d,hue,pick?.95:.36+light*.31,1.2);
+    for(let k=0;k<paths.length;k++){
+      const q=cells[i][k],p=paths[k],f=light*(.72+.28*Math.sin(tau*(phase-q.phase)));
+      core(p,(q.r+(pick?.55:0))*scale,f>.17||pick?hue:resting[i],f,.83);
+      hit('col',i,p,clamp(stepWidth*.32,5,16));
+    }
+    core(d,3.3*scale,hue,light);hit('col',i,d,12);
+    if(!tiny&&stepWidth*c*zoom>16){
+      label(i,d.x,d.y+12,pick?'#fff':sub,10,'center',pick);
+      if(!small&&stepWidth*c*zoom>23){
+        ctx.globalAlpha=.85;ctx.fillStyle='#0b1725';ctx.fillRect(d.x-11,d.y+18,22,13);
+        label(col.hz.toFixed(1),d.x,d.y+25,col.hz?hue:'#72879b',10,'center',true);
+      }
+    }
+  }
+  // Area 4. Discrete motif/state labels use the nearest real sample.
+  // Transient fine exploratory branches are schematic, never counted.
+  const rowPoints=[[],[]];
+  for(let j=0;j<32;j++){
+    const q=v.spines[j],r=j>>4,i=j%16,x=(i+.18*r)/15.18;
+    const p=project(x,.524+.084*r+.008*Math.sin(i*.94+r),r?.54:-.54);
+    rowPoints[r].push(p);
+    if(i)line(rowPoints[r][i-1],p,'#6991a7',.32,.85);
+    const pick=focus('spine',j), strength=q.growth, live=q.motif===story.slice(Math.max(0,state.step-2),state.step).join(' ');
+    const trunk=small?clamp(stepWidth*.4,4,15):16*scale;
+    const rise=Math.min(H*.047,24)*(.9+.1*Math.cos(i*11.5));
+    const stem=shift(p,trunk*.25*Math.cos(j*27),-rise*.51);
+    const base=strength>.5?green:'#678296';
+    line(p,stem,base,.65+strength*.3,1.15+strength*1.1);
+    for(const sign of [-1,1]){
+      const head=shift(p,sign*trunk*(.73+.17*Math.cos(j*5+sign)),-rise*(.83+sign*.14*Math.cos(j*2)));
+      const neck=shift(stem,sign*trunk*.62,-rise*.1);
+      cubic(stem,shift(stem,sign*trunk*.28,-rise*.2),neck,head,base,.55+.4*strength,1+strength*1.24);
+      const root=shift(p,sign*trunk*.61,rise*(.31+.15*Math.sin(j*11+sign)));
+      line(p,root,base,.66,1.1);
+      line(root,shift(root,sign*trunk*.37,rise*.22),base,.55,.72);
+      line(root,shift(root,sign*trunk*.23,-rise*.07),base,.58,.75);
+      if(strength>0){
+        const headSize=clamp(scale*3.75,1.9,4.5)*(.55+.45*strength);
+        // A narrow neck meets a wider, flattened terminal head.
+        line(neck,head,green,strength,headSize*.58);
+        ctx.save();
+        ctx.translate(head.x,head.y);ctx.scale(1.24,.84);
+        core({x:0,y:0},headSize,green,live?.98:.3,strength);
+        ctx.restore();
+        hit('spine',j,head,clamp(stepWidth*.36,5,13));
+      }else core(head,scale*1.5,'#637c90');
+      if(critical>.01&&strength<.96){
+        const shimmer=.69+.29*Math.sin(clock*4.1+j*5+sign);
+        const tip=shift(head,sign*trunk*.36,-rise*.47*shimmer);
+        cubic(neck,shift(head,0,2),shift(tip,sign*3,4),tip,'#62f2fb',critical*shimmer,1);
+        core(tip,1.6*scale,cyan,shimmer,critical);
+      }
+    }
+    core(p,(pick?7:5.1)*scale,base,pick||live?1:strength*.18);
+    hit('spine',j,p,clamp(stepWidth*.49,7,18));
+    if(pick&&!tiny)label('#'+q.id,p.x,p.y+14,'#edfffb',10,'center',true);
+  }
+  // Microglia sweep tracks the critical-period synapse pruning, not
+  // individual sampled spine removals (the mid-stage count is zero).
+  if(critical>.08)for(let k=0;k<15;k++){
+    const x=(clock*.16+k*.201)%1, fade=Math.sin(Math.PI*x)*critical;
+    const p=project(x,.709+.051*Math.sin(k*10+clock*2),.59*Math.cos(k));
+    spark(p,fade*(1.6+2.8*Math.sin(clock*3+k)**2));
+  }
+  // Clusters represent word assemblies. Fill only the cores for spikes.
+  for(let i=0;i<outputs.length;i++){
+    const p=outputPoints[i],word=outputs[i],rank=v.step.top3.findIndex(q=>q.word===word);
+    const selected=focus('word',word), prob=rank<0?0:v.step.top3[rank].prob;
+    const glow=rank<0?0:(.35+Math.sqrt(prob)*.72)*(.8+.2*Math.sin(phase*tau));
+    const hue=rank===0?green:rank>0?cyan:selected?'#c8f6ff':'#648aaa';
+    for(let k=0;k<9;k++){
+      const a=k*2.4+i,b=(5+Math.sqrt(k)*3.1)*scale;
+      const q=shift(p,Math.sin(a)*b,Math.cos(a)*b*.91);
+      line(p,q,hue,rank>=0?.8:.38,.8);core(q,(rank>=0?2.6:1.75)*scale,hue,glow);
+    }
+    core(p,(rank>=0?5:3)*scale,hue,glow);
+    hit('word',word,p,clamp(stepWidth*.33,5,15));
+  }
+  // Fixed HUD labels remain readable while orbiting.
+  function band(y,name,detail){
+    const py=Y(y);
+    ctx.font='600 '+text+'px -apple-system, BlinkMacSystemFont, Arial, sans-serif';
+    const len=ctx.measureText(name).width;
+    ctx.globalAlpha=.91;ctx.fillStyle='#0b1725';ctx.fillRect(8,py-10,len+14,20);
+    label(name,15,py,'#d7e8f7',text,'left',true);
+    const detailWidth=ctx.measureText(detail).width;
+    if(!tiny&&len+detailWidth<w-45){
+      ctx.globalAlpha=.87;ctx.fillStyle='#0b1725';ctx.fillRect(w-detailWidth-23,py-9,detailWidth+16,18);
+      label(detail,w-15,py,'#b4ccdf',text,'right');
+    }
+  }
+  band(.041,'01   Morphogen sheet',small?'16 columns': 'Adult  τNMDA  30 → 500 ms     gCAN  0.002 → 0.229     wEE  0.0008 → 0.0123');
+  const gradient=ctx.createLinearGradient(w*.065,0,w*.935,0);
+  colors.forEach((col,i)=>gradient.addColorStop(i/15,col));
+  ctx.globalAlpha=.94;ctx.fillStyle=gradient;ctx.fillRect(.065*w,Y(.117),w*.87,3);
+  ['Posterior','Middle','Anterior'].forEach((zone,i)=>{
+    const x=w*[.065,.5,.935][i];
+    label(zone+(small?'':'  ·  x = '+(i*.5).toFixed(1)),x,Y(.088),colors[[0,8,15][i]],text,['left','center','right'][i],true);
+  });
+  if(!small&&stepWidth*c*zoom>23)label('Hz',15,Y(.33)+25,sub,10);
+  const count=v.spines.filter(q=>q.state==='mature').length;
+  band(.431,(small?'02   Area 4':'02   Area 4  /  Coincidence neurons')+'   ·   '+count+'/32 mature',
+    critical>.1?'Slate  Empty    ·    Cyan  Filopodia*    ·    Mint  Mature':'Slate  Empty / high CREB    ·    Mint  Mature');
+  band(.676,small?'03   Area 3':'03   Area 3  /  Predictive connectome',
+    (critical>.1?'Pruning sparks*   ·   ':'')+v.s.col_to_word_edges.length+' recorded links   ·   '+pct(v.basal)+' basal pruned');
+  if(critical>.1&&!tiny)label('* Illustrative',w-15,Y(.72),'#beadde',10,'right');
+  for(let k=0;k<3;k++){
+    const pred=v.step.top3[k],x=w*(k+.5)/3;
+    const pos=outputPoints[outputs.indexOf(pred.word)];
+    const color=k===0?green:cyan;
+    const py=Y(.968);
+    const suffix=small?'':'  '+pct(pred.prob*100);
+    line(pos,{x,y:py-10},color,.43,.9);
+    label((k+1)+'  '+pred.word+suffix,x,py,color,tiny?9:small?11:13,'center',true);
+  }
+  if(split){
+    ctx.globalAlpha=1;ctx.fillStyle='#132233';ctx.fillRect(0,0,w,top);
+    label(labels[v.idx]+'  ·  '+fmt(v.words)+' words',w*.5,top/2,v.idx?green:sub,11,'center',true);
+  }
+  ctx.restore();
+}
+
+function inspect(){
+  const q=pin||hover, tip=$('tip');
+  if(!q){tip.hidden=true;return}
+  const v=views[q.view],hit=hits.find(a=>a.type===q.type&&a.i===q.i&&a.view===q.view);
+  if(!v||!hit){tip.hidden=true;return}
+  let title,body;
+  if(q.type==='col'){
+    const c=v.cols[q.i];
+    title='Column '+c.col+' · '+c.zone+' · x = '+c.x.toFixed(3);
+    body='Live '+c.hz.toFixed(1)+' Hz   Mean '+number(c.mean)+' Hz\nAC₁ '+c.ac1.toFixed(3)+'   AC₅ '+c.ac5.toFixed(3)+
+      '\nAdult τNMDA '+c.tau_nmda_adult_ms+' ms\ngCAN '+c.g_can_max+'   wEE '+c.w_ee_rec+'\nSensory gain '+c.sens_gain+
+      '\nLTM mean w '+c.w.toFixed(5)+'\nLTM active '+pct(c.active);
+  }else if(q.type==='spine'){
+    const a=v.spines[q.i];
+    title='Area 4 · cell #'+a.id;
+    body=(a.motif?'“'+a.motif+'”':'No learned motif')+'\n'+(a.state==='empty'?'Empty / high CREB':a.state==='mature'?'Mature mushroom spine':'Nascent filopodium')+'\nWeight '+number(a.weight);
+  }else{
+    const edges=v.s.col_to_word_edges.filter(e=>e.word===q.i);
+    title='Area 3 · “'+q.i+'”';
+    body=edges.length?edges.map(e=>'C'+e.col+'   w '+e.w.toFixed(4)).join('\n'):'No sampled column link';
+    const pred=v.step.top3.find(p=>p.word===q.i);
+    if(pred)body+='\nPrediction '+pct(pred.prob*100);
+  }
+  const html='<strong>'+safe(title)+'</strong>'+safe(body)+'\n'+labels[v.idx]+(pin?' · Pinned':' · Click to pin');
+  if(tip.innerHTML!==html)tip.innerHTML=html;
+  tip.hidden=false;
+  tip.style.left=clamp(hit.x+tip.offsetWidth+19>width?hit.x-tip.offsetWidth-13:hit.x+13,4,width-tip.offsetWidth-4)+'px';
+  tip.style.top=clamp(hit.y-tip.offsetHeight/2,4,height-tip.offsetHeight-4)+'px';
+}
+function point(e){const b=canvas.getBoundingClientRect();return {x:e.clientX-b.left,y:e.clientY-b.top}}
+function nearest(p){
+  let result=null,min=Infinity;
+  for(const a of hits){
+    const d=(p.x-a.x)**2+(p.y-a.y)**2;
+    if(d<a.r*a.r&&d<min){result=a;min=d}
+  }
+  return result;
+}
+function select(q){
+  pin=q;hover=null;
+  $('samples').value=q?.type==='spine'?String(q.i):'';
+  if(q?.type==='col')chooseColumn(q.i);
+  if(q?.type==='spine'&&state.zoom>1.05)state.zoom=1;
+}
+$('samples').onchange=e=>select(e.target.value===''?null:{type:'spine',view:views.length-1,i:+e.target.value});
+function orbit(dx,dy){
+  state.yaw=clamp(state.yaw+dx,-1.18,1.18);
+  state.tilt=clamp(state.tilt+dy,-.43,.58);
+}
+function zoom(z){state.zoom=clamp(state.zoom*z,.72,2.2)}
+function reset(){select(null);state.yaw=-.09;state.tilt=.26;state.zoom=1}
+$('in').onclick=()=>zoom(1.12);$('out').onclick=()=>zoom(1/1.12);$('reset').onclick=reset;
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-clamp(e.deltaY,-150,150)*.0017))};
+canvas.onpointerdown=e=>{
+  if(e.button!==0)return;
+  canvas.setPointerCapture(e.pointerId);drag={...point(e),yaw:state.yaw,tilt:state.tilt,moved:false,id:e.pointerId};
+};
+canvas.onpointermove=e=>{
+  const p=point(e);
+  if(drag){
+    const dx=p.x-drag.x,dy=p.y-drag.y;
+    if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;
+    if(drag.moved){
+      state.yaw=drag.yaw;state.tilt=drag.tilt;orbit(dx*.005,dy*.004);hover=null;
+    }
+  }else{
+    hover=nearest(p);
+    if(!pin&&hover?.type==='col'&&hover.i!==state.col)chooseColumn(hover.i);
+    canvas.style.cursor=hover?'pointer':'grab';
+  }
+};
+canvas.onpointerleave=()=>{hover=null};
+canvas.onpointercancel=()=>{drag=null};
+canvas.onpointerup=e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  if(!drag.moved){
+    const q=nearest(point(e));
+    select(q&&q.type===pin?.type&&q.i===pin.i&&q.view===pin.view?null:q);
+  }
+  drag=null;
+};
+canvas.onkeydown=e=>{
+  const f={ArrowLeft:()=>orbit(-.08,0),ArrowRight:()=>orbit(.08,0),ArrowUp:()=>orbit(0,-.05),ArrowDown:()=>orbit(0,.05),
+    '+':()=>zoom(1.1),'-':()=>zoom(.9),Escape:reset,' ':()=>play(!state.playing)}[e.key];
+  if(f){e.preventDefault();f()}
+};
+function render(){
+  hits=[];ctx.clearRect(0,0,width,height);
+  views.forEach((v,i)=>drawView(v,i,width/views.length,height));
+  if(state.split)line({x:width/2,y:0},{x:width/2,y:height},'#34465d',1);
+  inspect();
+}
+function tick(now){
+  const elapsed=last?clamp((now-last)/1000,0,.15):0;last=now;
+  if(!reduced||state.playing)clock+=elapsed;
+  if(state.playing){
+    state.phase+=elapsed*state.speed;
+    if(state.phase>=1)seek(state.step+1,false);
+  }
+  render();requestAnimationFrame(tick);
+}
+resize();play(false);refresh(true);render();requestAnimationFrame(tick);
+</script>
+</body>
+</html>
