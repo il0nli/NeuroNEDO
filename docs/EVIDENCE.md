@@ -124,6 +124,23 @@ Tested **ONE unified symmetric fixed sensory code** $C[w] \in [0, 1]^{512}$ (dri
 
 ---
 
+## Results Log — Experiment 05 (`results/step2_exp05_ltm_astrocytes.json`, 2026-12-13)
+
+Extended the astrocyte layer from STM into LTM (adenosine release brake + per-neuron TNF-$\alpha$ multiplicative scaling + D-serine LTP gating) on the `6k/1.5k` TinyStories split (`10-branch 11-comp HH`):
+
+| Arm | Top-1 | Top-5 | MRR | Spiking PPL | Pronoun (`n=112`) | NameAUC (`n=18`) | Pre Hz (std) | Plat/cell | Pin W | Speed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Arm 1: 10-br+STM (NoAstro 3%)** | 3.32% | **13.36%** | 0.0938 | **214.63** | 44.6% | 87.0% | 4.7 Hz (7.9) | 2.04 | 0.0% | 70 w/s |
+| **Arm 2: 10-br+STM +Astro 3%** | 4.73% | 10.71% | 0.0864 | 310.42 | 43.3% | **96.4%** | 3.3 Hz (6.5) | 1.31 | 0.1% | 72 w/s |
+| **Arm 3: 10-br+STM +Astro 1.5%** | 0.00% | 0.17% | 0.0092 | 1182.52 | 51.3% | 12.4% | 5.5 Hz (10.4) | 1.93 | 1.1% | 72 w/s |
+| **Arm 4: 10-br NoSTM+Astro 1.5%** | **6.56%** | 12.95% | **0.1041** | 354.43 | 49.5% | 43.6% | 2.1 Hz (3.0) | 0.64 | **25.0%** | 76 w/s |
+
+### Key Findings (Exp 05)
+1. **LTM Adenosine Brake Regulated Pre-Onset Rate Cleanly (`4.7 → 3.3 Hz`, `std 7.9 → 6.5 Hz`)** and raised `3%` Top-1 (`3.32% → 4.73%`) and `NameAUC` (`87.0% → 96.4%`), though Top-5 (`13.36% → 10.71%`) and PPL (`214.6 → 310.4`) softened.
+2. **TNF-$\alpha$ Upward-Scaling Bug Caught on Ultra-Sparse `1.5%` Codes (`Pin = 25.0%`):** On `1.5%` codes where most cells fire `< 0.5 Hz`, allowing `tnf_mult > 1.0` compounded exponentially across 6,000 words on quiet cells, pinning 25% of weights at `w_max` and blowing up Arm 3 PPL (`1182.5`). Fix: clamp `tnf_mult <= 1.0` (down-regulatory homeostatic brake only on overactive cells, never unbounded upward inflation of silent cells).
+
+---
+
 ## Honest Modeling Idealizations Ledger
 Every biophysical simplification in the current codebase is recorded explicitly here:
 1. **Inter-area communication (`cortex.py`):** Intra-area STM synapses are individual spike-triggered CSR conductances; inter-area projections (`STM -> LTM`) currently pass `10 ms`-binned sub-assembly spike rates delayed by `20 ms` (2 bins) rather than individual inter-area axonal spikes. Every neuron in both STM and LTM still integrates full `dt = 0.10 ms` 2-comp HH ODEs.

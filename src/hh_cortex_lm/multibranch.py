@@ -196,6 +196,8 @@ _LTM11_SOURCE = """
     threadgroup atomic_int nI_at[2];
     threadgroup float pre_cur[NPRE];
     threadgroup float pre_elig[NPRE];
+    threadgroup float astro_pop_s;
+    threadgroup float fr_rel_s;
 
     const int n_words = iprm[0];
     const int b_steps = iprm[1];
@@ -213,7 +215,15 @@ _LTM11_SOURCE = """
     const float th_d = fprm[14], th_p = fprm[15], gamma_p = fprm[16], gamma_d = fprm[17];
     const float eta_distal = fprm[18];
     const float ampa_gain = fprm[19], nmda_gain = fprm[20];
-    const float sk_ca_sat = fprm[21]; // SK-channel / Ca-dependent LTP explaining-away scale (0 = off)
+    const float sk_ca_sat = fprm[21];   // SK-channel / Ca-dependent LTP explaining-away scale (0 = off)
+    // LTM Astrocyte parameters (tripartite synapse: adenosine brake + TNF-a synaptic scaling + D-serine)
+    const float ast_beta = fprm[22];    // adenosine release brake strength (0 = off)
+    const float ast_th_hz = fprm[23];   // population pre-onset target rate (Hz)
+    const float ast_dpop = fprm[24];    // dt / tau_astro_pop
+    const float tnf_eta = fprm[25];     // multiplicative TNF-a homeostatic scaling rate per word (0 = off)
+    const float tnf_target = fprm[26];  // per-cell target pre-onset rate (Hz)
+    const float tnf_alpha = fprm[27];   // EMA decay per word for per-cell astrocyte rate sensor
+    const float dser_gain = fprm[28];   // D-serine LTP modulation strength (0 = off)
 
     bool isE = tid < (uint)NE;
     bool act = tid < (uint)N;
@@ -227,20 +237,23 @@ _LTM11_SOURCE = """
 
     float Vs = 0.0f, m = 0.0f, h = 0.0f, n = 0.0f, pM = 0.0f;
     float gGs = 0.0f, gAi = 0.0f;
+    float r_cell = 2.5f; // local per-neuron astrocyte firing-rate sensor (Hz) for TNF-a / D-serine
     float Vd[NBR], gAd[NBR], gNd[NBR], ca[NBR];
     float I_jit = act ? ibg[tid] : 0.0f;
 
-    // Per-E state layout: Vs, m, h, n, pM, gGs (6) + 4*NBR (Vd, gAd, gNd, ca) = 46 floats per E cell!
-    const int E_SLEN = 6 + 4 * NBR;
+    // Per-E state layout: Vs, m, h, n, pM, gGs, r_cell (7) + 4*NBR (Vd, gAd, gNd, ca) = 47 floats per E cell!
+    // Plus 1 global astro_pop float at the very end of st_in/st_out.
+    const int E_SLEN = 7 + 4 * NBR;
     if (isE) {
         int off = (int)tid * E_SLEN;
         Vs = st_in[off + 0]; m = st_in[off + 1]; h = st_in[off + 2];
         n  = st_in[off + 3]; pM = st_in[off + 4]; gGs = st_in[off + 5];
+        r_cell = st_in[off + 6];
         for (int b = 0; b < NBR; b++) {
-            Vd[b]  = st_in[off + 6 + b];
-            gAd[b] = st_in[off + 6 + NBR + b];
-            gNd[b] = st_in[off + 6 + 2 * NBR + b];
-            ca[b]  = st_in[off + 6 + 3 * NBR + b];
+            Vd[b]  = st_in[off + 7 + b];
+            gAd[b] = st_in[off + 7 + NBR + b];
+            gNd[b] = st_in[off + 7 + 2 * NBR + b];
+            ca[b]  = st_in[off + 7 + 3 * NBR + b];
         }
     } else if (act) {
         uint j = tid - NE;
@@ -249,6 +262,9 @@ _LTM11_SOURCE = """
     }
 
     if (tid == 0) {
+        astro_pop_s = st_in[NE * E_SLEN + NI * 4];
+        float f = 1.0f - ast_beta * (astro_pop_s - ast_th_hz) / max(ast_th_hz, 0.5f);
+        fr_rel_s = (ast_beta > 0.0f) ? clamp(f, 0.30f, 1.0f) : 1.0f;
         atomic_store_explicit(&nE_at[0], 0, memory_order_relaxed);
         atomic_store_explicit(&nI_at[0], 0, memory_order_relaxed);
         atomic_store_explicit(&nE_at[1], 0, memory_order_relaxed);
@@ -276,8 +292,9 @@ _LTM11_SOURCE = """
             }
             threadgroup_barrier(mem_flags::mem_threadgroup);
 
-            // Compute branch-local dendritic AMPA + NMDA synaptic drives across all 10 branches!
+            // Compute branch-local dendritic AMPA + NMDA synaptic drives (modulated by astrocyte adenosine fr_rel_s!)
             if (isE) {
+                float fr = fr_rel_s;
                 int cell_base = (int)tid * w_stride;
                 for (int br = 0; br < NBR; br++) {
                     int br_off = cell_base + br * KMAX;
@@ -288,8 +305,8 @@ _LTM11_SOURCE = """
                         float r = pre_cur[pre_id];
                         if (r > 1e-4f) drv = fma(W_out[br_off + k], r, drv);
                     }
-                    gAd[br] += drv * ampa_gain;
-                    gNd[br] += drv * nmda_gain;
+                    gAd[br] += drv * (ampa_gain * fr);
+                    gNd[br] += drv * (nmda_gain * fr);
                 }
             }
 
@@ -341,6 +358,13 @@ _LTM11_SOURCE = """
                 int nIs = atomic_load_explicit(&nI_at[cur], memory_order_relaxed);
                 if (isE && nIs > 0) gGs += (float)nIs * w_ie_pop;
                 if (!isE && act && nEs > 0) gAi += (float)nEs * w_ei_pop;
+                // Update LTM population astrocyte adenosine sensor ONLY during pre-onset prediction window
+                if (tid == 0 && ast_beta > 0.0f && is_pre) {
+                    float inst_hz = ((float)nEs * 1000.0f) / ((float)NE * dt);
+                    astro_pop_s += ast_dpop * (inst_hz - astro_pop_s);
+                    float f = 1.0f - ast_beta * (astro_pop_s - ast_th_hz) / max(ast_th_hz, 0.5f);
+                    fr_rel_s = clamp(f, 0.30f, 1.0f);
+                }
                 step_idx++;
             }
 
@@ -348,30 +372,46 @@ _LTM11_SOURCE = """
                 out_pred_spk[w * NE + tid] = (float)pred_spk;
                 out_n_plateaus[w * NE + tid] = (float)popcount(plat_mask);
                 for (int br = 0; br < NBR; br++) ca_pre[br] = ca[br];
+                // Update per-neuron local astrocyte firing-rate sensor (Hz over 50 ms pre-onset window)
+                float cell_hz = (float)pred_spk * 20.0f;
+                r_cell += tnf_alpha * (cell_hz - r_cell);
             }
             if (b == teach_end - 1 && isE) {
                 out_teach_spk[w * NE + tid] = (float)teach_spk;
                 if (do_learn) {
                     int cell_base = (int)tid * w_stride;
+                    // Astrocyte D-serine co-agonist availability: down-regulates LTP on overactive cells,
+                    // preserves full LTP on quiet/rare-word cells!
+                    float dser = (dser_gain > 0.0f)
+                        ? clamp(1.0f - dser_gain * (r_cell - tnf_target) / max(tnf_target, 0.5f), 0.15f, 1.50f)
+                        : 1.0f;
+                    // Astrocyte TNF-a multiplicative down-regulation brake ONLY on overactive cells
+                    // (never unbounded upward inflation of silent cells on ultra-sparse codes!)
+                    float tnf_mult = (tnf_eta > 0.0f && r_cell > tnf_target)
+                        ? clamp(1.0f - tnf_eta * (r_cell - tnf_target), 0.985f, 1.0f)
+                        : 1.0f;
+
                     for (int br = 0; br < NBR; br++) {
-                        // Branch-specific Graupner-Brunel calcium plasticity with optional SK-channel explaining-away!
+                        // Branch-specific Graupner-Brunel calcium plasticity with SK explaining-away + astrocyte D-serine!
                         float cpk = ca_pk[br];
                         bool ltp = (cpk >= th_p);
                         bool ltd = (!ltp) && (cpk >= th_d);
-                        if (ltp || ltd) {
+                        int br_off = cell_base + br * KMAX;
+                        if (ltp || ltd || tnf_eta > 0.0f) {
                             float sc = (br < 4) ? 1.0f : eta_distal;
                             float ea = (ltp && sk_ca_sat > 0.0f) ? clamp(1.0f - ca_pre[br] / sk_ca_sat, 0.10f, 1.0f) : 1.0f;
-                            int br_off = cell_base + br * KMAX;
                             for (int k = 0; k < KMAX; k++) {
                                 int pre_id = conn_idx[br_off + k];
                                 if (pre_id < 0) break;
-                                float e = pre_elig[pre_id];
-                                if (e > 1e-4f) {
-                                    float wv = W_out[br_off + k];
-                                    if (ltp) wv += (eta * sc * ea) * gamma_p * e * (w_max - wv);
-                                    else     wv -= (eta * sc) * gamma_d * e * wv;
-                                    W_out[br_off + k] = clamp(wv, 0.0f, w_max);
+                                float wv = W_out[br_off + k] * tnf_mult;
+                                if (ltp || ltd) {
+                                    float e = pre_elig[pre_id];
+                                    if (e > 1e-4f) {
+                                        if (ltp) wv += (eta * sc * ea * dser) * gamma_p * e * (w_max - wv);
+                                        else     wv -= (eta * sc) * gamma_d * e * wv;
+                                    }
                                 }
+                                W_out[br_off + k] = clamp(wv, 0.0f, w_max);
                             }
                         }
                     }
@@ -384,17 +424,19 @@ _LTM11_SOURCE = """
         int off = (int)tid * E_SLEN;
         st_out[off + 0] = Vs; st_out[off + 1] = m; st_out[off + 2] = h;
         st_out[off + 3] = n;  st_out[off + 4] = pM; st_out[off + 5] = gGs;
+        st_out[off + 6] = r_cell;
         for (int b = 0; b < NBR; b++) {
-            st_out[off + 6 + b] = Vd[b];
-            st_out[off + 6 + NBR + b] = gAd[b];
-            st_out[off + 6 + 2 * NBR + b] = gNd[b];
-            st_out[off + 6 + 3 * NBR + b] = ca[b];
+            st_out[off + 7 + b] = Vd[b];
+            st_out[off + 7 + NBR + b] = gAd[b];
+            st_out[off + 7 + 2 * NBR + b] = gNd[b];
+            st_out[off + 7 + 3 * NBR + b] = ca[b];
         }
     } else if (act) {
         uint j = tid - NE;
         int off = NE * E_SLEN + (int)j * 4;
         st_out[off + 0] = Vs; st_out[off + 1] = h; st_out[off + 2] = n; st_out[off + 3] = gAi;
     }
+    if (tid == 0) st_out[NE * E_SLEN + NI * 4] = astro_pop_s;
 """
 
 _LTM11_KERNEL = mx.fast.metal_kernel(
@@ -619,16 +661,18 @@ class MultiBranchHHCortex(UnifiedHHCortex):
         NE_l, NI_l = self.n_ltm_e, self.n_ltm_i
         Vs0, Vd0, m0, h0, n0, pM0 = pyr_resting_state()
         Vpv0, hpv0, npv0 = pv_resting_state()
-        E_SLEN = 6 + 4 * N_BRANCH
-        lst = np.zeros(NE_l * E_SLEN + NI_l * 4, dtype=np.float32)
+        E_SLEN = 7 + 4 * N_BRANCH
+        lst = np.zeros(NE_l * E_SLEN + NI_l * 4 + 1, dtype=np.float32)
         for i in range(NE_l):
             o = i * E_SLEN
             lst[o + 0] = Vs0; lst[o + 1] = m0; lst[o + 2] = h0; lst[o + 3] = n0; lst[o + 4] = pM0
-            lst[o + 6:o + 6 + N_BRANCH] = Vd0
+            lst[o + 6] = 2.5  # initial per-cell astrocyte rate estimate (Hz)
+            lst[o + 7:o + 7 + N_BRANCH] = Vd0
         base_i = NE_l * E_SLEN
         for j in range(NI_l):
             o = base_i + j * 4
             lst[o + 0] = Vpv0; lst[o + 1] = hpv0; lst[o + 2] = npv0
+        lst[NE_l * E_SLEN + NI_l * 4] = 2.5  # initial population astrocyte rate estimate (Hz)
         self.ltm11_st = mx.array(lst)
 
         if reset_weights:
@@ -747,6 +791,13 @@ class MultiBranchHHCortex(UnifiedHHCortex):
             kw.get("ampa_gain", 0.65),
             kw.get("nmda_gain", 1.20),  # strong branch-local NMDA for crisp dendritic plateaus!
             kw.get("sk_ca_sat", 0.0),   # SK-channel branch-local explaining-away (0 = off)
+            kw.get("ast_beta", 0.0),    # LTM astrocyte adenosine release brake (0 = off)
+            kw.get("ast_th_hz", 2.5),   # LTM population pre-onset target rate (Hz)
+            dt / kw.get("ast_tau_ms", 1000.0),
+            kw.get("tnf_eta", 0.0),     # LTM astrocyte TNF-a multiplicative synaptic scaling (0 = off)
+            kw.get("tnf_target", 2.5),  # per-cell target pre-onset rate (Hz)
+            kw.get("tnf_alpha", 0.02),  # ~50-word (~10s) EMA window per neuron
+            kw.get("dser_gain", 0.0),   # LTM astrocyte D-serine NMDA LTP co-agonist gating (0 = off)
         ], dtype=np.float32)
 
         iprm_ltm = mx.array(np.array([W, b_steps, n_bins_w, 5, 15, 1 if do_learn else 0], dtype=np.int32))
