@@ -1,0 +1,46 @@
+{
+  "tag": "50k",
+  "ceilings": {
+    "unigram_ppl": 111.95,
+    "bigram_top1_pct": 27.39,
+    "bigram_top5_pct": 54.38,
+    "bigram_ppl": 25.58,
+    "trigram_top1_pct": 33.97,
+    "trigram_top5_pct": 59.22,
+    "trigram_ppl": 21.79
+  },
+  "arms": [
+    {
+      "name": "Flagship: 4-Area Pure Conj-256 50k (+STM)",
+      "conj_mode": "pure",
+      "n_total_hh_neurons": 6520,
+      "n_train": 50000,
+      "n_eval_tokens": 1997,
+      "top1_pct": 24.54,
+      "top5_pct": 45.72,
+      "mrr": 0.352,
+      "linear_spiking_ppl": 57.9,
+      "diag_softmax_rate_ppl": 60.26,
+      "diag_log_rate_ppl": 56.34,
+      "pronoun_acc": 47.52,
+      "n_pronouns": 202,
+      "name_auc": 96.42,
+      "n_long_names": 53,
+      "ltm_pre_hz": 0.92,
+      "plateaus_per_cell": 0.017,
+      "w_basal_mean": 0.00058,
+      "w_oblique_mean": 0.00019,
+      "w_apical_mean": 0.00011,
+      "w_oblique_max": 0.0558,
+      "w_apical_max": 0.0142,
+      "gen_samples": [
+        "once upon a little boy came to play play in a big box let go back away lily s okay let them out that it day her grandma mommy told her mommy told",
+        "tim was a little big girl boy named timmy felt sorry happy that it was sad a little boy named lily s important important it was sad but because he had a big little",
+        "lily went to the small bird never to play in his toy car car that s important it was a little girl boy named tim tim was sad too because it s mom told",
+        "she wanted to eat their room with his toy friends they were playing with with her his friend s okay let them s okay mom was sad a big box doll eat your"
+      ],
+      "words_per_sec": 90.6,
+      "wall_s": 579.43
+    }
+  ]
+}
