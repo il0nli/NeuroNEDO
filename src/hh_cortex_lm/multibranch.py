@@ -213,6 +213,7 @@ _LTM11_SOURCE = """
     const float th_d = fprm[14], th_p = fprm[15], gamma_p = fprm[16], gamma_d = fprm[17];
     const float eta_distal = fprm[18];
     const float ampa_gain = fprm[19], nmda_gain = fprm[20];
+    const float sk_ca_sat = fprm[21]; // SK-channel / Ca-dependent LTP explaining-away scale (0 = off)
 
     bool isE = tid < (uint)NE;
     bool act = tid < (uint)N;
@@ -261,9 +262,10 @@ _LTM11_SOURCE = """
         int pred_spk = 0;
         int teach_spk = 0;
         float ca_pk[NBR];
+        float ca_pre[NBR];
         uint plat_mask = 0u;
-        for (int b = 0; b < NBR; b++) ca_pk[b] = 0.0f;
-        float target_flag = isE ? targets[w * NE + tid] : 0.0f;
+        for (int b = 0; b < NBR; b++) { ca_pk[b] = 0.0f; ca_pre[b] = 0.0f; }
+        float target_val = isE ? targets[w * NE + tid] : 0.0f;
 
         for (int b = 0; b < n_bins_w; b++) {
             int gbin = w * n_bins_w + b;
@@ -305,7 +307,7 @@ _LTM11_SOURCE = """
                 if (isE) {
                     gGs *= dG;
                     for (int br = 0; br < NBR; br++) { gAd[br] *= dA; gNd[br] *= dN; }
-                    float Is = I_bg_e + I_jit + (is_teach && target_flag > 0.5f ? I_teach : 0.0f);
+                    float Is = I_bg_e + I_jit + (is_teach ? I_teach * target_val : 0.0f);
                     float Vs_prev = Vs;
                     pyr11_step_mid(lut4, Vs, Vd, m, h, n, pM, Is, gAd, gNd, gGs, dt);
 
@@ -345,19 +347,20 @@ _LTM11_SOURCE = """
             if (b == pre_bins - 1 && isE) {
                 out_pred_spk[w * NE + tid] = (float)pred_spk;
                 out_n_plateaus[w * NE + tid] = (float)popcount(plat_mask);
+                for (int br = 0; br < NBR; br++) ca_pre[br] = ca[br];
             }
             if (b == teach_end - 1 && isE) {
                 out_teach_spk[w * NE + tid] = (float)teach_spk;
                 if (do_learn) {
                     int cell_base = (int)tid * w_stride;
                     for (int br = 0; br < NBR; br++) {
-                        // Branch-specific Graupner-Brunel calcium plasticity!
-                        // Zero cross-branch LTD: only branches with local NMDA Ca in [th_d, th_p) depress.
+                        // Branch-specific Graupner-Brunel calcium plasticity with optional SK-channel explaining-away!
                         float cpk = ca_pk[br];
                         bool ltp = (cpk >= th_p);
                         bool ltd = (!ltp) && (cpk >= th_d);
                         if (ltp || ltd) {
                             float sc = (br < 4) ? 1.0f : eta_distal;
+                            float ea = (ltp && sk_ca_sat > 0.0f) ? clamp(1.0f - ca_pre[br] / sk_ca_sat, 0.10f, 1.0f) : 1.0f;
                             int br_off = cell_base + br * KMAX;
                             for (int k = 0; k < KMAX; k++) {
                                 int pre_id = conn_idx[br_off + k];
@@ -365,7 +368,7 @@ _LTM11_SOURCE = """
                                 float e = pre_elig[pre_id];
                                 if (e > 1e-4f) {
                                     float wv = W_out[br_off + k];
-                                    if (ltp) wv += (eta * sc) * gamma_p * e * (w_max - wv);
+                                    if (ltp) wv += (eta * sc * ea) * gamma_p * e * (w_max - wv);
                                     else     wv -= (eta * sc) * gamma_d * e * wv;
                                     W_out[br_off + k] = clamp(wv, 0.0f, w_max);
                                 }
@@ -589,10 +592,9 @@ class MultiBranchHHCortex(UnifiedHHCortex):
         item_lo, item_hi = ctx_hi, self.n_pre
 
         for i in range(n_ltm_e):
-            perm_prev = rng.permutation(self.n_prev_ch)
-            # 4 basal branches cover ALL 128 prev_word channels cleanly (32 each, zero gaps!)
+            # 4 basal branches with overlapping 64-ch prev_word coverage (2x coverage -> crisp basal NMDA plateaus!)
             for br in range(4):
-                conn[i, br, :32] = perm_prev[br * 32:(br + 1) * 32]
+                conn[i, br, :64] = rng.choice(self.n_prev_ch, size=64, replace=False)
             # 3 oblique conjunctive branches: mix 32 prev_word + 32 STM Context
             for br in range(4, 7):
                 p_sel = rng.choice(self.n_prev_ch, size=32, replace=False)
@@ -744,6 +746,7 @@ class MultiBranchHHCortex(UnifiedHHCortex):
             kw.get("eta_distal", 0.45),
             kw.get("ampa_gain", 0.65),
             kw.get("nmda_gain", 1.20),  # strong branch-local NMDA for crisp dendritic plateaus!
+            kw.get("sk_ca_sat", 0.0),   # SK-channel branch-local explaining-away (0 = off)
         ], dtype=np.float32)
 
         iprm_ltm = mx.array(np.array([W, b_steps, n_bins_w, 5, 15, 1 if do_learn else 0], dtype=np.int32))

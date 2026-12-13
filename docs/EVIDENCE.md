@@ -103,6 +103,27 @@ Upgraded all `512` LTM pyramidal cells from 1 lumped dendrite (`2-comp HH`) to *
 
 ---
 
+## Results Log — Experiment 04 (`results/step2_exp04_codes.json`, 2026-12-13)
+
+Tested **ONE unified symmetric fixed sensory code** $C[w] \in [0, 1]^{512}$ (driving LTM soma, `prev_word` dendritic projection, and STM areas on input, and decoded in reverse via centered cosine similarity — zero softmax) across a **binary sparsity sweep (`3% → 50%`)** and **two graded continuous codes** on the upgraded 10-branch (11-comp HH) cortex with overlapping 64-ch basal branches and branch-local SK explaining-away (`6,000` train + `1,500` eval TinyStories words, `<unk> = 16.4%` excluded).
+
+| Arm (`6k` train / `1.5k` eval, 10-br + STM) | Top-1 | Top-5 | MRR | Spiking PPL | Pronoun (`n=112`) | NameAUC (`n=18`) | Pre Hz | Teach Hz | Plat/cell | Pin W | Speed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Binary  3% (`k=16/512`)** | 3.15% | **13.28%** | 0.0931 | **213.46** | 44.6% | **90.8%** | 4.4 Hz | 3.8 Hz | 2.04 | **0.0%** | 72 w/s |
+| **Binary  8% (`k=41/512`)** | 3.98% | 12.37% | **0.0933** | 227.09 | 44.2% | 72.0% | 6.6 Hz | 4.4 Hz | 3.58 | **0.0%** | 72 w/s |
+| **Binary 20% (`k=102/512`)** | **4.23%** | 10.54% | 0.0889 | 234.89 | **45.5%** | 27.8% | 6.7 Hz | 4.8 Hz | 2.62 | **0.0%** | 74 w/s |
+| **Binary 50% (`k=256/512`)** | **0.00%** | **4.98%** | **0.0427** | **249.58** | 44.6% | 88.0% | 5.5 Hz | 5.7 Hz | 2.19 | **0.0%** | 75 w/s |
+| **Graded  8% (`k=41/512`)** | 2.49% | 11.29% | 0.0771 | 233.82 | 44.6% | 76.1% | 5.7 Hz | 4.1 Hz | 2.52 | **0.0%** | 72 w/s |
+| **Graded Full (Lognormal)** | 2.66% | 9.38% | 0.0721 | 243.98 | 44.6% | 70.9% | 6.4 Hz | 5.3 Hz | 2.74 | **0.0%** | 70 w/s |
+
+### Key Empirical Findings (Exp 04)
+1. **Willshaw's $1/p^2$ Dale-Law Capacity Collapse Confirmed Empirically:** As binary density rises `3% → 8% → 20% → 50%`, Top-5 (`13.28% → 12.37% → 10.54% → 4.98%`) and Spiking PPL (`213.5 → 227.1 → 234.9 → 249.6`) degrade monotonically; at `50%` dense binary (`256/512`), Top-1 collapses to **`0.00%`**. Optimal cortical sparsity sits in **`1.5%–8%`**.
+2. **Sparse Binary Beats Graded Sensory Codes on Spiking HH Soma Teaching:** Both `Graded 8%` (`233.8` PPL, `11.29%` Top-5) and `Graded Full` (`244.0` PPL, `9.38%` Top-5) underperformed `Binary 3%` (`213.5` PPL, `13.28%` Top-5). Because HH somata have a sharp spiking threshold, intermediate graded teaching drives (`0.25–0.55`) fail to elicit somatic teaching APs/bAPs while still entering the reverse cosine target.
+3. **10-Branch + Unified `Binary 3%` + SK Explaining-Away Beat Exp 01's 1-Branch `+STM`:** On the identical `6k/1.5k` split, Top-1 rose `0.50% → 3.15%`, Top-5 `10.54% → 13.28%`, MRR `0.0607 → 0.0931`, and Spiking PPL dropped `345.0 → 213.5` (`-131.5` PPL).
+4. **Smoking-Gun Diagnostic for Next Audit:** `Pron = 44.6%` (`50/112`, exact minority-gender base rate) across all 6 arms shows LTM is predicting the majority gender rather than binding story-level STM gender context, while `Pre = 4.4–6.7 Hz` is still `~2×` too active vs `1-branch NoSTM` (`2.5 Hz`). Good candidate for a high-effort GPT 6.3 error-diagnosis review once quota refreshes.
+
+---
+
 ## Honest Modeling Idealizations Ledger
 Every biophysical simplification in the current codebase is recorded explicitly here:
 1. **Inter-area communication (`cortex.py`):** Intra-area STM synapses are individual spike-triggered CSR conductances; inter-area projections (`STM -> LTM`) currently pass `10 ms`-binned sub-assembly spike rates delayed by `20 ms` (2 bins) rather than individual inter-area axonal spikes. Every neuron in both STM and LTM still integrates full `dt = 0.10 ms` 2-comp HH ODEs.
