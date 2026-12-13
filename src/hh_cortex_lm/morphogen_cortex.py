@@ -429,24 +429,26 @@ class MorphogenCorticalSheet:
             prm[k, 15] = bnd_clr
         return prm
 
-    def run_chunk(self, word_ids: np.ndarray, maturity: float = 1.0, n_bins_w: int = 15, pre_bins: int = 8, teach_end: int = 13, sync: bool = True):
+    def run_chunk(self, word_ids: np.ndarray, maturity: float = 1.0, n_bins_w: int = 15, pre_bins: int = 8, teach_end: int = 13, sync: bool = True, ext_word_gain: np.ndarray | None = None):
         W = len(word_ids)
         b_steps = int(round(10.0 / self.dt))
         w_steps = b_steps * n_bins_w
         n_bins_tot = W * n_bins_w
         prm = self.build_column_params(maturity=maturity)
 
-        # 25s chronic sensory habituation: high-frequency function words stay subthreshold,
-        # while novel story entities ("girl", "lily", "park", "dog") exceed threshold and latch I_CAN!
-        word_gain = np.ones(W, dtype=np.float32)
-        rec = float(1.0 - np.exp(-(n_bins_w * 0.010) / self.hab_tau_s))
-        for wi in range(W):
-            self.input_hab += rec * (1.0 - self.input_hab)
-            wid = int(word_ids[wi])
-            g_val = float(self.input_hab[wid])
-            word_gain[wi] = g_val
-            if wid != 1:
-                self.input_hab[wid] = max(0.05, g_val * (1.0 - self.hab_deplete))
+        # Use external Thalamic/Striatal active 'eat' gate if provided, else default 25s chronic sensory habituation
+        if ext_word_gain is not None:
+            word_gain = np.asarray(ext_word_gain, dtype=np.float32)
+        else:
+            word_gain = np.ones(W, dtype=np.float32)
+            rec = float(1.0 - np.exp(-(n_bins_w * 0.010) / self.hab_tau_s))
+            for wi in range(W):
+                self.input_hab += rec * (1.0 - self.input_hab)
+                wid = int(word_ids[wi])
+                g_val = float(self.input_hab[wid])
+                word_gain[wi] = g_val
+                if wid != 1:
+                    self.input_hab[wid] = max(0.05, g_val * (1.0 - self.hab_deplete))
         self.last_word_gain = word_gain
 
         iprm = mx.array(np.array([W, w_steps, pre_bins * b_steps, teach_end * b_steps, b_steps, self.vocab_size, *self.idx_off], dtype=np.int32))

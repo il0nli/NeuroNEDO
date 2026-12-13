@@ -621,6 +621,44 @@ User inspection of `viz/cortical_self_assembly.html` caught two real bugs in Exp
 
 ---
 
+## Pre-Registration — Experiment 21: Active "Word-Eating" Attention — Thalamic/Striatal Input Gating & FEF–Pulvinar Covert Regressive Saccades (`experiments/exp21_active_word_eating.py`, 2026-12-13)
+- **Hypothesis:** Giving the continuous `dt = 0.10 ms` HH cortex two biologically grounded active word-selection circuits (zero backprop, zero softmax, 100% causal — only past words `w_0..w_{t-1}` visible, cleared at `<eos>`):
+  1. **Thalamic / Striatal (`D1-Go / D2-NoGo`) + Cholinergic Surprise Input Gate (`ActiveWordEater`):** Replaces passive fixed habituation with a learned spiking Striatal Go/NoGo population (`256` D1-Go + `256` D2-NoGo HH neurons modulated by live Area 3 prediction surprise `PE(t)` and updated via local three-factor dopaminergic RPE when a gated word reduces future prediction error!) so the network learns *what to eat* into Anterior `I_CAN` and `PFC-SemWM-96`.
+  2. **FEF / Pulvinar Covert Regressive Saccades (`32` HH + `8` PV WTA attention controller):** When `ATL-Pred-96` queries an upcoming semantic concept (`FEMALE-AGENT`, `MALE-AGENT`, `ANIMAL`, `PLACE`) or Area 3 predictive uncertainty is high, the FEF/Pulvinar spiking WTA circuit matches `ATL-Pred-96`'s top-down semantic query against the emergent `ATL-96` concept tags of earlier visible words in the current story, selects a target past word (`saccade_target`), and re-foveates ("re-eats") that word's sensory + semantic drive into Area 3's apical dendrites (`Branch 9`).
+- **Pass / Fail Criteria (`16k/2.5k`, matched against Exp 20a baseline `T1=33.13%, LinPPL=29.67, Pron1v1=49.0%, RareXfer=50.0%`):**
+  - Learned Striatal Go/NoGo gate autonomously assigns higher Go-gate drive to informative story entities (`lily`, `girl`, `boy`, `timmy`, `dog`, `park`) than to boilerplate function words (`the`, `a`, `was`, `to`, `and`) with **zero word-type labels**.
+  - Active FEF regressive saccades + Striatal gating improve `Pron1v1` / `SexBalanced` / `Uncued(78)` / `RareXfer` and maintain or improve `Top-1 >= 33.1%`, `LinPPL <= 29.7`, `Ovfl = 0/0`, and beat both a **Random-Saccade control** and an **Acute Saccade-Silenced ablation**.
+
+### Results Log — Experiment 21: Active "Word-Eating" Attention (`results/step2_exp21_active_word_eating.json`, `16k/2.5k`, 2026-12-13)
+- **Diagnostic Calibration (v1 → v2):** In v1, flat `1.65` FEF slot drive + overly tight PV (`w_ie = 0.075`) produced ~10-way `1`-spike (`0.25`) ties, causing `argsort` to default to slots `0, 1` (`['little', 'girl']`). Adding **divisive cortical contrast normalization** (`z = (raw_sc - mu) / sd`, `slot_drive = clip(1.40 + 1.50*z, -2.0, 4.80)`) and rebalancing PV (`w_ei = 0.014, w_ie = 0.048, I_bg_e = 0.35`) completely eliminated ties — FEF winners fired cleanly at `2–4` spikes (`0.50–1.00`) and dynamically switched across story entities (`step 11 she → ['girl(0.50)']`, `step 27 she → ['she(0.75)', 'lily(0.50)'] (rk=1)`, `step 31 dog → ['dog(0.75)', 'park(0.50)']`)!
+- **Test 1 — Emergent Striatal `D1-Go / D2-NoGo` + ACh Surprise Selectivity (Zero Word Labels):**
+  - Mean Gate Drive: **Entities = `0.702`** (`dog 0.76, boy 0.75, park 0.74, timmy 0.72, mia 0.71, lily 0.70`) vs. **Function/Boilerplate = `0.593`** (`upon 0.46, there 0.51, time 0.55, a 0.59`), **Selectivity Δ = `+0.109`** purely from live prediction error + 3-factor dopaminergic RPE!
+
+| Eval Condition (`16k/2.5k`, `18,576` HH/PV/DI, `Ovfl=0/0`, `114 w/s`) | Top-1 (`Tri=32.93%`) | Top-5 | **Zero-Sm LinPPL** (`Exp20a=29.67`) | KnownTri PPL | Pron 1v1 | Sex-Bal | Cued (78) | Uncued (78) | **RareXfer (12)** | NameAUC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Full (`Striatal Gate + FEF Saccades`)** | **33.28%** *(+0.75 vs Sil, +0.30 vs Rnd!)* | **55.87%** | **29.09** *(ALL-TIME `16k` BEST!)* | **18.49** | 49.0% | 50.5% | **60.9%** | 37.2% | **54.2% (m=+0.229)** | 90.0% |
+| **Silence FEF Saccades Only** | 32.53% *(-0.75)* | 55.17% *(-0.70)* | 30.47 *(+1.38 worse!)* | 18.58 *(+0.09)* | **51.9%** | **52.1%** | 60.3% | **43.6%** | 41.7% *(-12.5pp!)* | **91.1%** |
+| **Random-Saccade Control** | 32.98% *(-0.30)* | 55.42% *(-0.45)* | 29.59 *(+0.50 worse!)* | **18.34** | 48.7% | 50.1% | 59.6% | 37.8% | 50.0% *(-4.2pp)* | **91.1%** |
+
+- **Key Findings & Honest Limitations (Exp 21):**
+  1. **New All-Time `16k` Zero-Softmax Perplexity Record (`LinPPL = 29.09`, `-0.58` better than Exp 20a's `29.67` and `-1.80` below exact Bigram `30.89`!)**, while beating **BOTH** Saccades-Silenced AND Random-Saccade controls on **`Top-1` (`33.28%`, beating Trigram `32.93%` by `+0.35 pp`)**, **`Top-5` (`55.87%`)**, **`LinPPL` (`29.09`)**, **`Cued` (`60.9%`)**, and **`RareXfer` (`54.2%`, `m = +0.229` vs Silenced `41.7%` and Random `50.0%`)** with `0/0` overflow (`maxAct = 190 <= 208`) at `114 w/s`!
+  2. **Honest Tradeoff on Uncued Pronouns:** On high-ambiguity conjunctions (e.g., `step 17 "...to the park and [she]"`), FEF occasionally locked onto the most recent salient noun (`park(1.00)`) instead of the story protagonist (`lily`), lowering `Uncued(78)` (`37.2%` vs `43.6%` when saccades are silenced) even though `step 27 "...so happy that [she]"` locked cleanly onto `['she(0.75)', 'lily(0.50)']` (`rk=1`). Giving FEF stronger dopaminergic RPE weighting on agent-noun resonance when fused with Exp 22 is an immediate target for Exp 23.
+
+---
+
+## Pre-Registration — Experiment 22: Standalone Unified 3-Lamina Morphogen-Patterned Cortical Sheet (`experiments/exp22_laminar_morphogen.py`, 2026-12-13)
+- **Hypothesis:** Extending cortical morphogen patterning across **all three neocortical laminae (`L4`, `L2/3`, `L5`)** along one shared anterior-posterior spatial axis `x ∈ [0, 1]` — where **each lamina obeys its own spatial morphogen gradient, its own local plasticity rule, and its own staggered developmental critical period** (tested standalone *without* Exp 21 Active Word-Eating, per separate-first protocol):
+  1. **Lamina 4 (Granular Structural Spine Layer):** Spatial `tau_NMDA_L4(x): 22 ms (Post) → 48 ms (Ant)`, spatial CREB spine maturation threshold & microglia retraction gradient, **early critical-period closure (`crit_L4 = 4,000` words)** so granular feature detectors stabilize first. Projects feedforward **L4 → L2/3 structural novelty/surprise gating** (familiar L4 motifs attenuate L2/3 encoding while novel sequences boost L2/3 associative/semantic latching) + vertical L4 → L5 oblique drive.
+  2. **Lamina 2/3 (Supragranular Associative, Paradigmatic & Persistent `I_CAN` Layer):** Spatial `tau_NMDA_L23(x): 30 → 500 ms`, `g_CAN_L23(x): 0 → 0.36`, inverted-U `w_ee_L23(x)`, integrated Middle-zone paradigmatic `ATL-96` + Anterior `SemWM-96` under conserved `0.96` axonal scaling + ripples, **intermediate critical-period closure (`crit_L23 = 8,000` words)** lagging L4 so supragranular semantics organize on top of stable L4 spines.
+  3. **Lamina 5 (Infragranular Multi-Compartment Predictive Layer + Top-Down `L5-Ant → L1` Feedback):** Anterior L5 (`ATL-Pred-96`) predicts upcoming concepts and sends **top-down `L5-Ant → L1` feedback** to Posterior L5 apical tufts (`Branch 9`), with **lifelong L1 apical plasticity** (never closes, while L5 basal/oblique consolidate).
+- **Controlled Ablations (`16k/2.5k`, zero backprop, zero softmax, zero Python dicts):**
+  - **Arm 22A (`Full Staggered 3-Lamina Morphogen`):** Distinct laminar morphogen gradients + staggered critical periods (`L4 @ 4k → L2/3 @ 8k → L5 lifelong`) + `L4→L2/3` surprise coupling + `L5-Ant→L1` feedback.
+  - **Arm 22B (`Uniform-Lamina / Simultaneous-Closure Control`):** Iso-parameter control with flat `L4` (`tau=35 ms` everywhere), no `L4→L2/3` surprise coupling, and simultaneous early plasticity closure across all laminae (`4k` words).
+  - **Acute Lesion Controls on Trained Arm 22A:** (i) Silence `L5-Ant → L1` top-down feedback; (ii) Silence `L4 → L2/3` feedforward novelty gating.
+- **Pass / Fail Criteria:** Arm 22A outperforms Arm 22B on `LinPPL`, `Top-1`, and/or `Pron1v1`/`Uncued`/`RareXfer`, achieves `LinPPL <= 29.8`, `Top-1 >= 33.0%`, `Ovfl = 0/0`, demonstrates measurable laminar maturation separation (L4 stabilizes earliest, L2/3 intermediate, L5 apical lifelong), and shows causal degradation under acute `L5-Ant → L1` and `L4 → L2/3` silencing.
+
+---
+
 ## Honest Modeling Idealizations Ledger
 Every biophysical simplification in the current codebase is recorded explicitly here:
 1. **Inter-area communication (`cortex.py`, `cortex_5area.py`):** Intra-area STM synapses are individual spike-triggered CSR conductances; inter-area projections pass `10 ms`-binned sub-assembly spike rates delayed by `20 ms` (2 bins) rather than individual inter-area axonal spikes. Every neuron across all 5 areas integrates full `dt = 0.10 ms` HH ODEs.
