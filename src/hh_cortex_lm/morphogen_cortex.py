@@ -447,6 +447,7 @@ class MorphogenCorticalSheet:
             word_gain[wi] = g_val
             if wid != 1:
                 self.input_hab[wid] = max(0.05, g_val * (1.0 - self.hab_deplete))
+        self.last_word_gain = word_gain
 
         iprm = mx.array(np.array([W, w_steps, pre_bins * b_steps, teach_end * b_steps, b_steps, self.vocab_size, *self.idx_off], dtype=np.int32))
         self.st, rates_mx = _MORPHOGEN_SHEET_KERNEL(

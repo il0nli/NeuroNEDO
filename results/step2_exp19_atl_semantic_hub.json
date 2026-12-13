@@ -1,0 +1,942 @@
+{
+  "ceilings": {
+    "unigram_ppl": 111.38,
+    "bigram_top1_pct": 27.74,
+    "bigram_top5_pct": 53.76,
+    "bigram_ppl": 30.89,
+    "trigram_top1_pct": 32.93,
+    "trigram_top5_pct": 58.65,
+    "trigram_ppl": 28.18
+  },
+  "arms": [
+    {
+      "arm": "19B-1: Learned ATL-64 + Habituated Ripples + SemWM -> Area 3",
+      "wall_s": 254.2,
+      "eval_active": {
+        "tag": "Eval (ATL Active)",
+        "top1_pct": 33.08,
+        "top5_pct": 55.47,
+        "mrr": 0.4378,
+        "linear_spiking_ppl": 30.36,
+        "diag_log_rate_ppl": 29.59,
+        "known_tri_ppl": 19.21,
+        "pronoun_pair_acc": 54.81,
+        "pronoun_balanced_acc": 54.35,
+        "pronoun_subj_acc": 50.67,
+        "pronoun_cued_acc": 66.03,
+        "pronoun_uncued_acc": 43.59,
+        "rare_transfer_acc": 50.0,
+        "rare_transfer_margin": 0.1562,
+        "name_auc": 87.62,
+        "overflow": "0/0",
+        "max_act": 149,
+        "words_per_sec": 114.2
+      },
+      "eval_silenced": {
+        "tag": "Eval (ATL Silenced)",
+        "top1_pct": 32.17,
+        "top5_pct": 55.47,
+        "mrr": 0.4308,
+        "linear_spiking_ppl": 31.32,
+        "diag_log_rate_ppl": 30.6,
+        "known_tri_ppl": 19.51,
+        "pronoun_pair_acc": 50.32,
+        "pronoun_balanced_acc": 51.0,
+        "pronoun_subj_acc": 44.67,
+        "pronoun_cued_acc": 62.82,
+        "pronoun_uncued_acc": 37.82,
+        "rare_transfer_acc": 50.0,
+        "rare_transfer_margin": 0.151,
+        "name_auc": 88.88,
+        "overflow": "0/0",
+        "max_act": 149,
+        "words_per_sec": 114.3
+      },
+      "geom_before": {
+        "active_cells_of_64": 64,
+        "mean_active_per_word": 4.76,
+        "isolated_basal": {
+          "female": {
+            "within": 0.095,
+            "between": 0.075,
+            "delta": 0.021
+          },
+          "male": {
+            "within": 0.083,
+            "between": 0.107,
+            "delta": -0.024
+          },
+          "animals": {
+            "within": 0.222,
+            "between": 0.118,
+            "delta": 0.105
+          },
+          "places": {
+            "within": 0.139,
+            "between": 0.1,
+            "delta": 0.039
+          },
+          "function": {
+            "within": 0.048,
+            "between": 0.102,
+            "delta": -0.054
+          },
+          "female_vs_male_cross": 0.08,
+          "nearest_neighbors": {
+            "lily": [
+              [
+                "to",
+                0.17
+              ],
+              [
+                "timmy",
+                0.17
+              ],
+              [
+                "the",
+                0.17
+              ],
+              [
+                "sam",
+                0.17
+              ]
+            ],
+            "mia": [
+              [
+                "of",
+                0.33
+              ],
+              [
+                "her",
+                0.33
+              ],
+              [
+                "he",
+                0.33
+              ],
+              [
+                "was",
+                0.17
+              ]
+            ],
+            "timmy": [
+              [
+                "sam",
+                0.33
+              ],
+              [
+                "park",
+                0.33
+              ],
+              [
+                "in",
+                0.33
+              ],
+              [
+                "home",
+                0.33
+              ]
+            ],
+            "sam": [
+              [
+                "timmy",
+                0.33
+              ],
+              [
+                "the",
+                0.33
+              ],
+              [
+                "park",
+                0.33
+              ],
+              [
+                "in",
+                0.33
+              ]
+            ],
+            "dog": [
+              [
+                "timmy",
+                0.33
+              ],
+              [
+                "park",
+                0.33
+              ],
+              [
+                "lucy",
+                0.33
+              ],
+              [
+                "bird",
+                0.33
+              ]
+            ],
+            "park": [
+              [
+                "the",
+                0.5
+              ],
+              [
+                "timmy",
+                0.33
+              ],
+              [
+                "sam",
+                0.33
+              ],
+              [
+                "in",
+                0.33
+              ]
+            ]
+          }
+        },
+        "contextual_eval": {
+          "female": {
+            "within": 0.095,
+            "between": 0.075,
+            "delta": 0.021
+          },
+          "male": {
+            "within": 0.083,
+            "between": 0.107,
+            "delta": -0.024
+          },
+          "animals": {
+            "within": 0.222,
+            "between": 0.118,
+            "delta": 0.105
+          },
+          "places": {
+            "within": 0.139,
+            "between": 0.1,
+            "delta": 0.039
+          },
+          "function": {
+            "within": 0.048,
+            "between": 0.102,
+            "delta": -0.054
+          },
+          "female_vs_male_cross": 0.08,
+          "nearest_neighbors": {
+            "lily": [
+              [
+                "to",
+                0.17
+              ],
+              [
+                "timmy",
+                0.17
+              ],
+              [
+                "the",
+                0.17
+              ],
+              [
+                "sam",
+                0.17
+              ]
+            ],
+            "mia": [
+              [
+                "of",
+                0.33
+              ],
+              [
+                "her",
+                0.33
+              ],
+              [
+                "he",
+                0.33
+              ],
+              [
+                "was",
+                0.17
+              ]
+            ],
+            "timmy": [
+              [
+                "sam",
+                0.33
+              ],
+              [
+                "park",
+                0.33
+              ],
+              [
+                "in",
+                0.33
+              ],
+              [
+                "home",
+                0.33
+              ]
+            ],
+            "sam": [
+              [
+                "timmy",
+                0.33
+              ],
+              [
+                "the",
+                0.33
+              ],
+              [
+                "park",
+                0.33
+              ],
+              [
+                "in",
+                0.33
+              ]
+            ],
+            "dog": [
+              [
+                "timmy",
+                0.33
+              ],
+              [
+                "park",
+                0.33
+              ],
+              [
+                "lucy",
+                0.33
+              ],
+              [
+                "bird",
+                0.33
+              ]
+            ],
+            "park": [
+              [
+                "the",
+                0.5
+              ],
+              [
+                "timmy",
+                0.33
+              ],
+              [
+                "sam",
+                0.33
+              ],
+              [
+                "in",
+                0.33
+              ]
+            ]
+          }
+        }
+      },
+      "geom_after": {
+        "active_cells_of_64": 64,
+        "mean_active_per_word": 2.84,
+        "isolated_basal": {
+          "female": {
+            "within": 0.071,
+            "between": 0.054,
+            "delta": 0.017
+          },
+          "male": {
+            "within": 0.123,
+            "between": 0.055,
+            "delta": 0.068
+          },
+          "animals": {
+            "within": 0.226,
+            "between": 0.066,
+            "delta": 0.16
+          },
+          "places": {
+            "within": 0.166,
+            "between": 0.064,
+            "delta": 0.102
+          },
+          "function": {
+            "within": 0.058,
+            "between": 0.026,
+            "delta": 0.032
+          },
+          "female_vs_male_cross": 0.077,
+          "nearest_neighbors": {
+            "lily": [
+              [
+                "girl",
+                0.41
+              ],
+              [
+                "a",
+                0.33
+              ],
+              [
+                "she",
+                0.19
+              ],
+              [
+                "was",
+                0.0
+              ]
+            ],
+            "mia": [
+              [
+                "store",
+                0.57
+              ],
+              [
+                "house",
+                0.43
+              ],
+              [
+                "lucy",
+                0.41
+              ],
+              [
+                "timmy",
+                0.34
+              ]
+            ],
+            "timmy": [
+              [
+                "tim",
+                0.41
+              ],
+              [
+                "tom",
+                0.39
+              ],
+              [
+                "mia",
+                0.34
+              ],
+              [
+                "he",
+                0.29
+              ]
+            ],
+            "sam": [
+              [
+                "mom",
+                0.1
+              ],
+              [
+                "was",
+                0.0
+              ],
+              [
+                "tom",
+                0.0
+              ],
+              [
+                "to",
+                0.0
+              ]
+            ],
+            "dog": [
+              [
+                "cat",
+                0.68
+              ],
+              [
+                "house",
+                0.44
+              ],
+              [
+                "boy",
+                0.44
+              ],
+              [
+                "girl",
+                0.26
+              ]
+            ],
+            "park": [
+              [
+                "cat",
+                0.4
+              ],
+              [
+                "to",
+                0.34
+              ],
+              [
+                "house",
+                0.24
+              ],
+              [
+                "his",
+                0.17
+              ]
+            ]
+          }
+        },
+        "contextual_eval": {
+          "female": {
+            "within": 0.071,
+            "between": 0.054,
+            "delta": 0.017
+          },
+          "male": {
+            "within": 0.129,
+            "between": 0.056,
+            "delta": 0.073
+          },
+          "animals": {
+            "within": 0.227,
+            "between": 0.068,
+            "delta": 0.159
+          },
+          "places": {
+            "within": 0.182,
+            "between": 0.067,
+            "delta": 0.115
+          },
+          "function": {
+            "within": 0.058,
+            "between": 0.026,
+            "delta": 0.032
+          },
+          "female_vs_male_cross": 0.077,
+          "nearest_neighbors": {
+            "lily": [
+              [
+                "girl",
+                0.4
+              ],
+              [
+                "a",
+                0.33
+              ],
+              [
+                "she",
+                0.19
+              ],
+              [
+                "was",
+                0.0
+              ]
+            ],
+            "mia": [
+              [
+                "store",
+                0.54
+              ],
+              [
+                "house",
+                0.44
+              ],
+              [
+                "lucy",
+                0.41
+              ],
+              [
+                "timmy",
+                0.34
+              ]
+            ],
+            "timmy": [
+              [
+                "tim",
+                0.41
+              ],
+              [
+                "tom",
+                0.39
+              ],
+              [
+                "he",
+                0.35
+              ],
+              [
+                "mia",
+                0.34
+              ]
+            ],
+            "sam": [
+              [
+                "mom",
+                0.01
+              ],
+              [
+                "was",
+                0.0
+              ],
+              [
+                "tom",
+                0.0
+              ],
+              [
+                "to",
+                0.0
+              ]
+            ],
+            "dog": [
+              [
+                "cat",
+                0.68
+              ],
+              [
+                "boy",
+                0.44
+              ],
+              [
+                "house",
+                0.41
+              ],
+              [
+                "girl",
+                0.28
+              ]
+            ],
+            "park": [
+              [
+                "cat",
+                0.48
+              ],
+              [
+                "house",
+                0.32
+              ],
+              [
+                "to",
+                0.27
+              ],
+              [
+                "his",
+                0.24
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "arm": "19B-2: Frozen Random ATL-64 Control -> Area 3",
+      "wall_s": 246.6,
+      "eval_active": {
+        "tag": "Eval (ATL Active)",
+        "top1_pct": 33.28,
+        "top5_pct": 55.93,
+        "mrr": 0.4373,
+        "linear_spiking_ppl": 30.91,
+        "diag_log_rate_ppl": 30.04,
+        "known_tri_ppl": 19.3,
+        "pronoun_pair_acc": 50.96,
+        "pronoun_balanced_acc": 51.13,
+        "pronoun_subj_acc": 42.0,
+        "pronoun_cued_acc": 62.18,
+        "pronoun_uncued_acc": 39.74,
+        "rare_transfer_acc": 50.0,
+        "rare_transfer_margin": 0.1562,
+        "name_auc": 90.04,
+        "overflow": "0/0",
+        "max_act": 154,
+        "words_per_sec": 114.4
+      },
+      "eval_silenced": {
+        "tag": "Eval (ATL Silenced)",
+        "top1_pct": 32.17,
+        "top5_pct": 55.17,
+        "mrr": 0.4314,
+        "linear_spiking_ppl": 30.68,
+        "diag_log_rate_ppl": 30.03,
+        "known_tri_ppl": 19.07,
+        "pronoun_pair_acc": 51.92,
+        "pronoun_balanced_acc": 52.82,
+        "pronoun_subj_acc": 44.0,
+        "pronoun_cued_acc": 64.1,
+        "pronoun_uncued_acc": 39.74,
+        "rare_transfer_acc": 54.17,
+        "rare_transfer_margin": 0.125,
+        "name_auc": 88.78,
+        "overflow": "0/0",
+        "max_act": 154,
+        "words_per_sec": 114.5
+      },
+      "geom_before": null,
+      "geom_after": {
+        "active_cells_of_64": 64,
+        "mean_active_per_word": 4.76,
+        "isolated_basal": {
+          "female": {
+            "within": 0.095,
+            "between": 0.075,
+            "delta": 0.021
+          },
+          "male": {
+            "within": 0.083,
+            "between": 0.107,
+            "delta": -0.024
+          },
+          "animals": {
+            "within": 0.222,
+            "between": 0.118,
+            "delta": 0.105
+          },
+          "places": {
+            "within": 0.139,
+            "between": 0.1,
+            "delta": 0.039
+          },
+          "function": {
+            "within": 0.048,
+            "between": 0.102,
+            "delta": -0.054
+          },
+          "female_vs_male_cross": 0.08,
+          "nearest_neighbors": {
+            "lily": [
+              [
+                "to",
+                0.17
+              ],
+              [
+                "timmy",
+                0.17
+              ],
+              [
+                "the",
+                0.17
+              ],
+              [
+                "sam",
+                0.17
+              ]
+            ],
+            "mia": [
+              [
+                "of",
+                0.33
+              ],
+              [
+                "her",
+                0.33
+              ],
+              [
+                "he",
+                0.33
+              ],
+              [
+                "was",
+                0.17
+              ]
+            ],
+            "timmy": [
+              [
+                "sam",
+                0.33
+              ],
+              [
+                "park",
+                0.33
+              ],
+              [
+                "in",
+                0.33
+              ],
+              [
+                "home",
+                0.33
+              ]
+            ],
+            "sam": [
+              [
+                "timmy",
+                0.33
+              ],
+              [
+                "the",
+                0.33
+              ],
+              [
+                "park",
+                0.33
+              ],
+              [
+                "in",
+                0.33
+              ]
+            ],
+            "dog": [
+              [
+                "timmy",
+                0.33
+              ],
+              [
+                "park",
+                0.33
+              ],
+              [
+                "lucy",
+                0.33
+              ],
+              [
+                "bird",
+                0.33
+              ]
+            ],
+            "park": [
+              [
+                "the",
+                0.5
+              ],
+              [
+                "timmy",
+                0.33
+              ],
+              [
+                "sam",
+                0.33
+              ],
+              [
+                "in",
+                0.33
+              ]
+            ]
+          }
+        },
+        "contextual_eval": {
+          "female": {
+            "within": 0.095,
+            "between": 0.075,
+            "delta": 0.021
+          },
+          "male": {
+            "within": 0.083,
+            "between": 0.107,
+            "delta": -0.024
+          },
+          "animals": {
+            "within": 0.222,
+            "between": 0.118,
+            "delta": 0.105
+          },
+          "places": {
+            "within": 0.139,
+            "between": 0.1,
+            "delta": 0.039
+          },
+          "function": {
+            "within": 0.048,
+            "between": 0.102,
+            "delta": -0.054
+          },
+          "female_vs_male_cross": 0.08,
+          "nearest_neighbors": {
+            "lily": [
+              [
+                "to",
+                0.17
+              ],
+              [
+                "timmy",
+                0.17
+              ],
+              [
+                "the",
+                0.17
+              ],
+              [
+                "sam",
+                0.17
+              ]
+            ],
+            "mia": [
+              [
+                "of",
+                0.33
+              ],
+              [
+                "her",
+                0.33
+              ],
+              [
+                "he",
+                0.33
+              ],
+              [
+                "was",
+                0.17
+              ]
+            ],
+            "timmy": [
+              [
+                "sam",
+                0.33
+              ],
+              [
+                "park",
+                0.33
+              ],
+              [
+                "in",
+                0.33
+              ],
+              [
+                "home",
+                0.33
+              ]
+            ],
+            "sam": [
+              [
+                "timmy",
+                0.33
+              ],
+              [
+                "the",
+                0.33
+              ],
+              [
+                "park",
+                0.33
+              ],
+              [
+                "in",
+                0.33
+              ]
+            ],
+            "dog": [
+              [
+                "timmy",
+                0.33
+              ],
+              [
+                "park",
+                0.33
+              ],
+              [
+                "lucy",
+                0.33
+              ],
+              [
+                "bird",
+                0.33
+              ]
+            ],
+            "park": [
+              [
+                "the",
+                0.5
+              ],
+              [
+                "timmy",
+                0.33
+              ],
+              [
+                "sam",
+                0.33
+              ],
+              [
+                "in",
+                0.33
+              ]
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

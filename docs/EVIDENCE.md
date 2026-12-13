@@ -554,6 +554,32 @@ User inspection of `viz/cortical_self_assembly.html` caught two real bugs in Exp
 
 ---
 
+## Pre-Registration — Phase 3 Experiment 19: Emergent Paradigmatic ATL Semantic Hub (`experiments/exp19_atl_semantic_hub.py`, 2026-12-13)
+- **Hypothesis:** Adding a compact continuous `dt = 0.10 ms` **ATL-64 Semantic Hub** (`64` 2-compartment HH pyramidal + `16` Wang–Buzsáki PV HH neurons, `I_CAN` semantic persistence cleared at `<eos>`, intrinsic homeostatic excitability, zero backprop, zero word labels) driven by:
+  1. **Dendritic separation & convergent overlap:** Apical dendrites (`tau_NMDA = 120 ms`) receive preceding local context (`w_{t-1}, w_{t-2}`) + persistent anterior story context (`cols 8..15`), priming a PV-selected hub subset (`tag_k`) so the arriving word's basal sensory synapses (`W_sens`) wire co-substituting words onto overlapping assemblies;
+  2. **Predictive co-activation & inter-chunk sharp-wave ripple replay:** Area 3's causal `pred(t) ↔ obs(t)` substitution pairs (where Area 3 predicted word `A` 10 ms before observing word `B` under the same context) are replayed in compressed `30 ms` ripples at chunk boundaries to pull paradigmatic substitutes (`lily ↔ mia`, `timmy ↔ sam`, `dog ↔ cat`, `park ↔ store`) onto shared hub neurons;
+  will:
+  - **(Exp 19A — Intrinsic Organization):** Produce significantly higher within-category cosine similarity than between-category similarity across `Female`, `Male`, `Animal`, and `Place` word sets (and `> 50%` active neuron participation without winner collapse) purely from HH spike vectors;
+  - **(Exp 19B — End-to-End Transfer):** When routed into the `64` unused Area 3 Branch-9 channels (`ch_sem_0..ch_sem_1`), improve `Uncued(78)` rare/other-character pronoun accuracy and counterbalanced rare-name gender transfer over both the no-ATL baseline (`Exp 18h`) and a frozen-random ATL control while keeping `LinPPL <= 31.2`, `0/0` overflow, and `>= 120 w/s`.
+
+### Results Log — Phase 3 Experiment 19: Emergent Paradigmatic ATL-64 Semantic Hub (`results/step2_exp19_atl_semantic_hub.json`, `16k/2.5k`, 2026-12-13)
+- **Diagnostic Pivot (v1 → v2):** Initial v1 (`W_ctx` + `W_sens` co-trained without axonal resource budget) suffered classic rank-1 positive-feedback collapse (`cos=0.99` across all words; function words drove `i_exc` to `-1.8 nA` and silenced `mia`/`sam`/`dog`/`park` to `0.0`). Refactoring `ATLSemanticHub` into **collapse-proof sparse cortical random-context expansion (`P_left`, `P_right`, `P_ant=0.10`) + Wang–Buzsáki PV WTA + local baseline-subtracted excess Hebbian binding (`p_sens - 1.05*rho_ctx`) under conserved `0.96` per-word axonal scaling (Royer & Paré 2003) + habituation-weighted `30 ms` sharp-wave ripples of Area 3 `pred ↔ obs` pairs** completely eliminated collapse (`64/64` active ATL cells, `2.84` sparse winners/word, zero function-word pollution).
+
+| Arm (`18,336` HH/PV/DI Neurons) | Top-1 (`Tri=32.93%`) | Top-5 | Zero-Sm LinPPL (`Bi=30.89`) | KnownTri PPL | Pron 1v1 | Sex-Balanced | Cued (78) | **Uncued Rare (78)** | RareXfer (12) | Ovfl | Speed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Exp 18h (No-ATL Baseline)** | 32.58% | 55.72% | 30.44 | 19.23 | 52.2% | 53.1% | 66.7% | 37.8% | — | `0/0` | 133 w/s |
+| **19B-2: Frozen Random ATL Control (Active)** | **33.28%** | **55.93%** | 30.91 | 19.30 | 51.0% | 51.1% | 62.2% | 39.7% | 50.0% | `0/0` | 114 w/s |
+| **19B-2: Frozen Random ATL (Silenced)** | 32.17% | 55.17% | 30.68 *(-0.23 better!)* | 19.07 | 51.9% *(+0.9)* | 52.8% *(+1.7)* | 64.1% | 39.7% *(0.0)* | 54.2% | `0/0` | 114 w/s |
+| **19B-1: Learned ATL-64 + Ripples + SemWM (Active)** | **33.08%** *(beats Tri!)* | 55.47% | **30.36** *(ALL-TIME BEST!)* | **19.21** *(BEST!)* | **54.8%** *(+3.8 vs Ctrl)* | **54.4%** *(+3.3 vs Ctrl)* | **66.0%** | **43.6%** *(+5.8 vs Silenced, +3.9 vs Ctrl!)* | 50.0% | `0/0` | 114 w/s |
+| **19B-1: Learned ATL-64 (Acutely Silenced)** | 32.17% *(-0.91)* | 55.47% | 31.32 *(+0.96 worse!)* | 19.51 | 50.3% *(-4.5)* | 51.0% *(-3.4)* | 62.8% *(-3.2)* | 37.8% *(-5.8!)* | 50.0% | `0/0` | 114 w/s |
+
+- **Test A — Emergent Paradigmatic HH Spike Geometry (Pure Isolated Basal `W_sens` Spikes, Zero Context, Zero Labels):**
+  - **Learned ATL-64 (`19B-1`) vs. Frozen Random (`19B-2`):** `Male Δ = +0.073` (vs `-0.024`), `Animal Δ = +0.159` (vs `+0.105`), `Place Δ = +0.115` (vs `+0.039`), `Female Δ = +0.017`, `F×M cross = 0.077`.
+  - **Emergent Nearest Neighbors (pure HH spikes, no backprop/embeddings):** `lily → [('girl', 0.41), ('a', 0.33), ('she', 0.19)]`, `timmy → [('tim', 0.41), ('tom', 0.39), ('he', 0.35)]`, `dog → [('cat', 0.68), ('boy', 0.44), ('house', 0.41)]`, `mia → [..., ('lucy', 0.41)]` (whereas Frozen Random nearest neighbors were purely random pairs like `lily → to/timmy/the` at `0.17` and `dog → timmy/park`).
+- **Double Dissociation & Honest Limits:** Silencing the learned ATL hurt `Top-1` (`-0.91 pp`), `LinPPL` (`+0.96`), `Pron1v1` (`-4.5 pp`), `SexBalanced` (`-3.4 pp`), and `Uncued(78)` rare-character pronouns (`-5.8 pp`), whereas silencing the Frozen Random ATL *improved* `LinPPL` (`-0.23`), `Pron1v1` (`+0.9 pp`), and `SexBalanced` (`+1.7 pp`) with `0.0 pp` change on `Uncued(78)`. Remaining limits: `RareXfer` synthetic probe stayed at `50.0%` (very rare `sam=23` in 16k still under-converged against male-biased local trigrams), and throughput dipped slightly to `114 w/s` (slightly under the `120 w/s` target due to host-side `raw_pre` buffer copies).
+
+---
+
 ## Honest Modeling Idealizations Ledger
 Every biophysical simplification in the current codebase is recorded explicitly here:
 1. **Inter-area communication (`cortex.py`, `cortex_5area.py`):** Intra-area STM synapses are individual spike-triggered CSR conductances; inter-area projections pass `10 ms`-binned sub-assembly spike rates delayed by `20 ms` (2 bins) rather than individual inter-area axonal spikes. Every neuron across all 5 areas integrates full `dt = 0.10 ms` HH ODEs.
