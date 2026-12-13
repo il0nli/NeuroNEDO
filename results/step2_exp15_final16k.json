@@ -1,0 +1,122 @@
+{
+  "mode": "final16k",
+  "ceilings": {
+    "unigram_ppl": 111.38,
+    "bigram_top1_pct": 27.74,
+    "bigram_top5_pct": 53.76,
+    "bigram_ppl": 30.89,
+    "trigram_top1_pct": 32.93,
+    "trigram_top5_pct": 58.65,
+    "trigram_ppl": 28.18
+  },
+  "arms": [
+    {
+      "name": "15F-1: 48mc + Vh=-16.5 + HighNMDA(1.45,Wk1.5)",
+      "n_total_hh_neurons": 12760,
+      "n_tri_allocated": 3434,
+      "n_4g_allocated": 1024,
+      "n_train": 16000,
+      "n_eval_tokens": 1983,
+      "top1_pct": 31.37,
+      "top5_pct": 54.61,
+      "mrr": 0.4233,
+      "linear_spiking_ppl": 35.79,
+      "diag_softmax_rate_ppl": 41.3,
+      "diag_log_rate_ppl": 35.37,
+      "known_tri_top1_pct": 43.0,
+      "known_tri_ppl": 23.31,
+      "longlag_top1_pct": 27.4,
+      "longlag_ppl": 34.86,
+      "pronoun_acc": 39.42,
+      "name_auc": 86.47,
+      "ltm_pre_hz": 0.91,
+      "diagnostics": {
+        "silent_target_pct": 21.89,
+        "top1_tie_pct": 1.06,
+        "nll_silent_mean": 6.86,
+        "nll_active_mean": 2.658,
+        "burst_sens_pct": 99.781,
+        "burst_fp_pct": 0.00129,
+        "i_exc_mean": 0.05,
+        "i_exc_lo_clamp_pct": 0.0,
+        "overflow_bins": 0,
+        "overflow_elig": 0,
+        "max_act_seen": 77,
+        "max_elig_seen": 91
+      },
+      "wmax_zones": {
+        "basal": 0.485,
+        "w2": 0.083,
+        "tri": 0.55,
+        "g4": 0.442,
+        "bank256": 0.053,
+        "stm": 0.08
+      },
+      "gen_samples": [
+        "once upon a a time there was a new little bird named timmy timmy was so he could play with his toys so much fun to eat so happy that she had to do just",
+        "tim was a little bird said don t like sat down the park to play timmy timmy was happy to help her friends one day lily she found something very sad because he could find cat",
+        "lily went to the cat named timmy loved to help the end <eos> once upon upon a big dog named timmy timmy timmy had loved to help the dog she loved to play with timmy timmy",
+        "she wanted to help the next day timmy didn t like to touch it and was so happy and they played on a time there to be kind and said that lily she was too",
+        "one day he was very strong one day her friend timmy came over to help him and wanted to be more together all the shiny happy he ran around and played together all the ground"
+      ],
+      "words_per_sec": 154.8,
+      "train_wps": 154.5,
+      "eval_wps": 156.9,
+      "wall_s": 119.5
+    },
+    {
+      "name": "15F-2: 64mc(k=16) + 2048-4G + Vh=-16.5 + HighNMDA",
+      "n_total_hh_neurons": 14040,
+      "n_tri_allocated": 3434,
+      "n_4g_allocated": 2048,
+      "n_train": 16000,
+      "n_eval_tokens": 1983,
+      "top1_pct": 32.38,
+      "top5_pct": 55.87,
+      "mrr": 0.4341,
+      "linear_spiking_ppl": 33.04,
+      "diag_softmax_rate_ppl": 40.31,
+      "diag_log_rate_ppl": 32.66,
+      "known_tri_top1_pct": 43.0,
+      "known_tri_ppl": 22.54,
+      "longlag_top1_pct": 28.67,
+      "longlag_ppl": 32.03,
+      "pronoun_acc": 41.35,
+      "name_auc": 87.06,
+      "ltm_pre_hz": 0.92,
+      "diagnostics": {
+        "silent_target_pct": 17.8,
+        "top1_tie_pct": 0.96,
+        "nll_silent_mean": 6.859,
+        "nll_active_mean": 2.77,
+        "burst_sens_pct": 99.767,
+        "burst_fp_pct": 0.00143,
+        "i_exc_mean": 0.049,
+        "i_exc_lo_clamp_pct": 0.0,
+        "overflow_bins": 0,
+        "overflow_elig": 0,
+        "max_act_seen": 77,
+        "max_elig_seen": 91
+      },
+      "wmax_zones": {
+        "basal": 0.485,
+        "w2": 0.087,
+        "tri": 0.55,
+        "g4": 0.442,
+        "bank256": 0.056,
+        "stm": 0.08
+      },
+      "gen_samples": [
+        "once upon a a time there was a new little bird said yes and didn t like the man replied i can t know what s just a little boy named timmy was a small",
+        "tim was a little boy named tim found a new toy he could not find it he had a big tree and they all the shiny can play in the park and went to his toy",
+        "lily went to the cat was happy because they all had to help him they got lost in the park to play billy from the dog max them together they looked at the pictures of fun",
+        "she wanted to help the park she was happy too heavy for the bird from that they were happy sad because she loved to play billy outside in the park and went outside and her",
+        "one day he found a little boy named named lily who loved to play in the the park and he was too small spot was and said don t know what to have found home"
+      ],
+      "words_per_sec": 144.8,
+      "train_wps": 144.7,
+      "eval_wps": 145.4,
+      "wall_s": 127.74
+    }
+  ]
+}

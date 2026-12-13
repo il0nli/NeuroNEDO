@@ -500,13 +500,15 @@ class ConjunctiveBTSPHHArea:
         min_seen: int = 2,
         dt: float = 0.10,
         allow_unk: bool = False,
+        allow_bos: bool = False,
     ):
         self.p_cj = int(p_cj)
-        self.n_conj = self.p_cj * NE_CJ  # 2,048 for p_cj=32; 512 for p_cj=8
+        self.n_conj = self.p_cj * NE_CJ  # 2,048 for p_cj=32; 4,096 for p_cj=64; 512/1,024 for p_cj=8/16
         self.order = int(order)          # 2 = (pw2, pw1); 3 = (pw3, pw2, pw1)
         self.min_seen = int(min_seen)
         self.dt = float(dt)
         self.allow_unk = bool(allow_unk)
+        self.allow_bos = bool(allow_bos)
         self.lut = mx.array(build_hh_lut(dt))
         self.reset_state(reset_alloc=True)
 
@@ -530,51 +532,94 @@ class ConjunctiveBTSPHHArea:
         if reset_alloc or not hasattr(self, "alloc_w_np"):
             self.alloc_w_np = np.full((self.n_conj, 3), -1, dtype=np.int32)
             self.alloc_w_mx = mx.array(self.alloc_w_np.reshape(-1))
+            self.alloc_has_unk = np.zeros(self.n_conj, dtype=np.bool_)
             self.alloc_map = {}
+            self.cid_to_key = {}
             self.seen_cnt = {}
             self.n_allocated = 0
+            self.n_recycled = 0
             self._alloc_dirty = False
         mx.eval(self.st)
 
-    def allocate_causal_chunk(self, prev1_ids: np.ndarray, prev2_ids: np.ndarray, prev3_ids: np.ndarray):
-        """Strictly causal online BTSP/CREB allocation on repeating word-context coincidences."""
-        if self.n_allocated >= self.n_conj:
-            return
+    def allocate_causal_chunk(
+        self,
+        prev1_ids: np.ndarray,
+        prev2_ids: np.ndarray,
+        prev3_ids: np.ndarray,
+        fam_f: np.ndarray | None = None,
+        recycle_th: float = 0.0,
+    ) -> list[int]:
+        """Strictly causal online BTSP/CREB allocation + microglia stale-neuron recycling."""
+        if self.n_allocated >= self.n_conj and (recycle_th <= 0.0 or fam_f is None):
+            return []
         changed = False
+        recycled_cids: list[int] = []
+        # Track active keys in this chunk so we never recycle a neuron that just fired!
+        chunk_active_cids = set()
+        if self.n_allocated >= self.n_conj and recycle_th > 0.0 and fam_f is not None:
+            fam_work = fam_f.copy()
+            for wi in range(len(prev1_ids)):
+                p1, p2, p3 = int(prev1_ids[wi]), int(prev2_ids[wi]), int(prev3_ids[wi])
+                k_act = (p1, p2) if self.order == 2 else (p1, p2, p3)
+                cid_a = self.alloc_map.get(k_act, -1)
+                if cid_a >= 0:
+                    chunk_active_cids.add(cid_a)
+                    fam_work[cid_a] = 1.0
+        else:
+            fam_work = None
+
         for wi in range(len(prev1_ids)):
             p1, p2, p3 = int(prev1_ids[wi]), int(prev2_ids[wi]), int(prev3_ids[wi])
             if self.order == 2:
-                if self.allow_unk:
-                    if p1 < 0 or p2 < 0 or p1 == 1 or p2 == 1:
-                        continue
-                else:
-                    if p1 <= 1 or p2 <= 1:
-                        continue
+                if p1 < 0 or p2 < 0 or p1 == 1:
+                    continue
+                if not self.allow_bos and p2 == 1:
+                    continue
+                if not self.allow_unk and (p1 == 0 or p2 == 0):
+                    continue
                 key = (p1, p2)
+                has_unk = (p1 == 0 or p2 == 0)
             else:
-                if self.allow_unk:
-                    if p1 < 0 or p2 < 0 or p3 < 0 or p1 == 1 or p2 == 1 or p3 == 1:
-                        continue
-                else:
-                    if p1 <= 1 or p2 <= 1 or p3 <= 1:
-                        continue
+                if p1 < 0 or p2 < 0 or p3 < 0 or p1 == 1 or p2 == 1:
+                    continue
+                if not self.allow_bos and p3 == 1:
+                    continue
+                if not self.allow_unk and (p1 == 0 or p2 == 0 or p3 == 0):
+                    continue
                 key = (p1, p2, p3)
+                has_unk = (p1 == 0 or p2 == 0 or p3 == 0)
             if key in self.alloc_map:
                 continue
             c = self.seen_cnt.get(key, 0) + 1
             self.seen_cnt[key] = c
-            if c >= self.min_seen and self.n_allocated < self.n_conj:
-                cid = self.n_allocated
+            if c >= self.min_seen:
+                if self.n_allocated < self.n_conj:
+                    cid = self.n_allocated
+                    self.n_allocated += 1
+                elif fam_work is not None:
+                    cid = int(np.argmin(fam_work))
+                    if float(fam_work[cid]) >= recycle_th:
+                        continue
+                    old_key = self.cid_to_key.pop(cid, None)
+                    if old_key is not None:
+                        self.alloc_map.pop(old_key, None)
+                    fam_work[cid] = 1.0  # Protect newly recruited neuron for rest of chunk
+                    self.n_recycled += 1
+                    recycled_cids.append(cid)
+                else:
+                    break
                 self.alloc_map[key] = cid
+                self.cid_to_key[cid] = key
                 self.alloc_w_np[cid, 0] = p1
                 self.alloc_w_np[cid, 1] = p2
                 self.alloc_w_np[cid, 2] = p3 if self.order == 3 else -1
-                self.n_allocated += 1
+                self.alloc_has_unk[cid] = has_unk
                 changed = True
-                if self.n_allocated >= self.n_conj:
+                if self.n_allocated >= self.n_conj and fam_work is None:
                     break
         if changed:
             self.alloc_w_mx = mx.array(self.alloc_w_np.reshape(-1))
+        return recycled_cids
 
     def run_chunk(
         self,
@@ -587,6 +632,8 @@ class ConjunctiveBTSPHHArea:
         g_nmda_in: float = 0.085,
         n_bins_w: int = 15,
         sync: bool = True,
+        fam_f: np.ndarray | None = None,
+        recycle_th: float = 0.0,
     ):
         W = len(prev1_ids)
         dt = self.dt
@@ -625,9 +672,12 @@ class ConjunctiveBTSPHHArea:
             output_dtypes=[mx.float32, mx.float32],
         )
         self.st = st_out
+        self.last_recycled_cids = []
         if do_learn:
             # Allocate newly repeating contexts AFTER running this chunk (strictly causal: zero same-chunk leak!)
-            self.allocate_causal_chunk(prev1_ids, prev2_ids, prev3_ids)
+            self.last_recycled_cids = self.allocate_causal_chunk(
+                prev1_ids, prev2_ids, prev3_ids, fam_f=fam_f, recycle_th=recycle_th,
+            )
         if not sync:
             return rates_mx
         mx.eval(self.st, rates_mx)

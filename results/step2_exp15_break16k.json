@@ -1,0 +1,122 @@
+{
+  "mode": "break16k",
+  "ceilings": {
+    "unigram_ppl": 111.38,
+    "bigram_top1_pct": 27.74,
+    "bigram_top5_pct": 53.76,
+    "bigram_ppl": 30.89,
+    "trigram_top1_pct": 32.93,
+    "trigram_top5_pct": 58.65,
+    "trigram_ppl": 28.18
+  },
+  "arms": [
+    {
+      "name": "15B-1: 64mc + 3072-4G + Vh=-18 + OblCap.65 + DI.032",
+      "n_total_hh_neurons": 15320,
+      "n_tri_allocated": 3434,
+      "n_4g_allocated": 2153,
+      "n_train": 16000,
+      "n_eval_tokens": 1983,
+      "top1_pct": 32.53,
+      "top5_pct": 55.32,
+      "mrr": 0.432,
+      "linear_spiking_ppl": 34.3,
+      "diag_softmax_rate_ppl": 42.77,
+      "diag_log_rate_ppl": 33.71,
+      "known_tri_top1_pct": 43.09,
+      "known_tri_ppl": 22.69,
+      "longlag_top1_pct": 28.11,
+      "longlag_ppl": 34.02,
+      "pronoun_acc": 43.91,
+      "name_auc": 84.71,
+      "ltm_pre_hz": 0.82,
+      "diagnostics": {
+        "silent_target_pct": 21.18,
+        "top1_tie_pct": 0.71,
+        "nll_silent_mean": 6.778,
+        "nll_active_mean": 2.664,
+        "burst_sens_pct": 97.094,
+        "burst_fp_pct": 0.00027,
+        "i_exc_mean": 0.057,
+        "i_exc_lo_clamp_pct": 0.0,
+        "overflow_bins": 0,
+        "overflow_elig": 0,
+        "max_act_seen": 77,
+        "max_elig_seen": 91
+      },
+      "wmax_zones": {
+        "basal": 0.482,
+        "w2": 0.089,
+        "tri": 0.65,
+        "g4": 0.47,
+        "bank256": 0.058,
+        "stm": 0.08
+      },
+      "gen_samples": [
+        "once upon a a time there was a good friends one day she was excited and said i can t know how to be more fun that she had a big dog in her friends",
+        "tim was a little bird said thank you for a while after a little girl girl named tim went to his friend went to play with me and went to the park and he could see",
+        "lily went to the cat named timmy loved to go play in the park and he liked to play with max and asked him they all over them went home and saw a little boy saw",
+        "she wanted to help the park she was a time there was a little little boy named timmy timmy had a time there there was very tall and they were happy to play with it",
+        "one day he was so much he fun eat by his friends he could always why thought it was a little bird on lily always them can play with her mom said she was excited"
+      ],
+      "words_per_sec": 142.2,
+      "train_wps": 142.0,
+      "eval_wps": 143.1,
+      "wall_s": 130.14
+    },
+    {
+      "name": "15B-2: 64mc + 3072-4G + Vh=-15.5 + gN=1.60 + DI.035",
+      "n_total_hh_neurons": 15320,
+      "n_tri_allocated": 3434,
+      "n_4g_allocated": 2153,
+      "n_train": 16000,
+      "n_eval_tokens": 1983,
+      "top1_pct": 32.27,
+      "top5_pct": 55.67,
+      "mrr": 0.4327,
+      "linear_spiking_ppl": 32.93,
+      "diag_softmax_rate_ppl": 41.2,
+      "diag_log_rate_ppl": 32.28,
+      "known_tri_top1_pct": 43.09,
+      "known_tri_ppl": 22.23,
+      "longlag_top1_pct": 27.4,
+      "longlag_ppl": 32.48,
+      "pronoun_acc": 42.95,
+      "name_auc": 88.53,
+      "ltm_pre_hz": 0.91,
+      "diagnostics": {
+        "silent_target_pct": 19.82,
+        "top1_tie_pct": 0.76,
+        "nll_silent_mean": 6.829,
+        "nll_active_mean": 2.67,
+        "burst_sens_pct": 96.659,
+        "burst_fp_pct": 0.00034,
+        "i_exc_mean": 0.049,
+        "i_exc_lo_clamp_pct": 0.0,
+        "overflow_bins": 0,
+        "overflow_elig": 0,
+        "max_act_seen": 77,
+        "max_elig_seen": 91
+      },
+      "wmax_zones": {
+        "basal": 0.52,
+        "w2": 0.076,
+        "tri": 0.65,
+        "g4": 0.522,
+        "bank256": 0.051,
+        "stm": 0.08
+      },
+      "gen_samples": [
+        "once upon a a time there was a new little bird named timmy loved her mom made just a time there there was a little little bird do you want to play outside but when",
+        "tim was a little bird said that s a boy from her mom asked her mommy told him to the park and go to play with max his toy was so happy and said don decided",
+        "lily went to the cat the end they were the garden and they all played on a time there was a little bird on his friends made of their house she was so pretty and her",
+        "she wanted to help the her to be kind and asked her to be and his ball he loved going to play with max and said it up and down and the ground and went",
+        "one day he was very tall and said it but one day she was excited and they were happy sad because she couldn t find anymore the cat was happy to see what it but"
+      ],
+      "words_per_sec": 142.3,
+      "train_wps": 142.1,
+      "eval_wps": 143.4,
+      "wall_s": 129.99
+    }
+  ]
+}

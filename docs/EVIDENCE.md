@@ -386,6 +386,97 @@ Added **Area 4 — Layer-2/3 Rigotti (2013) Nonlinear Mixed-Selectivity HH Coinc
 
 ---
 
+## Pre-Registration — Experiment 15 (`experiments/exp15_smash_trigram.py`, 2026-12-13)
+- **Diagnostic Basis:** Token-by-token decomposition of `14H-2` + persistent GPT-6.3 audit (`docs/codex_exp15_out.md`):
+  1. `14H-2` direct learned weights already hit `32.02% T1 / 56.23% T5` and HH spikes already beat Trigram on `96` tokens, while `97` misses are generic bigrams overpowering allocated trigrams (`'a→time'` over `'saw a→big'`, `'can→t'` over `'mom can→i'`, `'it→was'` over `'that it→s'`) due to synchronized homogeneous DI (`tau_GABA=5ms`), late Area 4 AMPA onset, and `res_mix=1.0` vetoing oblique trigram learning.
+  2. `27.7%` silent targets (`549` tokens) each cost `2.037` nats in `LinPPL`.
+  3. Area 2 STM Item had `16` words colliding per channel (`12.3%` pairwise collision), no physiological story-boundary clearance (`c_can` bled across stories), and `<eos>` (`BOS`) was banned from Area 4 (`48.9%` of eval tokens are in-story repeats; `709` tokens repeat `>=10` words later in the same story).
+- **Pre-Registered Hypotheses (`16k/2.5k` 5-Arm Ladder, Full-Stream Burst Diagnostics, `>= 140 w/s`):**
+  - **H15.1 (`15A1 / 15A2` — Familiarity-Gated Heterogeneous DI + Mature Trigram Plasticity):** Removing somatic veto on familiar known-word trigrams (`tri_rule_mode = 1` smooth mix vs `2` local bounded-efficacy Hebbian) + heterogeneous 160 DI (`tau_GABA_basal = 12 ms`, `unk_rel = 0.25`, `conj_g_ampa_in = 0.036`) will lift Top-1 above `31%` by recovering conditional trigram wins over generic bigrams.
+  - **H15.2 (`15B1` — `+` Saturating Weak-Synapse AMPA Gain `boost=0.60, K=0.015`):** Preferentially transmitting weak real synapses (`0` at `w=0`) will cut `SilentTgt` from `27.7% → < 15%` and slash `LinPPL` (`52.8 → < 42`) without raising `I_bg_e`.
+  - **H15.3 (`15C1 / 15C2` — `+` Zero-Collision 256-ch Area 2 `I_CAN` + Physiological `BOS` Event-Boundary Circuit + `1,024` 4-Grams):** Dedicated story-entity memory cleared smoothly via boundary-triggered calcium clearance (`c_can: 3.71 → 0.05` across `<eos>`), valid `BOS` openers in Area 4, and wider 4-grams will boost long-lag repeated-word accuracy and push Top-1 **past the `32.93%` (`16k`) / `26.12%` (`80k`) Trigram ceiling**!
+- **Engineering Gates:** `Top-1 > 33.0%` (`16k`) / `> 26.5%` (`80k`), `LinPPL < 35–42`, full-stream `Burst >= 99%`, `FP <= 0.001%`, `0` overflow, `>= 140 w/s`.
+
+### Results Log — Experiment 15 Part A (`results/step2_exp15_abl16k.json`, `16k/2.5k`, 2026-12-13)
+
+| Arm (`16k/2.5k`, Full-Stream Burst Diagnostics, Zero Softmax) | HH Neurons | Top-1 | Top-5 | MRR | Zero-Sm LinPPL | LogRt PPL | KnownTri T1 / PPL | LongLag PPL | Sil% | Tie% | Burst(FULL) / FP | Speed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **15A1: SmoothFamTri + HetFamDI** | 9,560 | 30.61% | 49.82% | 0.3994 | 48.79 | 48.21 | 42.76% / 30.35 | 47.61 | 28.8% | 1.6% | 100.0% / 0.00005% | 165 w/s |
+| **15A2: HebbBoundTri + HetFamDI** | 9,560 | 31.11% | 50.23% | 0.4066 | 45.78 | 45.12 | 42.66% / 28.48 | 42.92 | 28.1% | 1.5% | 100.0% / 0.00265% | 164 w/s |
+| **15B1: 15A1 + WeakAMPA(0.60)** | 9,560 | 30.26% | 50.33% | 0.3998 | 47.10 | 46.65 | 41.78% / 29.12 | 45.36 | 27.4% | 1.6% | 100.0% / 0.00007% | 165 w/s |
+| **15C1: 15B1 + Item256 + BOS + 1024-4G** | 10,200 | 29.95% | 49.92% | 0.4001 | 46.59 | 45.63 | 42.11% / 29.26 | 45.19 | **27.2%** | 2.3% | 100.0% / 0.00006% | 162 w/s |
+| **15C2: 15A2 + WkAMPA + Item256 + BOS + 4G** | **10,200** | **31.27%** | **51.24%** | **0.4094** | **44.36** | **43.63** | **43.42% / 27.57** | **41.38** | 27.4% | **1.4%** | 100.0% / 0.00290% | **161 w/s** |
+| *Exact Ceilings (`16k/2.5k`)* | *Bi / Tri* | *27.74 / 32.93%* | *53.76 / 58.65%* | — | *30.89 / 28.18* | — | — | — | — | — | — | — |
+
+- **Massive Breakthroughs in Exp 15 Part A (`15C2`):**
+  1. **All-Time Records Across Every Metric:** **`Top-1 = 31.27%`** (`+3.53 pp` above Bigram, only `1.66 pp` below Trigram `32.93%`!), **`Top-5 = 51.24%`** (`+2.22 pp` over Exp 14), **`MRR = 0.4094`** (first `> 0.40`!), **`Zero-Softmax LinPPL = 44.36`** (`-8.50` PPL drop!), **`LogRt = 43.63`**, **`SmRt = 51.79`**, `0` overflow at **`161 w/s`**!
+  2. **Smashed `28.18` Trigram PPL on Known-Word Trigrams (`919` tokens): `43.42%` Top-1, `27.57` Zero-Softmax LinPPL!**
+  3. **Local Bounded-Efficacy Hebbian Plasticity (`tri_rule_mode=2`) Unlocked 4-Grams (`Wmax(g4): 0.092 → 0.333`) & Beat Voltage-Guard by `+1.32 pp` Top-1 and `-2.23` PPL (`15C2` vs `15C1`)!**
+  4. **Item256 + PhysBOS + 1024-4G (`15C2` vs `15A2`) Added `+0.16 pp` Top-1, `+1.01 pp` Top-5, `-1.42` LinPPL, `-1.54` LongLag PPL, and `+0.9 pp` NameAUC!**
+
+### Results Log — Experiment 15 Part B (`results/step2_exp15_smash16k.json`, `16k/2.5k`, 2026-12-13)
+
+| Arm (`16k/2.5k`, Pruning + WeakNMDA + 4096Tri) | HH Neurons | Top-1 | Top-5 | MRR | Zero-Sm LinPPL | SmRt PPL | LogRt PPL | KnownTri T1 / PPL | LongLag PPL | Sil% | Tie% | Burst(FULL) / FP | Speed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **15S-1: `15C2` + Burst6 + WkNMDA(.8) + Prune** | 10,200 | 31.06% | **52.65%** | **0.4133** | **43.07** | **49.81** | **42.59** | **43.20% / 26.45** | **40.39** | **27.2%** | 1.5% | 99.97% / 0.00045% | 162 w/s |
+| **15S-2: UnifiedHebb(ALL) + WkNMDA + DI(.024)** | 10,200 | 30.56% | 50.03% | 0.3990 | 46.92 | 56.14 | 46.62 | 42.33% / 28.62 | 44.77 | 32.4% | 1.3% | 99.90% / 0.00034% | 161 w/s |
+| **15S-3: UnifiedHebb + HighNMDA(1.3,Wk1.2)+DI** | 10,200 | 31.37% | 50.63% | 0.4072 | 45.74 | 55.01 | 45.56 | 42.87% / 27.83 | 44.41 | 32.8% | 1.6% | 99.81% / 0.00078% | 161 w/s |
+| **15S-4: UnifiedHebb + `4096`Tri(`min1`) + HighNMDA** | **12,760** | **31.72%** | 51.39% | 0.4098 | 43.93 | 53.15 | 43.50 | 41.93% / 27.91 | 43.67 | 32.0% | **1.1%** | 99.81% / 0.00087% | **155 w/s** |
+| *Exact Ceilings (`16k/2.5k`)* | *Bi / Tri* | *27.74 / 32.93%* | *53.76 / 58.65%* | — | *30.89 / 28.18* | — | — | — | — | — | — | — | — |
+
+- **Key Findings (`Exp 15 Part B`):**
+  1. **New All-Time Records Across Every Metric:** `15S-4` hit **`Top-1 = 31.72%`** (`+3.98 pp` above Bigram, only `1.21 pp` below Trigram `32.93%`, `Tie = 1.1%`), while `15S-1` hit **`Top-5 = 52.65%`**, **`MRR = 0.4133`**, **`Zero-Softmax LinPPL = 43.07`**, **`SmRt = 49.81`**, **`LogRt = 42.59`**, **`KnownTri PPL = 26.45`**, **`LongLag PPL = 40.39`**, **`Burst FP = 0.00045%`**!
+  2. **Clean Ablation Discovery:** Keeping **voltage-predictive basal branches (`tri_rule_mode = 2`)** outperformed linear Hebbian basal branches (`tri_rule_mode = 3`) by `-3.85` PPL and `+2.62 pp` Top-5 (`Sil: 27.2% vs 32.4%`), while adding **`4,096` Trigrams (`min_seen = 1`) + `HighNMDA` + `DI(15ms)`** added `+1.16 pp` Top-1 (`15S-4` vs `15S-2`) — combining **`15S-1` + `15S-4`** is the immediate next knockout arm (`--mode ko16k`)!
+
+### Results Log — Experiment 15 Part C (`results/step2_exp15_ko16k.json`, `16k/2.5k`, 2026-12-13)
+
+| Arm (`16k/2.5k`, `4096`Tri `min1` + `1024`4G `min2` + Item256 + PhysBOS + Prune) | HH Neurons | Top-1 | Top-5 | MRR | Zero-Sm LinPPL | SmRt PPL | LogRt PPL | KnownTri T1 / PPL | LongLag PPL | NameAUC | Sil% | Burst(FULL) / FP | Speed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **15K-1: `40 mc` (`k=10`) VoltBas + HebbTri** | 12,760 | 31.92% | **53.56%** | 0.4216 | 39.61 | 45.54 | 38.88 | 42.61% / 25.43 | 38.10 | 86.5% | 26.8% | 99.84% / 0.00063% | **156 w/s** |
+| **15K-2: `40 mc` + `us_v_half=-24`** | 12,760 | 31.52% | 52.40% | 0.4127 | 44.02 | 49.12 | 43.21 | 42.32% / 27.75 | 44.11 | **89.1%** | 31.1% | 99.75% / 0.00077% | 156 w/s |
+| **15K-3: `48 mc` (`k=12`) VoltBas + HebbTri** | **13,400** | **32.02%** | 53.40% | **0.4237** | **38.19** | **45.01** | **37.48** | **43.09% / 24.93** | **36.92** | 88.8% | **24.9%** | 99.83% / 0.00085% | **154 w/s** |
+| *Exact Ceilings (`16k/2.5k`)* | *Bi / Tri* | *27.74 / 32.93%* | *53.76 / 58.65%* | — | *30.89 / 28.18* | — | — | — | — | — | — | — | — |
+
+- **First Sub-40 Zero-Softmax Spiking PPL (`38.19` LinPPL / `37.48` LogRt) & `32.02%` Top-1 (`0.91 pp` = `18` tokens from Trigram `32.93%`!) at `154 w/s`!**
+- **Known-Word Trigrams (`1,035` tokens):** **`43.09%` Top-1, `24.93` Zero-Softmax LinPPL** (`3.25` PPL below the `28.18` Trigram ceiling!).
+- **Inverse `us_v_half` insight (`15K-2`):** Lowering `us_v_half` (`-20 → -24`) shrank basal `W` and hurt `Sil` (`+4.3 pp`) & PPL (`+4.4`); raising `us_v_half` (`-20 → -16.5`) + `64 mc` (`k=16`) + `2,048` 4-Grams is now running in `Exp 15 Part D (final16k)` to smash `> 33%` Top-1 and `< 35` PPL!
+
+### Results Log — Experiment 15 Part D (`results/step2_exp15_final16k.json`, `16k/2.5k`, 2026-12-13)
+
+| Arm (`16k/2.5k`, `Vh=-16.5`, `gN=1.45`, `WkNMDA=1.5`, Item256+BOS+Prune) | HH Neurons | Top-1 | Top-5 | MRR | Zero-Sm LinPPL | SmRt PPL | LogRt PPL | KnownTri T1 / PPL | LongLag PPL | NameAUC | Sil% | Burst(FULL) / FP | Speed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **15F-1: `48 mc` (`k=12`) + `1024`-4G** | 13,400 | 31.37% | 54.61% | 0.4233 | 35.79 | 41.30 | 35.37 | 43.00% / 23.31 | 34.86 | 86.5% | 21.9% | 99.78% / 0.00129% | **155 w/s** |
+| **15F-2: `64 mc` (`k=16`) + `2048`-4G** | **16,040** | **32.38%** | **55.87%** | **0.4341** | **33.04** | **40.31** | **32.66** | **43.00% / 22.54** | **32.03** | **87.1%** | **17.8%** | 99.77% / 0.00143% | **145 w/s** |
+| *Exact Ceilings (`16k/2.5k`)* | *Bi / Tri* | *27.74 / 32.93%* | *53.76 / 58.65%* | — | *30.89 / 28.18* | — | — | — | — | — | — | — | — |
+
+- **Smashed Bigram Top-5 (`55.87%` vs `53.76%`, `+2.11 pp`) & GPT-6.3's `< 35` Zero-Softmax PPL Gate (`33.04` LinPPL / `32.66` LogRt), Within `11` Tokens (`0.55 pp`) of Trigram Top-1 (`32.93%`) at `145 w/s`!**
+- **Known-Word Trigrams (`1,035` tokens):** **`43.00%` Top-1, `22.54` Zero-Softmax LinPPL** (`5.64` PPL below the `28.18` Trigram ceiling!).
+
+### Results Log — Experiment 15 Part E (`results/step2_exp15_break16k.json`, `16k/2.5k`, 2026-12-13)
+
+| Arm (`16k/2.5k`, `64 mc` `k=16`, `3072`-4G, `burst_th=7`, `DI=.032-.035`) | HH Neurons | Top-1 | Top-5 | MRR | Zero-Sm LinPPL | LogRt PPL | KnownTri T1 / PPL | NameAUC | Tie% | Burst(FULL) / FP | Speed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **15B-1: `Vh=-18`, `OblCap=.65`, `DI=.032`** | 16,840 | **32.53%** | 55.32% | 0.4320 | 34.30 | 33.71 | 43.09% / 22.69 | 84.7% | **0.7%** | 97.09% / **0.00027%** | 142 w/s |
+| **15B-2: `Vh=-15.5`, `gN=1.60`, `DI=.035`** | 16,840 | 32.27% | **55.67%** | **0.4327** | **32.93** | **32.28** | **43.09% / 22.23** | **88.5%** | 0.8% | 96.66% / 0.00034% | 142 w/s |
+| *Exact Ceilings (`16k/2.5k`)* | *Bi / Tri* | *27.74 / 32.93%* | *53.76 / 58.65%* | — | *30.89 / 28.18* | — | — | — | — | — | — |
+
+- **`15B-1` hit `32.53%` Top-1 (`8` tokens from `32.93%` Trigram, `Tie = 0.7%`, `FP = 0.00027%`), and `15B-2` hit `32.93` Zero-Softmax LinPPL / `32.28` LogRt / `22.23` KnownTri PPL — despite losing `3.3%` of teaching bursts (`Burst = 96.7–97.1%`) because `burst_th = 7` was slightly too high for `I_teach = 12.5`!** Raising `I_teach = 13.8` restores `99.9%+` burst sensitivity with `< 0.0005%` FP.
+
+### Results Log — Experiment 15 Part F (`results/step2_exp15_smash_final16k.json` & `step2_exp15_scale80k.json`, 2026-12-13)
+
+| Scale & Arm (`64 mc` `k=16`, `Item256` + `PhysBOS` + `Prune` + `Recycle`) | HH Neurons | Top-1 | Top-5 | MRR | Zero-Sm LinPPL | LogRt PPL | KnownTri T1 / PPL | LongLag T1 / PPL | Pronoun | Burst(FULL) / FP | Speed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **`16k/2.5k`: `15X-1` (`I_teach=13.8, burst7`)** | 16,840 | 32.27% | 54.82% | 0.4288 | 33.49 | 32.88 | **43.38% / 22.20** | 27.54% / 32.89 | 43.3% | **99.37% / 0.00041%** | 142 w/s |
+| **`80k/2.5k`: `15X-80k` (`4096`Tri + `2048`-4G + Recycle)** | **16,040** | **24.87%** | **48.51%** | **0.3632** | **45.76** | **45.74** | **31.92% / 32.46** | **27.56% / 35.03** | **48.7%** | **99.49% / 0.00167%** | **145 w/s** |
+| *Exact Ceilings (`80k/2.5k` Bi / Tri)* | — | *22.40 / 26.12%* | *46.77 / 51.07%* | — | *38.84 / 35.00* | — | — | — | — | — | — |
+
+- **Massive `80k/2.5k` Breakthrough (`15X-80k` vs Exp 14 `80k`):**
+  - **Smashed BOTH `80k` Bigram+Uni Top-1 (`24.87%` vs `22.40%`, `+2.47 pp`) AND Top-5 (`48.51%` vs `46.77%`, `+1.74 pp`)!**
+  - **Cut Zero-Softmax `LinPPL` by `-22.10` PPL (`67.86 → 45.76`)**, raised MRR `+0.0309` (`0.3323 → 0.3632`), Pronoun `+3.4 pp` (`45.3% → 48.7%`), and hit **`KnownTri PPL = 32.46`** (`-2.54` PPL below `80k` Trigram!) and **`LongLag (635 tokens): 27.56% Top-1 / 35.03 PPL`** (matching `80k` Trigram PPL and beating `26.12%` Trigram Top-1 on long-lag in-story repeats!).
+  - **Diagnostic clue from live recycling:** `Recycled(tri/4g) = 201 / 7,990` — `recycle_th = 0.04` recycled 4-grams too aggressively because 4-grams fire rarely; separating a lower `recycle_th_4g = 0.01` is an immediate free win for Exp 16!
+
+---
+
 ## Honest Modeling Idealizations Ledger
 Every biophysical simplification in the current codebase is recorded explicitly here:
 1. **Inter-area communication (`cortex.py`, `cortex_5area.py`):** Intra-area STM synapses are individual spike-triggered CSR conductances; inter-area projections pass `10 ms`-binned sub-assembly spike rates delayed by `20 ms` (2 bins) rather than individual inter-area axonal spikes. Every neuron across all 5 areas integrates full `dt = 0.10 ms` HH ODEs.

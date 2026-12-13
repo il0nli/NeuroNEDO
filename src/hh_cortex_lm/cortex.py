@@ -378,6 +378,301 @@ _STM_KERNEL = mx.fast.metal_kernel(
     header=_STM_HEADER,
 )
 
+# ---------------------------------------------------------------------------
+# Kernel 1b (Exp 15): Zero-Collision 256-ch Area 2 Item STM + Physiological Event-Boundary (BOS) Circuit
+# ---------------------------------------------------------------------------
+_STM_EXP15_SOURCE = """
+    const uint tid = thread_position_in_threadgroup.x;
+    const uint g = threadgroup_position_in_grid.x;
+    const uint lane = tid & 31u;
+    const uint sg = tid >> 5u;
+    const uint nsg = TG >> 5u;
+    const uint N = NE + NI;
+    const bool is_item_pop = (g >= (uint)P_CTX);
+    const int ngrp_loc = is_item_pop ? NGRP_ITEM : NGRP_CTX;
+    const device float4* lut4 = (const device float4*)lut;
+
+    threadgroup atomic_int nE_at[2];
+    threadgroup atomic_int nI_at[2];
+    threadgroup int spkE[NE];
+    threadgroup int spkI[NI];
+    threadgroup atomic_int dgN_cnt[NE];
+    threadgroup atomic_int dgG_q[NE];
+    threadgroup atomic_int dgA_cnt[NI];
+    threadgroup atomic_int bin_grp_q[MAX_NGRP];
+    threadgroup float xEs[NE];
+    threadgroup float xIs[2][NI];
+    threadgroup float astro_s;
+    threadgroup float fr_s;
+
+    const device float* pr = prm + g * 16;
+    const float w_ee = pr[0], w_ei = pr[1], dN = pr[2], dG = pr[3], dA = pr[4], dX = pr[5];
+    const float eta = pr[6], alpha = pr[7], abeta = pr[8], ath = pr[9], dAst = pr[10];
+    const float g_can_max = pr[11], c_jump = pr[12], stp_U = pr[13], stp_drec = pr[14], dt = pr[15];
+    const float w_ie_max = 0.25f;
+
+    const int n_words = iprm[0];
+    const int w_steps = iprm[1];
+    const int on_start = iprm[2];
+    const int on_end = iprm[3];
+    const int bs = iprm[4];
+    const int vocab = iprm[5];
+    const int nbo = (n_words * w_steps) / bs;
+
+    const device int* e2ei = idx;
+    const device int* e2ii = idx + iprm[6];
+    const device int* i2ei = idx + iprm[7];
+    const device int* ink  = idx + iprm[8];
+    const device int* inj  = idx + iprm[9];
+    const device int* wseg = idx + iprm[10];
+
+    const device int* pp = ptrs + g * PLEN;
+    const device int* e2ep = pp;
+    const device int* e2ip = pp + (NE + 1);
+    const device int* i2ep = pp + 2 * (NE + 1);
+    const device int* inp  = pp + 2 * (NE + 1) + (NI + 1);
+
+    const device float* sti = st + g * SLEN;
+    device float* stw = sto + g * SLEN;
+    const device float* Ibg = ibg + g * N;
+    const device float* dcan_arr = cell_dcan + g * NE;
+
+    bool isE = tid < (uint)NE;
+    bool act = tid < (uint)N;
+
+    float Vs = 0.0f, Vd = 0.0f, m = 0.0f, h = 0.0f, n = 0.0f, pM = 0.0f;
+    float gn = 0.0f, gg = 0.0f, ga = 0.0f, xE = 0.0f, xI = 0.0f;
+    float c_can = 0.0f, d_can = 1.0f, stp_x = 1.0f, I_base = 0.0f;
+    float g_bnd = 0.0f, b_mod = 0.0f;
+    const float d_gbnd = metal::fast::exp(-dt / 30.0f);
+    const float d_bmod = metal::fast::exp(-dt / 300.0f);
+    const float r_bmod = dt / 15.0f;
+    int grp_id = 0;
+
+    if (isE) {
+        Vs = sti[tid]; Vd = sti[NE + tid]; m = sti[2*NE + tid]; h = sti[3*NE + tid];
+        n = sti[4*NE + tid]; pM = sti[5*NE + tid]; gn = sti[6*NE + tid]; gg = sti[7*NE + tid];
+        xE = sti[8*NE + tid]; c_can = sti[9*NE + tid]; stp_x = sti[10*NE + tid];
+        d_can = dcan_arr[tid];
+        xEs[tid] = xE;
+        atomic_store_explicit(&dgN_cnt[tid], 0, memory_order_relaxed);
+        atomic_store_explicit(&dgG_q[tid], 0, memory_order_relaxed);
+        I_base = Ibg[tid];
+        grp_id = ((int)tid * ngrp_loc) / NE;
+    } else if (act) {
+        uint j = tid - NE;
+        int off = 11 * NE;
+        Vs = sti[off + j]; h = sti[off + NI + j]; n = sti[off + 2*NI + j];
+        ga = sti[off + 3*NI + j]; xI = sti[off + 4*NI + j];
+        xIs[0][j] = xI; xIs[1][j] = xI;
+        atomic_store_explicit(&dgA_cnt[j], 0, memory_order_relaxed);
+        I_base = Ibg[NE + j];
+    }
+
+    const int wlo = wseg[g], whi = wseg[g + 1];
+    for (int k = wlo + (int)tid; k < whi; k += TG) wGo[k] = wGi[k];
+    if (tid < (uint)MAX_NGRP) atomic_store_explicit(&bin_grp_q[tid], 0, memory_order_relaxed);
+    if (tid == 0) {
+        astro_s = sti[11 * NE + 5 * NI];
+        float f = 1.0f - abeta * (astro_s - ath) / ath;
+        fr_s = (abeta > 0.0f) ? clamp(f, 0.0f, 1.0f) : 1.0f;
+        atomic_store_explicit(&nE_at[0], 0, memory_order_relaxed);
+        atomic_store_explicit(&nI_at[0], 0, memory_order_relaxed);
+        atomic_store_explicit(&nE_at[1], 0, memory_order_relaxed);
+        atomic_store_explicit(&nI_at[1], 0, memory_order_relaxed);
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
+
+    const int n_bins_w = w_steps / bs;
+    int bi = 0;
+    int s = 0;
+    const float dur_bin_s = (float)bs * dt * 0.001f;
+
+    for (int wi = 0; wi < n_words; wi++) {
+        int wid = words[wi];
+        float gain_w = (g_can_max > 0.0f) ? word_gain[wi] : 1.0f;
+        float I_word_w = 0.0f;
+        if (isE) {
+            if (is_item_pop) {
+                uint gi = g - (uint)P_CTX;
+                I_word_w = word_drive_item[(gi * (uint)vocab + (uint)wid) * (uint)NGRP_ITEM + (uint)grp_id] * gain_w;
+            } else {
+                I_word_w = word_drive_ctx[(g * (uint)vocab + (uint)wid) * (uint)NGRP_CTX + (uint)grp_id];
+            }
+        }
+        bool is_eos_word = (wid == 1);
+        int within = 0;
+        for (int b = 0; b < n_bins_w; b++) {
+            for (int kb = 0; kb < bs; kb++) {
+                int cur = s & 1;
+                int nxt = cur ^ 1;
+                if (tid == 0) {
+                    atomic_store_explicit(&nE_at[nxt], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nI_at[nxt], 0, memory_order_relaxed);
+                }
+
+                bool in_on = (within >= on_start && within < on_end);
+                bool spk = false;
+
+                if (isE) {
+                    gn *= dN; gg *= dG; xE *= dX;
+                    if (BND_CLEAR == 1) {
+                        g_bnd *= d_gbnd;
+                        b_mod *= d_bmod;
+                        if (is_eos_word && in_on) {
+                            // Strictly causal physiological Event-Boundary (BOS) interneuron volley & neuromodulator release
+                            g_bnd = min(0.25f, g_bnd + 0.004f);
+                            b_mod = min(1.0f, b_mod + r_bmod * (1.0f - b_mod));
+                        }
+                    }
+                    float gcan_eff = 0.0f;
+                    if (g_can_max > 0.0f) {
+                        float d_eff = (BND_CLEAR == 1 && b_mod > 1e-4f)
+                            ? (d_can * metal::fast::exp(-dt * (b_mod / 35.0f)))
+                            : d_can;
+                        c_can *= d_eff;
+                        float c2 = c_can * c_can;
+                        gcan_eff = g_can_max * (c2 / (c2 + K_CAN * K_CAN));
+                        stp_x += stp_drec * (1.0f - stp_x);
+                    }
+                    float I_word = in_on ? I_word_w : 0.0f;
+                    float Vs_prev = Vs;
+                    pyr_step_mid_can(lut4, Vs, Vd, m, h, n, pM, I_base + I_word, 0.0f, 0.0f, gn, gg + g_bnd, gcan_eff, dt);
+                    if (Vs_prev < SPK_TH && Vs >= SPK_TH) {
+                        spk = true;
+                        int q = atomic_fetch_add_explicit(&nE_at[cur], 1, memory_order_relaxed);
+                        spkE[q] = (int)tid;
+                        xE += 1.0f;
+                        float rel = 1.0f;
+                        if (g_can_max > 0.0f) {
+                            c_can = min(4.0f, c_can + c_jump);
+                            rel = stp_U * stp_x;
+                            stp_x = max(0.05f, stp_x - rel);
+                            rel /= stp_U;
+                        }
+                        atomic_fetch_add_explicit(&bin_grp_q[grp_id], (int)rint(rel * 1000.0f), memory_order_relaxed);
+                    }
+                    xEs[tid] = xE;
+                } else if (act) {
+                    uint j = tid - NE;
+                    ga *= dA;
+                    xI *= dX;
+                    xIs[cur][j] = xI;
+                    float V_prev = Vs;
+                    pv_step_tpl<1>(lut4, Vs, h, n, I_base, ga, dt);
+                    if (V_prev < SPK_TH && Vs >= SPK_TH) {
+                        spk = true;
+                        int q = atomic_fetch_add_explicit(&nI_at[cur], 1, memory_order_relaxed);
+                        spkI[q] = (int)j;
+                    }
+                }
+                threadgroup_barrier(mem_flags::mem_threadgroup);
+
+                const int nEs = atomic_load_explicit(&nE_at[cur], memory_order_relaxed);
+                const int nIs = atomic_load_explicit(&nI_at[cur], memory_order_relaxed);
+
+                if (nEs > 0 || nIs > 0) {
+                    for (int q = (int)sg; q < nEs; q += (int)nsg) {
+                        int j = spkE[q];
+                        int a0 = e2ep[j], a1 = e2ep[j + 1];
+                        for (int k = a0 + (int)lane; k < a1; k += 32) {
+                            atomic_fetch_add_explicit(&dgN_cnt[e2ei[k]], 1, memory_order_relaxed);
+                        }
+                        int b0 = e2ip[j], b1 = e2ip[j + 1];
+                        for (int k = b0 + (int)lane; k < b1; k += 32) {
+                            atomic_fetch_add_explicit(&dgA_cnt[e2ii[k]], 1, memory_order_relaxed);
+                        }
+                        if (eta > 0.0f) {
+                            int c0 = inp[j], c1 = inp[j + 1];
+                            for (int kk = c0 + (int)lane; kk < c1; kk += 32) {
+                                wGo[ink[kk]] = min(w_ie_max, wGo[ink[kk]] + eta * xIs[cur][inj[kk]]);
+                            }
+                        }
+                    }
+                    if (eta > 0.0f && nEs > 0 && nIs > 0) threadgroup_barrier(mem_flags::mem_device);
+                    for (int q = (int)sg; q < nIs; q += (int)nsg) {
+                        int jj = spkI[q];
+                        int a0 = i2ep[jj], a1 = i2ep[jj + 1];
+                        for (int k = a0 + (int)lane; k < a1; k += 32) {
+                            int tg = i2ei[k];
+                            float w = wGo[k];
+                            atomic_fetch_add_explicit(&dgG_q[tg], (int)rint(w * 1000000.0f), memory_order_relaxed);
+                            if (eta > 0.0f) wGo[k] = clamp(w + eta * (xEs[tg] - alpha), 0.0f, w_ie_max);
+                        }
+                    }
+                    threadgroup_barrier(mem_flags::mem_threadgroup);
+
+                    const float fr = fr_s;
+                    if (isE) {
+                        if (nEs > 0) {
+                            int cnt = atomic_load_explicit(&dgN_cnt[tid], memory_order_relaxed);
+                            if (cnt > 0) { gn += (float)cnt * (fr * w_ee); atomic_store_explicit(&dgN_cnt[tid], 0, memory_order_relaxed); }
+                        }
+                        if (nIs > 0) {
+                            int wq = atomic_load_explicit(&dgG_q[tid], memory_order_relaxed);
+                            if (wq > 0) { gg += (float)wq * 1e-6f; atomic_store_explicit(&dgG_q[tid], 0, memory_order_relaxed); }
+                        }
+                    } else if (act) {
+                        uint j = tid - NE;
+                        if (nEs > 0) {
+                            int cnt = atomic_load_explicit(&dgA_cnt[j], memory_order_relaxed);
+                            if (cnt > 0) { ga += (float)cnt * w_ei; atomic_store_explicit(&dgA_cnt[j], 0, memory_order_relaxed); }
+                        }
+                        if (spk && eta > 0.0f) xI += 1.0f;
+                    }
+                }
+
+                if (tid == 0 && abeta > 0.0f) {
+                    float inst_hz = ((float)nEs * 1000.0f) / ((float)NE * dt);
+                    astro_s += dAst * (inst_hz - astro_s);
+                    fr_s = clamp(1.0f - abeta * (astro_s - ath) / ath, 0.0f, 1.0f);
+                }
+
+                s++;
+                within++;
+            }
+            if (tid < (uint)ngrp_loc && bi < nbo) {
+                int qval = atomic_exchange_explicit(&bin_grp_q[tid], 0, memory_order_relaxed);
+                int g_lo = ((int)tid * NE + ngrp_loc - 1) / ngrp_loc;
+                int g_hi = (((int)tid + 1) * NE + ngrp_loc - 1) / ngrp_loc;
+                float c_in_g = (float)max(1, g_hi - g_lo);
+                float rate_hz = ((float)qval * 0.001f) / (c_in_g * dur_bin_s);
+                if (is_item_pop) {
+                    uint gi = g - (uint)P_CTX;
+                    out_item[(bi * P_ITEM + gi) * NGRP_ITEM + tid] = rate_hz;
+                } else {
+                    out_ctx[(bi * P_CTX + g) * NGRP_CTX + tid] = rate_hz;
+                }
+            }
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+            bi++;
+        }
+    }
+
+    if (isE) {
+        stw[tid] = Vs; stw[NE + tid] = Vd; stw[2*NE + tid] = m; stw[3*NE + tid] = h;
+        stw[4*NE + tid] = n; stw[5*NE + tid] = pM; stw[6*NE + tid] = gn; stw[7*NE + tid] = gg;
+        stw[8*NE + tid] = xE; stw[9*NE + tid] = c_can; stw[10*NE + tid] = stp_x;
+    } else if (act) {
+        uint j = tid - NE;
+        int off = 11 * NE;
+        stw[off + j] = Vs; stw[off + NI + j] = h; stw[off + 2*NI + j] = n;
+        stw[off + 3*NI + j] = ga; stw[off + 4*NI + j] = xI;
+    }
+    if (tid == 0) stw[11 * NE + 5 * NI] = astro_s;
+"""
+
+_STM_EXP15_KERNEL = mx.fast.metal_kernel(
+    name="hh_dual_stm_exp15",
+    input_names=[
+        "lut", "prm", "iprm", "st", "wGi", "ptrs", "idx", "ibg", "cell_dcan",
+        "words", "word_drive_ctx", "word_drive_item", "word_gain",
+    ],
+    output_names=["sto", "wGo", "out_ctx", "out_item"],
+    source=_STM_EXP15_SOURCE,
+    header=_STM_HEADER,
+)
+
 
 # ---------------------------------------------------------------------------
 # Kernel 2: LTM 2-Comp HH Prediction & Strictly Local Plasticity Kernel
