@@ -210,6 +210,7 @@ class ActiveWordEater:
         W_sens_np: np.ndarray,      # (vocab, n_concept) emergent ATL-96 concept matrix!
         eat_threshold: float = 0.46,
         random_saccades: bool = False,
+        recency_weight: float = 0.25,
     ):
         """Run 50 ms spiking FEF/Pulvinar WTA covert regressive saccades for all W words in parallel on Metal!
 
@@ -244,8 +245,8 @@ class ActiveWordEater:
                         res = float(np.dot(qv, W_s_norm[u])) if q_has else 0.0
                         sal = float(np.clip(0.5 + (self.g_d1[u] - self.g_d2[u]), 0.1, 1.2))
                         age = max(1, self.buf_clock - self.buf_steps[s])
-                        rec_b = 0.25 / (1.0 + 0.08 * age)
-                        raw_sc[s] = 3.20 * res + 0.70 * sal + rec_b
+                        rec_b = recency_weight / (1.0 + 0.08 * age)
+                        raw_sc[s] = 3.20 * res + 0.80 * sal + rec_b
                 # Divisive cortical contrast normalization (Carandini & Heeger 2012):
                 # keeps top resonant slot cleanly suprathreshold (3-5 spikes) while PV suppresses runners-up (zero ties!)
                 if n_b == 1:
