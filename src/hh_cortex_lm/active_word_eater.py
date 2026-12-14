@@ -34,11 +34,10 @@ TG_FEF = 64  # >= 32 + 8 = 40 (2 SIMD groups)
 
 
 _FEF_WTA_SOURCE = """
-    // Spiking FEF / Superior Colliculus WTA Controller: W threadgroups (1 per word in chunk!),
-    // each simulating 32 HH slot neurons + 8 Wang-Buzsaki PV neurons for 50 ms at dt = 0.10 ms!
-    // Because all W words run in parallel across W Metal threadgroups, 256 words finish in < 3 ms!
+    // Persistent Continuous-Time Spiking FEF/Pulvinar WTA Circuit (32 HH + 8 PV = 40 threads in ONE threadgroup!)
+    // Includes biophysical potassium Inhibition of Return (IOR: tau_a = 900 ms, g_adapt = 0.045 * a_u, E_K)
+    // so FEF dynamically shifts covert attention across story entities instead of fixating on one slot!
     const uint tid = thread_position_in_threadgroup.x;
-    const uint w   = threadgroup_position_in_grid.x;
     const device float4* lut4 = (const device float4*)lut;
     const bool isE  = tid < (uint)NE;
     const bool isPV = (tid >= (uint)NE && tid < (uint)(NE + NI));
@@ -46,7 +45,8 @@ _FEF_WTA_SOURCE = """
     threadgroup atomic_int nE_at[2];
     threadgroup atomic_int nI_at[2];
 
-    const int n_steps = iprm[0];  // 500 steps = 50 ms saccade competition!
+    const int W       = iprm[0];
+    const int n_steps = iprm[1];  // 30 ms / 0.10 ms = 300 steps per word (physically causal inside pre-window!)
     const float dt    = fprm[0];
     const float dA    = fprm[1];
     const float dG    = fprm[2];
@@ -54,11 +54,20 @@ _FEF_WTA_SOURCE = """
     const float w_ie  = fprm[4];
     const float I_bg_e = fprm[5];
     const float I_bg_i = fprm[6];
+    const float d_ior   = fprm[7];  // exp(-dt / 900.0 ms)
+    const float g_ior_m = fprm[8];  // 0.045 mS/cm^2 potassium IOR conductance
 
     float Vs = -65.0f, m = 0.015f, h = 0.99f, n = 0.03f, pM = 0.005f;
-    float gG = 0.0f, gAi = 0.0f;
-    float I_drive = isE ? slot_drive[w * NE + tid] : 0.0f;
-    if (isPV) { Vs = -64.0f; h = 0.78f; n = 0.09f; }
+    float gG = 0.0f, gAi = 0.0f, a_ior = 0.0f;
+    if (isE) {
+        Vs = st_in[tid * 7 + 0]; m = st_in[tid * 7 + 1]; h = st_in[tid * 7 + 2];
+        n  = st_in[tid * 7 + 3]; pM = st_in[tid * 7 + 4]; gG = st_in[tid * 7 + 5];
+        a_ior = st_in[tid * 7 + 6];
+    } else if (isPV) {
+        uint j = tid - NE;
+        int o = NE * 7 + (int)j * 4;
+        Vs = st_in[o + 0]; h = st_in[o + 1]; n = st_in[o + 2]; gAi = st_in[o + 3];
+    }
 
     if (tid == 0) {
         atomic_store_explicit(&nE_at[0], 0, memory_order_relaxed);
@@ -69,18 +78,31 @@ _FEF_WTA_SOURCE = """
     threadgroup_barrier(mem_flags::mem_threadgroup);
 
     const float dt_h = 0.5f * dt;
-    int spk_cnt = 0;
+    const float d_ior_gap = metal::fast::exp(-120.0f / 900.0f);
+    int s_idx = 0;
 
-    for (int s = 0; s < n_steps; s++) {
-        int cur = s & 1;
-        int nxt = cur ^ 1;
-        if (tid == 0) {
-            atomic_store_explicit(&nE_at[nxt], 0, memory_order_relaxed);
-            atomic_store_explicit(&nI_at[nxt], 0, memory_order_relaxed);
+    for (int w = 0; w < W; w++) {
+        if (is_eos_arr[w] == 1) {
+            if (isE) { gG = 0.0f; a_ior = 0.0f; }
+            else if (isPV) { gAi = 0.0f; }
+        } else if (isE) {
+            a_ior *= d_ior_gap;
         }
-        if (isE) {
-            gG *= dG;
-            float Is = I_bg_e + I_drive;
+        float I_drive = isE ? slot_drive[w * NE + tid] : 0.0f;
+        int spk_cnt = 0;
+
+        for (int s = 0; s < n_steps; s++) {
+            int cur = s_idx & 1;
+            int nxt = cur ^ 1;
+            if (tid == 0) {
+                atomic_store_explicit(&nE_at[nxt], 0, memory_order_relaxed);
+                atomic_store_explicit(&nI_at[nxt], 0, memory_order_relaxed);
+            }
+            if (isE) {
+                gG *= dG;
+                a_ior *= d_ior;
+                float g_ad = g_ior_m * a_ior;
+                float Is = I_bg_e + I_drive;
             float Vs0 = Vs, m0 = m, h0 = h, n0 = n, pM0 = pM;
             float pos0 = clamp((Vs0 - LUT_VMIN) * LUT_INV_DV, 0.0f, (float)(LUT_N - 1) - 1e-4f);
             int i0 = (int)pos0; float f0 = pos0 - (float)i0; int idx0 = i0 * 4;
@@ -93,8 +115,8 @@ _FEF_WTA_SOURCE = """
             float gNa0 = PYR_GNA * mp0 * mp0 * mp0 * hp0;
             float gK0  = PYR_GK * np0 * np0 * np0 * np0;
             float gM0  = PYR_GM * pp0;
-            float gtot0 = gNa0 + gK0 + gM0 + PYR_GLS + gG;
-            float Vinf0 = (gNa0 * PYR_ENA + (gK0 + gM0) * PYR_EK + PYR_GLS * PYR_EL + gG * E_GABA + Is) / gtot0;
+            float gtot0 = gNa0 + gK0 + gM0 + g_ad + PYR_GLS + gG;
+            float Vinf0 = (gNa0 * PYR_ENA + (gK0 + gM0 + g_ad) * PYR_EK + PYR_GLS * PYR_EL + gG * E_GABA + Is) / gtot0;
             float Vs_mid = Vinf0 + (Vs0 - Vinf0) * metal::fast::exp(-dt_h * gtot0);
 
             float pos1 = clamp((Vs_mid - LUT_VMIN) * LUT_INV_DV, 0.0f, (float)(LUT_N - 1) - 1e-4f);
@@ -113,11 +135,12 @@ _FEF_WTA_SOURCE = """
             float gNa1 = PYR_GNA * m_mid * m_mid * m_mid * h_mid;
             float gK1  = PYR_GK * n_mid * n_mid * n_mid * n_mid;
             float gM1  = PYR_GM * p_mid;
-            float gtot1 = gNa1 + gK1 + gM1 + PYR_GLS + gG;
-            float Vinf1 = (gNa1 * PYR_ENA + (gK1 + gM1) * PYR_EK + PYR_GLS * PYR_EL + gG * E_GABA + Is) / gtot1;
+            float gtot1 = gNa1 + gK1 + gM1 + g_ad + PYR_GLS + gG;
+            float Vinf1 = (gNa1 * PYR_ENA + (gK1 + gM1 + g_ad) * PYR_EK + PYR_GLS * PYR_EL + gG * E_GABA + Is) / gtot1;
             Vs = Vinf1 + (Vs0 - Vinf1) * metal::fast::exp(-dt * gtot1);
             if (Vs0 < SPK_TH && Vs >= SPK_TH) {
                 atomic_fetch_add_explicit(&nE_at[cur], 1, memory_order_relaxed);
+                a_ior += 0.35f * (1.0f - a_ior);
                 spk_cnt++;
             }
         } else if (isPV) {
@@ -133,18 +156,29 @@ _FEF_WTA_SOURCE = """
         int nIs = atomic_load_explicit(&nI_at[cur], memory_order_relaxed);
         if (isE && nIs > 0) gG += (float)nIs * w_ie;
         else if (isPV && nEs > 0) gAi += (float)nEs * w_ei;
+        s_idx++;
+        }
+        if (isE) {
+            out_fef_spk[w * NE + tid] = (float)spk_cnt;
+        }
     }
 
     if (isE) {
-        out_fef_spk[w * NE + tid] = (float)spk_cnt;
+        st_out[tid * 7 + 0] = Vs; st_out[tid * 7 + 1] = m; st_out[tid * 7 + 2] = h;
+        st_out[tid * 7 + 3] = n;  st_out[tid * 7 + 4] = pM; st_out[tid * 7 + 5] = gG;
+        st_out[tid * 7 + 6] = a_ior;
+    } else if (isPV) {
+        uint j = tid - NE;
+        int o = NE * 7 + (int)j * 4;
+        st_out[o + 0] = Vs; st_out[o + 1] = h; st_out[o + 2] = n; st_out[o + 3] = gAi;
     }
 """
 
 
 _FEF_WTA_KERNEL = mx.fast.metal_kernel(
-    name="hh_fef_saccade_wta_v1",
-    input_names=["lut", "iprm", "fprm", "slot_drive"],
-    output_names=["out_fef_spk"],
+    name="hh_fef_saccade_wta_ior_v2",
+    input_names=["lut", "iprm", "fprm", "st_in", "slot_drive", "is_eos_arr"],
+    output_names=["st_out", "out_fef_spk"],
     source=_FEF_WTA_SOURCE,
     header=_STM_HEADER,
 )
@@ -168,12 +202,21 @@ class ActiveWordEater:
         self.buf_clock = 0
         self.e_bg = np.zeros(self.vocab_size, dtype=np.float32)  # Striatal eligibility trace within story
         self.fast_hab = np.ones(self.vocab_size, dtype=np.float32)
+        st = np.zeros(N_SLOTS_FEF * 7 + NI_FEF * 4, dtype=np.float32)
+        for i in range(N_SLOTS_FEF):
+            st[i * 7 + 0] = -65.0; st[i * 7 + 1] = 0.015; st[i * 7 + 2] = 0.99; st[i * 7 + 3] = 0.03; st[i * 7 + 4] = 0.005
+        for j in range(NI_FEF):
+            o = N_SLOTS_FEF * 7 + j * 4
+            st[o + 0] = -64.0; st[o + 1] = 0.78; st[o + 2] = 0.09
+        self.fef_st = mx.array(st)
+        mx.eval(self.fef_st)
 
         if reset_weights:
             # Uniform initial D1-Go / D2-NoGo & surprise baseline (ZERO word-type labels!)
             self.g_d1 = np.full(self.vocab_size, 0.50, dtype=np.float32)
             self.g_d2 = np.full(self.vocab_size, 0.50, dtype=np.float32)
             self.pe_bar = np.full(self.vocab_size, 0.65, dtype=np.float32)
+            self.r_base = 0.08  # Running dopaminergic RPE baseline (zero-centered TD/Schultz RPE!)
             # Learned Pulvinar query-to-concept resonance matrix W_pulv[n_concept, n_concept] (starts at 0.6*I + tiny random!)
             rng = np.random.default_rng(self.seed + 303)
             self.W_pulv = (0.60 * np.eye(self.n_concept, dtype=np.float32)
@@ -183,7 +226,7 @@ class ActiveWordEater:
         """Compute strictly causal thalamic 'eat' gain per word in chunk (replaces/augments passive habituation!)."""
         W = len(word_ids)
         gains = np.ones(W, dtype=np.float32)
-        rec = float(1.0 - np.exp(-0.15 / 12.0))  # fast 12s local sensory adaptation
+        rec = float(1.0 - np.exp(-0.15 / 32.0))  # 32s chronic sensory adaptation prevents boilerplate ('once','time') re-entry across stories!
         for wi in range(W):
             self.fast_hab += rec * (1.0 - self.fast_hab)
             wid = int(word_ids[wi])
@@ -195,11 +238,11 @@ class ActiveWordEater:
                 # Basal Ganglia Go - NoGo + Cholinergic Surprise PE_bar[wid]!
                 go_net = float(np.clip(0.55 + (self.g_d1[wid] - self.g_d2[wid]), 0.05, 1.25))
                 surp = float(np.clip(self.pe_bar[wid], 0.08, 1.00))
-                g_val = float(np.clip((0.55 * go_net + 0.45 * surp) * (0.35 + 0.65 * fh), 0.05, 1.15))
+                g_val = float(np.clip((0.55 * go_net + 0.45 * surp) * (0.28 + 0.72 * fh), 0.05, 1.15))
             else:
                 g_val = fh
             gains[wi] = g_val
-            self.fast_hab[wid] = max(0.05, fh * 0.45)
+            self.fast_hab[wid] = max(0.05, fh * 0.42)
         return gains
 
     def run_saccade_chunk(
@@ -272,25 +315,28 @@ class ActiveWordEater:
                     self.buf_steps.append(self.buf_clock)
             self.buf_clock += 1
 
-        # Launch W parallel Metal threadgroups (each = 32 HH FEF + 8 PV WTA for 50 ms at dt=0.10 ms!)
+        # Launch persistent continuous-time FEF/Pulvinar HH+PV+IOR threadgroup (30 ms/word = physically causal inside pre-window!)
         dt = self.dt
-        n_steps = int(round(50.0 / dt))
-        iprm = mx.array(np.array([n_steps], dtype=np.int32))
+        n_steps = int(round(30.0 / dt))
+        iprm = mx.array(np.array([W, n_steps], dtype=np.int32))
         fprm = mx.array(np.array([
             dt,
             np.exp(-dt / SYN_PARAMS.tau_AMPA),
             np.exp(-dt / SYN_PARAMS.tau_GABA),
-            0.014, 0.048,   # Balanced E->PV->E WTA so the top resonant slot fires 3-5 spikes cleanly (zero 1-spike ties!)
-            0.35, 0.14,
+            0.014, 0.046,
+            0.40, 0.14,
+            np.exp(-dt / 900.0),  # 900 ms potassium IOR decay
+            0.045,                # potassium IOR conductance (mS/cm^2)
         ], dtype=np.float32))
-        (fef_spk_mx,) = _FEF_WTA_KERNEL(
-            inputs=[self.lut, iprm, fprm, mx.array(slot_drive.reshape(-1))],
-            grid=(W * TG_FEF, 1, 1), threadgroup=(TG_FEF, 1, 1),
+        is_eos_arr = (np.asarray(word_ids, dtype=np.int32) == 1).astype(np.int32)
+        self.fef_st, fef_spk_mx = _FEF_WTA_KERNEL(
+            inputs=[self.lut, iprm, fprm, self.fef_st, mx.array(slot_drive.reshape(-1)), mx.array(is_eos_arr)],
+            grid=(TG_FEF, 1, 1), threadgroup=(TG_FEF, 1, 1),
             template=[("NE", N_SLOTS_FEF), ("NI", NI_FEF), ("TG", TG_FEF)],
-            output_shapes=[(W, N_SLOTS_FEF)],
-            output_dtypes=[mx.float32],
+            output_shapes=[self.fef_st.shape, (W, N_SLOTS_FEF)],
+            output_dtypes=[mx.float32, mx.float32],
         )
-        mx.eval(fef_spk_mx)
+        mx.eval(self.fef_st, fef_spk_mx)
         fef_spk = np.array(fef_spk_mx, dtype=np.float32)
 
         sacc_w = np.full((W, 2), -1, dtype=np.int32)
@@ -301,7 +347,7 @@ class ActiveWordEater:
             for j, sl in enumerate(top2):
                 if row[sl] >= 1.0 and snap_buf_words[wi, sl] > 1:
                     sacc_w[wi, j] = snap_buf_words[wi, sl]
-                    sacc_v[wi, j] = float(np.clip(row[sl] / 4.0, 0.0, 1.0))
+                    sacc_v[wi, j] = float(np.clip(row[sl] / 3.0, 0.0, 1.0))
         return sacc_w, sacc_v
 
     def update_three_factor_plasticity(
@@ -337,32 +383,38 @@ class ActiveWordEater:
             # 1) Update local word surprise EMA PE_bar[wid] (ACh/NE surprise detector!)
             self.pe_bar[wid] += 0.04 * (pe - self.pe_bar[wid])
 
-            # 2) Three-factor Striatal D1-Go / D2-NoGo update:
-            #    When a word arrives with high surprise (pe > 0.65) AND Area 3 still gave it a positive hit
-            #    (p_true > 0.04, meaning long-range memory helped predict a non-trivial word!), DA > 0 -> D1-Go!
-            #    When a word is eaten & sits in eligibility during mundane misses/boilerplate, mild D2-NoGo drift!
+            # 2) Homeostatic Three-factor Striatal D1-Go / D2-NoGo update (zero saturation over 80k+ words!):
+            rpe = p_true - self.r_base
+            self.r_base += 0.005 * (p_true - self.r_base)
             active_e = self.e_bg > 0.05
             if np.any(active_e):
-                if p_true > 0.05 and pe > 0.45:
-                    # Useful long-range prediction hit -> Dopamine reward strengthens D1-Go on active eaten words!
-                    da_pos = min(1.0, p_true * 3.0)
-                    self.g_d1[active_e] = np.clip(self.g_d1[active_e] + 0.008 * da_pos * self.e_bg[active_e], 0.05, 1.0)
-                else:
-                    # Mild cost of holding unhelpful words in WM -> strengthens D2-NoGo!
-                    self.g_d2[active_e] = np.clip(self.g_d2[active_e] + 0.0018 * self.e_bg[active_e], 0.05, 1.0)
+                if rpe > 0.02 and pe > 0.45:
+                    da_pos = min(0.6, rpe * 2.5)
+                    self.g_d1[active_e] = np.clip(self.g_d1[active_e] + 0.006 * da_pos * self.e_bg[active_e], 0.05, 0.95)
+                elif rpe < -0.01:
+                    da_neg = min(0.4, -rpe * 2.0)
+                    self.g_d2[active_e] = np.clip(self.g_d2[active_e] + 0.003 * da_neg * self.e_bg[active_e], 0.05, 0.95)
 
-            # 3) Three-factor Pulvinar W_pulv update: reinforce query -> looked-at-word resonance when saccade helped!
+            # 3) Bidirectional Three-factor Pulvinar W_pulv update (LTP on positive RPE, LTD on negative RPE, Dale's law >= 0!)
             if sacc_w[wi, 0] > 1 and sacc_v[wi, 0] > 0.1:
                 u0 = int(sacc_w[wi, 0])
-                rpe_s = (p_true - 0.05)  # positive when Area 3 scored true target well, negative on miss!
-                if rpe_s > 0.0:
-                    self.W_pulv += 0.006 * min(0.5, rpe_s) * sacc_v[wi, 0] * np.outer(q_norm[wi], W_s_norm[u0])
-                    np.clip(self.W_pulv, 0.0, 1.2, out=self.W_pulv)
+                rpe_s = float(np.clip(rpe, -0.20, 0.35))
+                if abs(rpe_s) > 0.01:
+                    self.W_pulv += 0.0045 * rpe_s * sacc_v[wi, 0] * np.outer(q_norm[wi], W_s_norm[u0])
+                    np.clip(self.W_pulv, 0.0, 1.0, out=self.W_pulv)
 
-            # Update striatal eligibility trace (eaten words enter eligibility; high-frequency boilerplate penalized slightly)
+            # Update striatal eligibility trace
             self.e_bg *= dec_e
             if eat_gains[wi] >= eat_threshold:
                 self.e_bg[wid] = min(1.0, self.e_bg[wid] + 0.70)
             else:
-                # Uneaten predictable words gradually reinforce D2-NoGo
-                self.g_d2[wid] = min(1.0, self.g_d2[wid] + 0.002 * (1.0 - pe))
+                self.g_d2[wid] = min(0.95, self.g_d2[wid] + 0.0015 * (1.0 - pe))
+
+        # 4) Chunk-end Synaptic Homeostasis (Royer & Pare 2003 conserved scaling + Striatal centering — prevents 80k+ drift!)
+        self.g_d1 += 0.004 * (0.50 - self.g_d1)
+        self.g_d2 += 0.004 * (0.50 - self.g_d2)
+        self.W_pulv = 0.992 * self.W_pulv + 0.008 * (0.60 * np.eye(self.n_concept, dtype=np.float32))
+        row_n = np.linalg.norm(self.W_pulv, axis=1, keepdims=True)
+        self.W_pulv *= np.minimum(1.0, 0.85 / (row_n + 1e-6))
+        col_n = np.linalg.norm(self.W_pulv, axis=0, keepdims=True)
+        self.W_pulv *= np.minimum(1.0, 0.85 / (col_n + 1e-6))

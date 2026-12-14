@@ -426,7 +426,8 @@ _FUSED_HIER_ATL_SOURCE = """
             float err = S_c - r_loc;
             if (p1 > 1) {
                 int ow = p1 * NE + lid;
-                W_w2c_out[ow] = clamp(W_w2c_out[ow] + eta_pred * err, 0.0f, w_cap_pred);
+                // Reduce direct lexical shortcut (0.40x) so ATL-Pred relies on emergent concepts W_c2c & SemWM W_wm2c!
+                W_w2c_out[ow] = clamp(W_w2c_out[ow] + (0.40f * eta_pred) * err, 0.0f, w_cap_pred);
             }
             // Compute local eligibility norm over prev ATL + prev WM
             float en = 0.5f;
@@ -706,11 +707,14 @@ class HierarchicalATL96:
                 o = p * POP_SLEN + i * E_SLEN
                 st[o+0] = Vs0; st[o+1] = m0; st[o+2] = h0; st[o+3] = n0; st[o+4] = pM0
                 st[o+5] = Vd0; st[o+8] = Vd0
-                if prev_st is not None and p != 1:
-                    st[o+12] = prev_st[o+12]
-                    st[o+13] = prev_st[o+13]
-                    st[o+14] = prev_st[o+14]
-                    st[o+15] = prev_st[o+15]
+                if prev_st is not None:
+                    st[o+15] = prev_st[o+15]  # preserve fixed per-cell I_jit across resets (100% order-invariant eval!)
+                    if p != 1:
+                        st[o+12] = prev_st[o+12]
+                        st[o+13] = prev_st[o+13]
+                        st[o+14] = prev_st[o+14]
+                    else:
+                        st[o+12] = 0.0; st[o+13] = 0.0; st[o+14] = 0.0
                 else:
                     st[o+12] = 0.0
                     st[o+13] = 4.0 if p != 1 else 0.0

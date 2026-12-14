@@ -30,8 +30,8 @@ from .structural_conjunctive_hh import StructuralConjunctiveHHArea
 from .semantic_hh import SemanticFeatureHHArea
 
 N_PRE_5AREA = 3424  # Legacy default constant kept for backward compatibility
-MAX_ACT_BIN = 208
-MAX_ELIG_W = 288
+MAX_ACT_BIN = 240
+MAX_ELIG_W = 320
 NI_DEND = 4  # 4 explicit dendrite-targeting inhibitory HH neurons per minicolumn (160 total across 40 mc)
 
 _LTM11_SPARSE_SOURCE = """
@@ -41,9 +41,9 @@ _LTM11_SPARSE_SOURCE = """
     const int N_TOT   = NE_MC + NI_MC + NI_DEND;  // 64 + 16 + 4 = 84 (reuses idle lanes 80..83!)
     const device float4* lut4 = (const device float4*)lut;
 
-    threadgroup atomic_int nE_at[2];
-    threadgroup atomic_int nI_at[2];
-    threadgroup atomic_int nDI_at[2];
+    threadgroup atomic_int nE_at[4];
+    threadgroup atomic_int nI_at[4];
+    threadgroup atomic_int nDI_at[4];
     threadgroup float astro_pop_s;
     threadgroup float fr_rel_s;
     threadgroup float tg_conj_drv;
@@ -116,6 +116,15 @@ _LTM11_SPARSE_SOURCE = """
     const float br9_base_mult = fprm[50];  // baseline multiplier for excess association P(S|j) - mult*P(S)
     const float br9_gain      = fprm[51];  // expressed synaptic weight gain for positive excess on branch 9
     const float g_sd_9_eff    = (g_sd_9_in > 0.0f) ? g_sd_9_in : g_sd_api;
+#if NBR >= 12
+    const float g_sd_10_eff   = (fprm[52] > 0.0f) ? fprm[52] : g_sd_9_eff;
+    const float g_sd_11_eff   = (fprm[53] > 0.0f) ? fprm[53] : g_sd_9_eff;
+    const float w_prune_api   = fprm[54];
+    const float g_ca_bac      = fprm[55];
+#else
+    const float w_prune_api   = w_prune;
+    const float g_ca_bac      = 0.0f;
+#endif
 
     bool isE  = tid < (uint)NE_MC;
     bool isPV = (tid >= (uint)NE_MC && tid < (uint)N_SOM_I);
@@ -180,17 +189,22 @@ _LTM11_SPARSE_SOURCE = """
         astro_pop_s = st_in[mc_off + NE_MC * E_SLEN + (NI_MC + NI_DEND) * 4];
         float f = 1.0f - ast_beta * (astro_pop_s - ast_th_hz) / max(ast_th_hz, 0.5f);
         fr_rel_s = (ast_beta > 0.0f) ? clamp(f, 0.30f, 1.0f) : 1.0f;
-        atomic_store_explicit(&nE_at[0], 0, memory_order_relaxed);
-        atomic_store_explicit(&nI_at[0], 0, memory_order_relaxed);
-        atomic_store_explicit(&nDI_at[0], 0, memory_order_relaxed);
-        atomic_store_explicit(&nE_at[1], 0, memory_order_relaxed);
-        atomic_store_explicit(&nI_at[1], 0, memory_order_relaxed);
-        atomic_store_explicit(&nDI_at[1], 0, memory_order_relaxed);
+        for (int r = 0; r < 4; r++) {
+            atomic_store_explicit(&nE_at[r], 0, memory_order_relaxed);
+            atomic_store_explicit(&nI_at[r], 0, memory_order_relaxed);
+            atomic_store_explicit(&nDI_at[r], 0, memory_order_relaxed);
+        }
     }
     threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
 
     int step_idx = 0;
+#if NBR >= 12
+    const float g_sd_tot = 4.0f * g_sd_basal + 4.0f * g_sd_obl + g_sd_api + g_sd_9_eff + g_sd_10_eff + g_sd_11_eff;
+    const float d_bap = metal::fast::exp(-dt / 12.0f);
+    const float a_mca = 1.0f - metal::fast::exp(-dt / 3.0f);
+#else
     const float g_sd_tot = 4.0f * g_sd_basal + 4.0f * g_sd_obl + g_sd_api + g_sd_9_eff;
+#endif
     const float dt_h = 0.5f * dt;
     const float g_quiet_d = BR_GLD + BR_GDS;
     const float inv_quiet_d = 1.0f / g_quiet_d;
@@ -201,6 +215,9 @@ _LTM11_SPARSE_SOURCE = """
         int teach_spk = 0;
         float vs_pre_sum = 0.0f;
         uint plat_mask = 0u;
+#if NBR >= 12
+        float bap_tr = 0.0f, m_ca = 0.0f, h_ca = 1.0f;
+#endif
         if (isE && LEARN == 1) {
             for (int b = 0; b < NBR; b++) tg_vd_pre[b][tid] = 0.0f;
         }
@@ -273,7 +290,8 @@ _LTM11_SPARSE_SOURCE = """
                             a_m = 1.0f + 0.50f * wk9;
                             n_m = 1.0f + 1.00f * wk9;
                         } else {
-                            float wk_frac = (wv > max(1e-6f, w_prune)) ? (ampa_wk_K / (ampa_wk_K + wv)) : 0.0f;
+                            float wp_loc = (br >= 9) ? w_prune_api : w_prune;
+                            float wk_frac = (wv > max(1e-6f, wp_loc)) ? (ampa_wk_K / (ampa_wk_K + wv)) : 0.0f;
                             a_m = (ampa_wk_boost > 0.0f) ? (1.0f + ampa_wk_boost * wk_frac) : 1.0f;
                             n_m = (nmda_wk_boost > 0.0f) ? (1.0f + nmda_wk_boost * wk_frac) : 1.0f;
                         }
@@ -292,12 +310,12 @@ _LTM11_SPARSE_SOURCE = """
             bool is_teach = (b >= pre_bins && b < teach_end);
 
             for (int k = 0; k < b_steps; k++) {
-                int cur = step_idx & 1;
-                int nxt = cur ^ 1;
+                int cur = step_idx & 3;
+                int clr = (step_idx + 2) & 3;
                 if (tid == 0) {
-                    atomic_store_explicit(&nE_at[nxt], 0, memory_order_relaxed);
-                    atomic_store_explicit(&nI_at[nxt], 0, memory_order_relaxed);
-                    atomic_store_explicit(&nDI_at[nxt], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nE_at[clr], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nI_at[clr], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nDI_at[clr], 0, memory_order_relaxed);
                 }
 
                 if (isE) {
@@ -316,7 +334,11 @@ _LTM11_SPARSE_SOURCE = """
                     float sum_gVd0 = 0.0f;
                     #pragma unroll
                     for (int br = 0; br < NBR; br++) {
+#if NBR >= 12
+                        float gb = (br < 4) ? g_sd_basal : ((br < 8) ? g_sd_obl : ((br == 8) ? g_sd_api : ((br == 9) ? g_sd_9_eff : ((br == 10) ? g_sd_10_eff : g_sd_11_eff))));
+#else
                         float gb = (br < 4) ? g_sd_basal : ((br < 8) ? g_sd_obl : ((br == 8) ? g_sd_api : g_sd_9_eff));
+#endif
                         sum_gVd0 = fma(gb, tg_Vd[br][tid], sum_gVd0);
                     }
 
@@ -337,7 +359,20 @@ _LTM11_SPARSE_SOURCE = """
                     float Vinf_s0 = (gNa0 * PYR_ENA + (gK0 + gM0) * PYR_EK + PYR_GLS * PYR_EL + gGs * E_GABA + sum_gVd0 + Is) / gtot_s0;
                     float Vs_mid = Vinf_s0 + (Vs0 - Vinf_s0) * metal::fast::exp(-dt_h * gtot_s0);
 
-                    // 10-branch active Mg2+-NMDA integration + sustained SST-like basal GABA-A inhibition!
+                    // 10/12-branch active Mg2+-NMDA integration + sustained SST-like basal GABA-A + pre-window Larkum apical Ca2+ BAC-firing!
+#if NBR >= 12
+                    float g_ca_now = 0.0f;
+                    if (is_pre && g_ca_bac > 0.0f) {
+                        bap_tr *= d_bap;
+                        float V_tuft = max(tg_Vd[9][tid], max(tg_Vd[10][tid], tg_Vd[11][tid]));
+                        float m_inf = 1.0f / (1.0f + metal::fast::exp(-(V_tuft + 38.0f) / 3.5f));
+                        m_ca += a_mca * (m_inf - m_ca);
+                        float h_inf = (V_tuft > -38.0f) ? 0.0f : 1.0f;
+                        float tau_h = (V_tuft > -38.0f) ? 45.0f : 180.0f;
+                        h_ca += (dt / tau_h) * (h_inf - h_ca);
+                        g_ca_now = g_ca_bac * m_ca * bap_tr * h_ca;
+                    }
+#endif
                     float sum_gVd_mid = 0.0f;
                     const float Vinf_quiet = (BR_GLD * PYR_EL + BR_GDS * Vs_mid) * inv_quiet_d;
                     #pragma unroll
@@ -349,17 +384,26 @@ _LTM11_SPARSE_SOURCE = """
 
                         float gGb = (br < 4) ? gG_basal : 0.0f;
                         float vb0 = tg_Vd[br][tid];
+#if NBR >= 12
+                        float gCab = (br >= 9 && g_ca_now > 1e-6f && vb0 > -52.0f) ? g_ca_now : 0.0f;
+#else
+                        float gCab = 0.0f;
+#endif
                         float vb1;
-                        if (ga_b + gn_b + gGb < 1e-6f) {
+                        if (ga_b + gn_b + gGb + gCab < 1e-6f) {
                             vb1 = Vinf_quiet + (vb0 - Vinf_quiet) * exp_quiet_d;
                         } else {
                             float gNb = (gn_b > 1e-6f) ? (gn_b * lut_b_nmda(lut4, vb0)) : 0.0f;
-                            float gtot_d = g_quiet_d + ga_b + gNb + gGb;
-                            float Vinf_d = (BR_GLD * PYR_EL + (ga_b + gNb) * E_EXC + BR_GDS * Vs_mid + gGb * E_GABA) / gtot_d;
+                            float gtot_d = g_quiet_d + ga_b + gNb + gGb + gCab;
+                            float Vinf_d = (BR_GLD * PYR_EL + (ga_b + gNb) * E_EXC + gCab * 120.0f + BR_GDS * Vs_mid + gGb * E_GABA) / gtot_d;
                             vb1 = Vinf_d + (vb0 - Vinf_d) * metal::fast::exp(-dt * gtot_d);
                         }
                         tg_Vd[br][tid] = vb1;
+#if NBR >= 12
+                        float gb = (br < 4) ? g_sd_basal : ((br < 8) ? g_sd_obl : ((br == 8) ? g_sd_api : ((br == 9) ? g_sd_9_eff : ((br == 10) ? g_sd_10_eff : g_sd_11_eff))));
+#else
                         float gb = (br < 4) ? g_sd_basal : ((br < 8) ? g_sd_obl : ((br == 8) ? g_sd_api : g_sd_9_eff));
+#endif
                         sum_gVd_mid = fma(gb, 0.5f * (vb0 + vb1), sum_gVd_mid);
 
                         if (is_pre) {
@@ -393,7 +437,12 @@ _LTM11_SPARSE_SOURCE = """
                     if (is_pre && LEARN == 1) vs_pre_sum += min(Vs, -40.0f);
                     if (Vs0 < SPK_TH && Vs >= SPK_TH) {
                         atomic_fetch_add_explicit(&nE_at[cur], 1, memory_order_relaxed);
-                        if (is_pre) pred_spk++;
+                        if (is_pre) {
+                            pred_spk++;
+#if NBR >= 12
+                            bap_tr += 0.65f * (1.0f - bap_tr);
+#endif
+                        }
                         else if (is_teach) teach_spk++;
                     }
                 } else if (isPV) {
@@ -520,7 +569,7 @@ _LTM11_SPARSE_SOURCE = """
                             float r_use;
                             if (br < 4) {
                                 r_use = r_loc;
-                            } else if (br == 9 && tri_rule_mode == 2) {
+                            } else if (br >= 9 && tri_rule_mode == 2) {
                                 r_use = r_loc;
                             } else if (tri_rule_mode == 1 && (br == 5 || br == 6)) {
                                 r_use = mix(r_guarded, r_loc, mat);
@@ -534,7 +583,8 @@ _LTM11_SPARSE_SOURCE = """
                             dw = (eta_loc * br_sc[br] * err * dser_eff) * e;
                         }
                         float w_new = clamp(wv + dw, 0.0f, br_wcap[br]);
-                        if (w_prune > 0.0f && w_new < w_prune && S_obs < 0.5f) w_new = 0.0f;
+                        float wp_eff = (br >= 9) ? w_prune_api : w_prune;
+                        if (wp_eff > 0.0f && w_new < wp_eff && S_obs < 0.5f) w_new = 0.0f;
                         W_out[w_idx] = w_new;
                     }
                 }
@@ -577,6 +627,20 @@ _LTM11_SPARSE_KERNEL = mx.fast.metal_kernel(
     header=_MB_HEADER,
 )
 
+_MB_HEADER_12 = _MB_HEADER + "\n#undef NBR\n#define NBR 12\n"
+
+_LTM13_SEG_KERNEL = mx.fast.metal_kernel(
+    name="hh13_ltm_seg_apical_v1",
+    input_names=[
+        "lut", "iprm", "fprm", "st_in", "W_in", "p9_in", "ibg", "di_prm", "targets",
+        "bin_act_cnt", "bin_act_ch", "bin_act_br", "bin_act_val", "bin_di_drv",
+        "w_elig_cnt", "w_elig_ch", "w_elig_br", "w_elig_val", "w_elig_eta", "w_elig_mat",
+    ],
+    output_names=["st_out", "W_out", "p9_out", "out_pred_spk", "out_teach_spk", "out_n_plateaus"],
+    source=_LTM11_SPARSE_SOURCE,
+    header=_MB_HEADER_12,
+)
+
 
 class FiveAreaHHCortex(MultiCoreHHCortex):
     """5-Area Biophysical HH Cortex (Exp 15: Familiarity-Gated DI, Mature Trigrams, 256-ch Item STM, BOS)."""
@@ -606,7 +670,9 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
         hab_tau_s: float = 15.0,
         hab_deplete: float = 0.35,
         extra_stm_ch: int = 0,
+        n_branches: int = 10,
     ):
+        self.n_branches = int(n_branches)
         self.use_conj_tri = bool(use_conj_tri)
         self.use_conj_4g = bool(use_conj_4g)
         self.use_semantic = bool(use_semantic)
@@ -754,7 +820,7 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
 
         Vs0, Vd0, m0, h0, n0, pM0 = pyr_resting_state()
         Vpv0, hpv0, npv0 = pv_resting_state()
-        E_SLEN = 12 + 3 * N_BRANCH
+        E_SLEN = 12 + 3 * self.n_branches
         MC_SLEN = NE_MC * E_SLEN + (NI_MC + NI_DEND) * 4 + 1
         lst = np.zeros(self.p_ltm * MC_SLEN, dtype=np.float32)
         for g in range(self.p_ltm):
@@ -769,7 +835,7 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
                 lst[o + 9] = seed_u32.view(np.float32)
                 lst[o + 10] = 0.0
                 lst[o + 11] = 0.004  # initial slow postsynaptic teaching-burst baseline rho_burst (~1/256)
-                lst[o + 12:o + 12 + N_BRANCH] = Vd0
+                lst[o + 12:o + 12 + self.n_branches] = Vd0
             bi = mc_off + NE_MC * E_SLEN
             for j in range(NI_MC + NI_DEND):
                 o = bi + j * 4
@@ -978,7 +1044,8 @@ class FiveAreaHHCortex(MultiCoreHHCortex):
                         self.fam_f[cols] = f_prev + fam_inc * x_f * (1.0 - f_prev)
                         self.fam_t[cols] = t_now
 
-            self.word_clock += 1
+            if do_learn:
+                self.word_clock += 1
 
         if not do_learn:
             return bin_cnt, bin_ch, bin_br, bin_val, bin_di_drv, z_i, z_i, z_i, z_f, z_f, z_f
