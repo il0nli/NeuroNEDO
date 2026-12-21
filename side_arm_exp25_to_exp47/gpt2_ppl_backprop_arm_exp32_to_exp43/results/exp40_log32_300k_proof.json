@@ -1,0 +1,158 @@
+{
+  "args": {
+    "n_train": 300000,
+    "n_val": 20000,
+    "readers": 16,
+    "hidden": 512,
+    "feat": 128,
+    "epochs": 1,
+    "vleak": 250000.0,
+    "eps_pv": 0.04,
+    "th0_l5": -0.55,
+    "l5_gain": 5.5,
+    "th_scale": 30.0,
+    "beta_log": 40.0,
+    "sigma_ou": 1.8,
+    "k_shunt": 0.5,
+    "g_sh_max": 0.14,
+    "tag": "300k_proof"
+  },
+  "total_s": 191.2,
+  "n_hh": 34816,
+  "epochs": [
+    {
+      "epoch": 1,
+      "ep_s": 183.3,
+      "wps": 1636.7,
+      "inv": {
+        "max_q_bq_diff": 0.0,
+        "max_wr_bwr_diff": 0.0,
+        "max_wf_bwf_diff": 0.0,
+        "min_synapse": 0.0
+      },
+      "best_al": 0.45,
+      "p2": {
+        "n_scored": 18626,
+        "n_stories": 125,
+        "top1": 33.93,
+        "top5": 57.83,
+        "nll": 3.5495,
+        "ppl": 34.8,
+        "z0_pct": 14.4,
+        "active_ppl": 13.63,
+        "silent_nll": 9.117,
+        "known_t1": 35.18,
+        "known_ppl": 32.41,
+        "unk_t1": 26.2,
+        "unk_ppl": 53.87,
+        "pron_1v1": 83.6,
+        "pron_bal": 83.2,
+        "pron_cued": 84.2,
+        "pron_uncued": 81.9,
+        "n_pron": 1161,
+        "name_auc": 74.9,
+        "n_name": 539
+      },
+      "twopool": {
+        "n_scored": 18626,
+        "n_stories": 125,
+        "top1": 39.53,
+        "top5": 65.0,
+        "nll": 2.9777,
+        "ppl": 19.64,
+        "z0_pct": 0.0,
+        "active_ppl": 0.0,
+        "silent_nll": 0.0,
+        "known_t1": 41.55,
+        "known_ppl": 17.84,
+        "unk_t1": 27.05,
+        "unk_ppl": 35.55,
+        "pron_1v1": 80.4,
+        "pron_bal": 80.2,
+        "pron_cued": 80.1,
+        "pron_uncued": 81.2,
+        "n_pron": 1161,
+        "name_auc": 80.3,
+        "n_name": 539
+      },
+      "vs_mkn3": {
+        "delta_nll": -0.0257,
+        "ci95_nll": [
+          -0.0414,
+          -0.0101
+        ],
+        "p_nll_better": 1.0,
+        "delta_top1_pp": 2.78,
+        "ci95_top1_pp": [
+          2.34,
+          3.2
+        ],
+        "p_t1_better": 1.0
+      },
+      "vs_cache": {
+        "delta_nll": 0.0707,
+        "ci95_nll": [
+          0.0525,
+          0.0888
+        ],
+        "p_nll_better": 0.0,
+        "delta_top1_pp": 2.24,
+        "ci95_top1_pp": [
+          1.84,
+          2.64
+        ],
+        "p_t1_better": 1.0
+      },
+      "p2_vs_mkn3": {
+        "delta_nll": 0.5462,
+        "ci95_nll": [
+          0.5117,
+          0.5833
+        ],
+        "p_nll_better": 0.0,
+        "delta_top1_pp": -2.82,
+        "ci95_top1_pp": [
+          -3.53,
+          -2.14
+        ],
+        "p_t1_better": 0.0
+      },
+      "p2_vs_cache": {
+        "delta_nll": 0.6426,
+        "ci95_nll": [
+          0.6097,
+          0.6785
+        ],
+        "p_nll_better": 0.0,
+        "delta_top1_pp": -3.36,
+        "ci95_top1_pp": [
+          -4.02,
+          -2.7
+        ],
+        "p_t1_better": 0.0
+      }
+    }
+  ],
+  "prose": [
+    {
+      "prompt": "once upon a time , there was a little girl named lily .",
+      "text": "once upon a time, there was a little girl named lily. she was very happy and started to feel better. he was very curious. she wanted to see his friends. then on the ground. he thought it was too! lily smiled and said, lily and max went home to eat. suddenly, she could see it better, so, he decided he wanted to help the rock to her mom and dad s friend. <eos>"
+    },
+    {
+      "prompt": "one day , a big dog named max went to the park .",
+      "text": "one day, a big dog named max went to the park. his friends. <eos>"
+    },
+    {
+      "prompt": "tom was very sad because he lost his favorite toy .",
+      "text": "tom was very sad because he lost his favorite toy. he wanted to take a big box, timmy saw a butterfly flew away. <eos>"
+    },
+    {
+      "prompt": "mom said , it is time to go to bed .",
+      "text": "mom said, it is time to go to bed. <eos>"
+    },
+    {
+      "prompt": "a little bird sat on a big tree and began to sing .",
+      "text": "a little bird sat on a big tree and began to sing. they lived happily ever after. <eos>"
+    }
+  ]
+}

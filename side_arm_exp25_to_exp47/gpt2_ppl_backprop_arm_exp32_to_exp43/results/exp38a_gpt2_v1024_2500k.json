@@ -1,0 +1,54 @@
+{
+  "gpt2_4L_256d_best": {
+    "params": 3716608,
+    "time_s": 76.3,
+    "metrics": {
+      "n_scored": 18693,
+      "n_stories": 125,
+      "top1": 54.01,
+      "top5": 81.21,
+      "nll": 1.8502,
+      "ppl": 6.36,
+      "z0_pct": 0.0,
+      "active_ppl": 0.0,
+      "silent_nll": 0.0,
+      "known_t1": 55.54,
+      "known_ppl": 5.86,
+      "unk_t1": 44.12,
+      "unk_ppl": 10.86,
+      "pron_1v1": 95.7,
+      "pron_bal": 95.7,
+      "pron_cued": 97.3,
+      "pron_uncued": 91.6,
+      "n_pron": 1161,
+      "name_auc": 99.2,
+      "n_name": 539
+    }
+  },
+  "gpt2_6L_384d_best": {
+    "params": 11483136,
+    "time_s": 165.1,
+    "metrics": {
+      "n_scored": 18693,
+      "n_stories": 125,
+      "top1": 51.59,
+      "top5": 79.01,
+      "nll": 1.9738,
+      "ppl": 7.2,
+      "z0_pct": 0.0,
+      "active_ppl": 0.0,
+      "silent_nll": 0.0,
+      "known_t1": 53.17,
+      "known_ppl": 6.63,
+      "unk_t1": 41.31,
+      "unk_ppl": 12.27,
+      "pron_1v1": 94.2,
+      "pron_bal": 94.3,
+      "pron_cued": 95.2,
+      "pron_uncued": 91.6,
+      "n_pron": 1161,
+      "name_auc": 98.3,
+      "n_name": 539
+    }
+  }
+}

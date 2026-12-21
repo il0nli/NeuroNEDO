@@ -1,0 +1,159 @@
+{
+  "args": {
+    "n_train": 300000,
+    "n_val": 20000,
+    "readers": 16,
+    "hidden": 512,
+    "feat": 128,
+    "epochs": 1,
+    "vleak": 250000.0,
+    "eps_pv": 0.025,
+    "th0_l5": 0.2,
+    "l5_gain": 4.5,
+    "th_scale": 20.0,
+    "beta_log": 0.45,
+    "r_ceil": 420.0,
+    "sigma_ou": 0.0,
+    "k_shunt": 0.5,
+    "g_sh_max": 0.14,
+    "tag": "q6_64cell_300k"
+  },
+  "total_s": 197.7,
+  "n_hh": 67584,
+  "epochs": [
+    {
+      "epoch": 1,
+      "ep_s": 189.4,
+      "wps": 1584.6,
+      "inv": {
+        "max_q_bq_diff": 0.0,
+        "max_wr_bwr_diff": 0.0,
+        "max_wf_bwf_diff": 0.0,
+        "min_synapse": 0.0
+      },
+      "best_al": 0.55,
+      "p2": {
+        "n_scored": 18626,
+        "n_stories": 125,
+        "top1": 39.0,
+        "top5": 64.86,
+        "nll": 2.9687,
+        "ppl": 19.47,
+        "z0_pct": 7.68,
+        "active_ppl": 11.24,
+        "silent_nll": 9.568,
+        "known_t1": 40.66,
+        "known_ppl": 17.74,
+        "unk_t1": 28.78,
+        "unk_ppl": 34.57,
+        "pron_1v1": 91.7,
+        "pron_bal": 91.7,
+        "pron_cued": 93.3,
+        "pron_uncued": 87.3,
+        "n_pron": 1161,
+        "name_auc": 91.3,
+        "n_name": 539
+      },
+      "twopool": {
+        "n_scored": 18626,
+        "n_stories": 125,
+        "top1": 41.09,
+        "top5": 68.03,
+        "nll": 2.7783,
+        "ppl": 16.09,
+        "z0_pct": 0.0,
+        "active_ppl": 0.0,
+        "silent_nll": 0.0,
+        "known_t1": 43.02,
+        "known_ppl": 14.59,
+        "unk_t1": 29.17,
+        "unk_ppl": 29.44,
+        "pron_1v1": 90.1,
+        "pron_bal": 90.2,
+        "pron_cued": 91.7,
+        "pron_uncued": 85.9,
+        "n_pron": 1161,
+        "name_auc": 90.7,
+        "n_name": 539
+      },
+      "vs_mkn3": {
+        "delta_nll": -0.225,
+        "ci95_nll": [
+          -0.2438,
+          -0.2062
+        ],
+        "p_nll_better": 1.0,
+        "delta_top1_pp": 4.34,
+        "ci95_top1_pp": [
+          3.81,
+          4.87
+        ],
+        "p_t1_better": 1.0
+      },
+      "vs_cache": {
+        "delta_nll": -0.1286,
+        "ci95_nll": [
+          -0.1466,
+          -0.1101
+        ],
+        "p_nll_better": 1.0,
+        "delta_top1_pp": 3.81,
+        "ci95_top1_pp": [
+          3.33,
+          4.27
+        ],
+        "p_t1_better": 1.0
+      },
+      "p2_vs_mkn3": {
+        "delta_nll": -0.0346,
+        "ci95_nll": [
+          -0.065,
+          -0.0031
+        ],
+        "p_nll_better": 0.9855,
+        "delta_top1_pp": 2.25,
+        "ci95_top1_pp": [
+          1.53,
+          2.94
+        ],
+        "p_t1_better": 1.0
+      },
+      "p2_vs_cache": {
+        "delta_nll": 0.0618,
+        "ci95_nll": [
+          0.0354,
+          0.0897
+        ],
+        "p_nll_better": 0.0,
+        "delta_top1_pp": 1.72,
+        "ci95_top1_pp": [
+          1.06,
+          2.36
+        ],
+        "p_t1_better": 1.0
+      }
+    }
+  ],
+  "prose": [
+    {
+      "prompt": "once upon a time , there was a little girl named lily .",
+      "text": "once upon a time, there was a little girl named lily. she was very happy. she loved to play with her toys. he loved to play with her. one day, while he was done, lily s kite. the triangle and her friends. one day, lily said. they were proud of her toys. <eos>"
+    },
+    {
+      "prompt": "one day , a big dog named max went to the park .",
+      "text": "one day, a big dog named max went to the park. when he got the line. he had no food to the park. she saw a big, beautiful butterfly. she wanted to show everyone to enjoy the wild purse. <eos>"
+    },
+    {
+      "prompt": "tom was very sad because he lost his favorite toy .",
+      "text": "tom was very sad because he lost his favorite toy. he had lots of fun. one day, they found a big, with his mom. but the little girl said, i will help you. he nodded. he said goodbye to the store. she was so happy. he was so happy. he didn t know how to be the best. mom said, yes, i m sorry. he said, yes, you are not ready to the playground"
+    },
+    {
+      "prompt": "mom said , it is time to go to bed .",
+      "text": "mom said, it is time to go to bed. you can have a small toy from the fire and a big red table. then, the triangle was not happy. they both smiled and he was happy to take the kite and a string. <eos>"
+    },
+    {
+      "prompt": "a little bird sat on a big tree and began to sing .",
+      "text": "a little bird sat on a big tree and began to sing. she could have a big box. she is to be careful and have fun. they were happy. <eos>"
+    }
+  ]
+}
