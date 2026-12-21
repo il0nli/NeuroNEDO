@@ -42,6 +42,7 @@ from hh_cortex_lm.cortex_5area import (
     NE_MC, NI_MC, NI_DEND, TG_MC, MAX_ACT_BIN, MAX_ELIG_W,
 )
 from hh_cortex_lm.neurons import SYN_PARAMS
+from hh_cortex_lm.checkpoint import save_modules
 from experiments.exp01_stm_ltm_plasticity import load_tinystories, COMMON_NAMES
 from experiments.exp04_code_sparsity_graded import decode_reverse_cosine
 from experiments.exp08_disjoint_calibrated_hh import build_disjoint_minicolumn_code
@@ -57,6 +58,7 @@ def main():
     ap.add_argument("--g-ca-bac", type=float, default=0.006)
     ap.add_argument("--ca1-init", type=float, default=0.065)
     ap.add_argument("--ca1-gain", type=float, default=1.10)
+    ap.add_argument("--save-weights", metavar="PATH", help="write the trained state to this .npz right after training")
     args = ap.parse_args()
 
     is_80k = (args.scale == "80k")
@@ -406,11 +408,19 @@ def main():
         tg = C[chunk] > 0.5
         t_b += int(((ts >= kw["burst_th"]) & tg).sum()); t_p += int(tg.sum())
         t_f += int(((ts >= kw["burst_th"]) & (~tg)).sum()); t_n += int((~tg).sum())
-        if is_80k and (i + len(chunk)) % 20480 == 0:
+        if (i + len(chunk)) % (20480 if is_80k else 2048) == 0:
             el = time.perf_counter() - t0
             print(f"    ... {i+len(chunk):,}/{n_train:,} words ({(i+len(chunk))/el:.1f} w/s) | L4={l4.n_allocated_post}/{l4.n_allocated_ant} | Ovfl={l5_cortex.overflow_bins}/{l5_cortex.overflow_elig} maxAct={l5_cortex.max_act_seen}")
 
     t_tr = time.perf_counter() - t0
+    if args.save_weights:
+        skipped = save_modules(
+            args.save_weights,
+            dict(l4=l4, l23_sheet=l23_sheet, hatl=hatl, eater=eater, hipp=hipp, l5=l5_cortex),
+            vocab=np.array(vocab), word_codes=C, words_trained=len(train_ids),
+            branch10_channels=[ch_wm_0, ch_at_1], branch11_channels=[ch_sc_0, ch_ca1_1],
+        )
+        print(f"  Saved trained state to {args.save_weights} (not saved: {skipped or 'nothing'})")
     wps = len(train_ids) / t_tr
     b_pct = 100.0 * t_b / max(1, t_p)
     fp_pct = 100.0 * t_f / max(1, t_n)

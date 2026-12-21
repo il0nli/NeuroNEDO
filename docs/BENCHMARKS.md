@@ -135,3 +135,6 @@ Same uncoupled 2-compartment pyramidal step (`full_rl_direct`, `dt = 0.10 ms`, `
 - **N1 PASS** (no CPU fallback). **N2 FAIL:** 6 of 8 cells have the wrong spike count. **N3 FAIL:** about `20×` slower than Adreno at best. **The NPU is not adopted.**
 - Turning the `fp16` option off gave the same wrong counts at the same speed, so it did not provide `float32` arithmetic here. Half precision resolves only about `0.03 mV` near `-65 mV`, which is a likely cause of the missed spikes; this was not isolated further.
 - This is the NPU's easy case: it leaves out synapses, spike exchange and plasticity.
+
+### Note recorded before the P5 run (2026-12-21)
+P5 runs the shipped kernels unedited, because the Mac log it is compared with used them too. They contain a known race: in the L4, hierarchical ATL, ripple and FEF kernels, thread 0 can clear a 2-slot spike counter before slower threads have read it (found on `feature/flow-recorder`; confirmed here by reading the source). P5 is therefore one sample from a slightly non-deterministic model, and its criteria are unchanged.
