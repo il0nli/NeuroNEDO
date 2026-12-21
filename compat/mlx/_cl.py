@@ -57,6 +57,9 @@ def _str(f, h, key):
 class Runtime:
     """One context + one in-order queue on the first native GPU (OpenCLOn12 only as a last resort)."""
 
+    dialect = "opencl"
+    default_opts = "-cl-std=CL1.2"
+
     def __init__(self):
         n = _u32()
         check(_GetPlatformIDs(0, None, C.byref(n)), "clGetPlatformIDs")

@@ -1,4 +1,4 @@
-"""Translate the Metal Shading Language subset used by this repo into OpenCL C 1.2.
+"""Translate the Metal Shading Language subset used by this repo into OpenCL C 1.2 or CUDA C++.
 
 Only the dialect that appears in src/hh_cortex_lm is handled: address-space keywords, `thread T &x`
 reference parameters, `template <int M>` helpers, relaxed atomics and threadgroup barriers.
@@ -107,12 +107,66 @@ def _header(h: str, insts: dict) -> str:
     return "".join(out)
 
 
-def translate(name, header, source, inputs, outputs, template, exp_fn="exp", wg=0):
+CUDA_PRELUDE = """
+typedef unsigned int uint;
+#define atomic_int  int
+#define atomic_uint uint
+#define memory_order_relaxed 0
+#define MT_FN __device__ __forceinline__
+template <class T> MT_FN T atomic_load_explicit(T* p, int) { return *(volatile T*)p; }
+template <class T, class V> MT_FN void atomic_store_explicit(T* p, V v, int) { *(volatile T*)p = (T)v; }
+template <class T, class V> MT_FN T atomic_fetch_add_explicit(T* p, V v, int) { return atomicAdd(p, (T)v); }
+template <class T, class V> MT_FN T atomic_fetch_or_explicit(T* p, V v, int) { return atomicOr(p, (T)v); }
+template <class T, class V> MT_FN T atomic_exchange_explicit(T* p, V v, int) { return atomicExch(p, (T)v); }
+MT_FN float mix(float a, float b, float t) { return a + (b - a) * t; }
+MT_FN float4 mix(float4 a, float4 b, float t) {
+    return make_float4(mix(a.x, b.x, t), mix(a.y, b.y, t), mix(a.z, b.z, t), mix(a.w, b.w, t));
+}
+MT_FN float clamp(float x, float lo, float hi) { return fminf(fmaxf(x, lo), hi); }
+MT_FN int popcount(uint x) { return __popc(x); }
+MT_FN int ctz(uint x) { return x ? __ffs((int)x) - 1 : 32; }
+template <class T> MT_FN T mt_bits(float u);
+template <> MT_FN uint mt_bits<uint>(float u) { return __float_as_uint(u); }
+template <class T> MT_FN T mt_bits(uint u);
+template <> MT_FN float mt_bits<float>(uint u) { return __uint_as_float(u); }
+"""
+
+
+def _translate_cuda(name, header, source, inputs, outputs, tdict):
+    """CUDA C++ already has references, templates and constexpr, so only names and address spaces change."""
+    def tok(s):
+        s = re.sub(r"\bmetal::fast::exp\b", "expf", s)
+        s = re.sub(r"\bmetal::", "", s)
+        s = re.sub(r"\bas_type<", "mt_bits<", s)
+        s = re.sub(r"\bthreadgroup_barrier\s*\([^)]*\)", "__syncthreads()", s)
+        s = re.sub(r"\bthreadgroup\b", "__shared__", s)
+        s = re.sub(r"\bdevice\s+", "", s)
+        s = re.sub(r"\bthread\s+", "", s)
+        return re.sub(r"\binline\b", "__device__ inline", s)
+
+    defs = "".join(f"#define {k} {v}\n" for k, v in tdict.items())
+    args = [f"const {_CTYPES[t]}* {n}" for n, t in inputs] + [f"{_CTYPES[t]}* {n}" for n, t in outputs]
+    pre = "".join(
+        f"    const uint3 {v} = make_uint3({x}, 0u, 0u);\n"
+        for v, x in (
+            ("thread_position_in_grid", "blockIdx.x * blockDim.x + threadIdx.x"),
+            ("thread_position_in_threadgroup", "threadIdx.x"),
+            ("threadgroup_position_in_grid", "blockIdx.x"),
+        )
+        if re.search(rf"\b{v}\b", source)
+    )
+    return (f'{CUDA_PRELUDE}\n{tok(header)}\n{defs}\nextern "C" __global__ void {name}(\n    '
+            + ",\n    ".join(args) + f"\n) {{\n{pre}{tok(source)}\n}}\n")
+
+
+def translate(name, header, source, inputs, outputs, template, exp_fn="exp", wg=0, dialect="opencl"):
     """inputs/outputs: [(arg_name, numpy_dtype_name)]; template: [(name, value)]."""
     header, source = strip_comments(header), strip_comments(source)
     if os.environ.get("MLXCL_DEMOTE", "1") == "1":
         source = _demote_private(source)
     tdict = {k: int(v) for k, v in template}
+    if dialect == "cuda":
+        return _translate_cuda(name, header, source, inputs, outputs, tdict)
     insts: dict = {}
 
     def inst(m):

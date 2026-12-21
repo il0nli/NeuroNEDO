@@ -46,10 +46,10 @@ _FUSED_HIER_ATL_SOURCE = """
     const bool isE  = active_t && (lid < NE);
     const bool isPV = active_t && (lid >= NE);
 
-    threadgroup atomic_int nE_at[3][2];
-    threadgroup atomic_int nI_at[3][2];
+    threadgroup atomic_int nE_at[3][4];
+    threadgroup atomic_int nI_at[3][4];
     // Real-time dt=0.10 ms double-buffered spike-by-spike SRAM bus (saves 1 barrier per 0.10ms step!)
-    threadgroup int   tg_atl_spk[2][NE];
+    threadgroup int   tg_atl_spk[4][NE];
     threadgroup float tg_wbuf[NE];
     threadgroup float tg_wscale;
     // Cross-word causal concept traces for ATL-Pred-96 (strictly from PREVIOUS word w-1!)
@@ -145,6 +145,8 @@ _FUSED_HIER_ATL_SOURCE = """
         tg_prev_wm[tid]  = st_in[tr_base + NE + tid];
         tg_atl_spk[0][tid] = 0;
         tg_atl_spk[1][tid] = 0;
+        tg_atl_spk[2][tid] = 0;
+        tg_atl_spk[3][tid] = 0;
         tg_atl_post_cnt[tid] = 0;
     }
     if (tid < 3u) {
@@ -152,6 +154,10 @@ _FUSED_HIER_ATL_SOURCE = """
         atomic_store_explicit(&nI_at[tid][0], 0, memory_order_relaxed);
         atomic_store_explicit(&nE_at[tid][1], 0, memory_order_relaxed);
         atomic_store_explicit(&nI_at[tid][1], 0, memory_order_relaxed);
+        atomic_store_explicit(&nE_at[tid][2], 0, memory_order_relaxed);
+        atomic_store_explicit(&nI_at[tid][2], 0, memory_order_relaxed);
+        atomic_store_explicit(&nE_at[tid][3], 0, memory_order_relaxed);
+        atomic_store_explicit(&nI_at[tid][3], 0, memory_order_relaxed);
     }
     threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
 
@@ -248,13 +254,13 @@ _FUSED_HIER_ATL_SOURCE = """
             }
 
             for (int kb = 0; kb < b_steps; kb++) {
-                int cur = s_idx & 1;
-                int nxt = cur ^ 1;
+                int cur = s_idx & 3;
+                int clr = (s_idx + 2) & 3;  // never the slot slower threads may still be reading
                 if (tid < 3u) {
-                    atomic_store_explicit(&nE_at[tid][nxt], 0, memory_order_relaxed);
-                    atomic_store_explicit(&nI_at[tid][nxt], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nE_at[tid][clr], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nI_at[tid][clr], 0, memory_order_relaxed);
                 }
-                if (tid < (uint)NE) tg_atl_spk[nxt][tid] = 0;
+                if (tid < (uint)NE) tg_atl_spk[clr][tid] = 0;
 
                 if (isE) {
                     gG *= dG;
@@ -481,8 +487,8 @@ _ATL96_RIPPLE_SOURCE = """
     const bool isE  = tid < (uint)NE;
     const bool isPV = (tid >= (uint)NE && tid < (uint)(NE + NI));
 
-    threadgroup atomic_int nE_at[2];
-    threadgroup atomic_int nI_at[2];
+    threadgroup atomic_int nE_at[4];
+    threadgroup atomic_int nI_at[4];
     threadgroup float tg_wbuf[NE];
     threadgroup float tg_wscale;
 
@@ -518,6 +524,10 @@ _ATL96_RIPPLE_SOURCE = """
         atomic_store_explicit(&nI_at[0], 0, memory_order_relaxed);
         atomic_store_explicit(&nE_at[1], 0, memory_order_relaxed);
         atomic_store_explicit(&nI_at[1], 0, memory_order_relaxed);
+        atomic_store_explicit(&nE_at[2], 0, memory_order_relaxed);
+        atomic_store_explicit(&nI_at[2], 0, memory_order_relaxed);
+        atomic_store_explicit(&nE_at[3], 0, memory_order_relaxed);
+        atomic_store_explicit(&nI_at[3], 0, memory_order_relaxed);
     }
     threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
 
@@ -545,11 +555,11 @@ _ATL96_RIPPLE_SOURCE = """
             int n_st = (phase == 0) ? steps_a : steps_b;
             float drv = (phase == 0) ? drvA : drvB;
             for (int k = 0; k < n_st; k++) {
-                int cur = s_idx & 1;
-                int nxt = cur ^ 1;
+                int cur = s_idx & 3;
+                int clr = (s_idx + 2) & 3;  // never the slot slower threads may still be reading
                 if (tid == 0) {
-                    atomic_store_explicit(&nE_at[nxt], 0, memory_order_relaxed);
-                    atomic_store_explicit(&nI_at[nxt], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nE_at[clr], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nI_at[clr], 0, memory_order_relaxed);
                 }
                 if (isE && (k % 50 == 0) && drv > 1e-5f) {
                     gA += drv * ampa_g;
