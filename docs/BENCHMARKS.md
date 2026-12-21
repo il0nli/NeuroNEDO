@@ -110,7 +110,7 @@ A failed criterion is reported as failed. P2–P4 must pass before P5 is interpr
 | **P2** single-cell parity | Counts equal Mac in all 16 cells at `dt = 0.025 / 0.05 / 0.10`; at `0.025`: `0` discrepancies, max error `0.966 ms` (Mac `0.960`), `Vd` RMSE `0.382 mV` (Mac `0.382`) | **PASS** |
 | **P3** coupled parity (`dt = 0.10`) | vs RK4: E `0.66%`, PV `1.50%`, hold `5.89%` (gate `10%`, met). vs Mac: E `11.97` vs `12.61 Hz` = **`5.07%`**, PV `1.84%`, hold `1.28%` (gate `2%`, **missed on E**) | **FAIL** |
 | **P4** determinism | Bit-identical repeat | **PASS** |
-| **P5** full Exp 24a `16k` | Not run yet | — |
+| **P5** full Exp 24a `16k` | Numbers within limits; interpret with care because P3 failed | `33.99%` Top-1 (`0.15 pp` below the Mac range), `27.21` LinPPL (`0.31` above it), `0/0` overflow, order-invariance `0.00/0.00`; unfixed kernels, one run |
 
 - **P3 stays a FAIL as registered.** Post-hoc diagnosis: the `2%` limit was tighter than this network's own rounding sensitivity. Changing only the backend's `exp` variant and fast-math flags, with the same circuit and seed, moved E over `11.91–13.13 Hz`, PV over `35.73–37.20 Hz` and hold over `15.22–15.61`; the Mac values (`12.61 / 36.51 / 15.41`) lie inside all three ranges. That is consistent with rounding differences and does not suggest a translation error, but it was measured on one circuit seed.
 - **Dispatch splitting is exact:** cutting the five long Exp 24 kernels at word boundaries reproduced the unsplit state bit for bit in training mode (8 state arrays, 48 words).
