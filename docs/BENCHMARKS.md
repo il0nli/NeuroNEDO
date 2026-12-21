@@ -138,3 +138,25 @@ Same uncoupled 2-compartment pyramidal step (`full_rl_direct`, `dt = 0.10 ms`, `
 
 ### Note recorded before the P5 run (2026-12-21)
 P5 runs the shipped kernels unedited, because the Mac log it is compared with used them too. They contain a known race: in the L4, hierarchical ATL, ripple and FEF kernels, thread 0 can clear a 2-slot spike counter before slower threads have read it (found on `feature/flow-recorder`; confirmed here by reading the source). P5 is therefore one sample from a slightly non-deterministic model, and its criteria are unchanged.
+
+---
+
+## Pre-Registration — Spike-Counter and Astrocyte Race Fix (`fix/race-and-cuda`, 2026-12-21)
+Two data races make repeated identical kernel calls occasionally differ. **(a)** In the 14 kernels with one barrier per step, thread 0 clears a 2-slot counter that slower threads may still be reading; fixed with the 4-slot ring that L5 and CA3-CA1 already use. **(b)** In the four STM/sheet/coupled kernels, thread 0 rewrites `fr_s` in the phase in which other threads read it; fixed by reading it one barrier earlier. No equation, parameter or barrier count changes. Recorded before testing:
+- **R1:** on inputs captured from a real Exp 24 run, each Exp 24 kernel returns bit-identical outputs in `60/60` repeats.
+- **R2:** the fixed output equals the most common output of the unfixed kernel on the same inputs.
+- **R3:** all `23` kernels compile, and Step 1 criteria P2 and P4 still pass.
+
+### Results (2026-12-21, Adreno X2-85, compat OpenCL backend)
+
+| Criterion | Result |
+| :--- | :--- |
+| R1: 60/60 bit-identical repeats | **PASS**, all 7 Exp 24 kernels |
+| R2: fixed output = unfixed most common output | **PASS**, all 7 kernels (same hashes) |
+| R3: compile, P2, P4 | **PASS** (23/23; P2 spike counts equal the Mac's; P4 repeat bit-identical) |
+
+- **The repeat test alone does not show the bug.** On these inputs the unfixed kernels were also 60/60 identical, so R1 and R2 show only that the fix is harmless here.
+- **Forced-delay test (added after pre-registration).** `check_determinism.py stress` slows some threads after every barrier in the word loop; a race-free kernel cannot change. The unfixed `hh_fused_hier_atl96_v1` changed; all 7 fixed kernels did not. The unfixed L4, ripple and FEF kernels did not change under this test either, so for those the race is established by reading the source, not by reproducing it here.
+- The test covers the 7 Exp 24 kernels. The other edited kernels got the same change and compile, but were not repeat-tested (the coupled kernel is covered by P4).
+- P3 (coupled rates vs the Mac) still fails with the same numbers as before the fix (E 5.07% off).
+- Not yet run on Apple Silicon. Exp 24 results recorded before this fix used the unfixed kernels, so a new baseline is needed before comparing against them.

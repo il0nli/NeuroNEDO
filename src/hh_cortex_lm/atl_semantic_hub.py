@@ -46,8 +46,8 @@ _ATL_STEP_SOURCE = """
     const bool isE  = tid < (uint)NE;
     const bool isPV = (tid >= (uint)NE && tid < (uint)(NE + NI));
 
-    threadgroup atomic_int nE_at[2];
-    threadgroup atomic_int nI_at[2];
+    threadgroup atomic_int nE_at[4];
+    threadgroup atomic_int nI_at[4];
     threadgroup float tg_wbuf[NE];
     threadgroup float tg_wscale;
 
@@ -120,6 +120,10 @@ _ATL_STEP_SOURCE = """
         atomic_store_explicit(&nI_at[0], 0, memory_order_relaxed);
         atomic_store_explicit(&nE_at[1], 0, memory_order_relaxed);
         atomic_store_explicit(&nI_at[1], 0, memory_order_relaxed);
+        atomic_store_explicit(&nE_at[2], 0, memory_order_relaxed);
+        atomic_store_explicit(&nI_at[2], 0, memory_order_relaxed);
+        atomic_store_explicit(&nE_at[3], 0, memory_order_relaxed);
+        atomic_store_explicit(&nI_at[3], 0, memory_order_relaxed);
     }
     threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
 
@@ -178,11 +182,11 @@ _ATL_STEP_SOURCE = """
             }
 
             for (int kb = 0; kb < b_steps; kb++) {
-                int cur = s_idx & 1;
-                int nxt = cur ^ 1;
+                int cur = s_idx & 3;
+                int clr = (s_idx + 2) & 3;  // never the slot slower threads may still be reading
                 if (tid == 0) {
-                    atomic_store_explicit(&nE_at[nxt], 0, memory_order_relaxed);
-                    atomic_store_explicit(&nI_at[nxt], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nE_at[clr], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nI_at[clr], 0, memory_order_relaxed);
                 }
 
                 if (isE) {
@@ -332,8 +336,8 @@ _ATL_RIPPLE_SOURCE = """
     const bool isE  = tid < (uint)NE;
     const bool isPV = (tid >= (uint)NE && tid < (uint)(NE + NI));
 
-    threadgroup atomic_int nE_at[2];
-    threadgroup atomic_int nI_at[2];
+    threadgroup atomic_int nE_at[4];
+    threadgroup atomic_int nI_at[4];
     threadgroup float tg_wbuf[NE];
     threadgroup float tg_wscale;
 
@@ -369,6 +373,10 @@ _ATL_RIPPLE_SOURCE = """
         atomic_store_explicit(&nI_at[0], 0, memory_order_relaxed);
         atomic_store_explicit(&nE_at[1], 0, memory_order_relaxed);
         atomic_store_explicit(&nI_at[1], 0, memory_order_relaxed);
+        atomic_store_explicit(&nE_at[2], 0, memory_order_relaxed);
+        atomic_store_explicit(&nI_at[2], 0, memory_order_relaxed);
+        atomic_store_explicit(&nE_at[3], 0, memory_order_relaxed);
+        atomic_store_explicit(&nI_at[3], 0, memory_order_relaxed);
     }
     threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
 
@@ -396,11 +404,11 @@ _ATL_RIPPLE_SOURCE = """
             int n_st = (phase == 0) ? steps_a : steps_b;
             float drv = (phase == 0) ? drvA : drvB;
             for (int k = 0; k < n_st; k++) {
-                int cur = s_idx & 1;
-                int nxt = cur ^ 1;
+                int cur = s_idx & 3;
+                int clr = (s_idx + 2) & 3;  // never the slot slower threads may still be reading
                 if (tid == 0) {
-                    atomic_store_explicit(&nE_at[nxt], 0, memory_order_relaxed);
-                    atomic_store_explicit(&nI_at[nxt], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nE_at[clr], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nI_at[clr], 0, memory_order_relaxed);
                 }
                 if (isE && (k % 50 == 0) && drv > 1e-5f) {
                     gA += drv * ampa_g;
@@ -513,8 +521,8 @@ _PFC_SEMWM_SOURCE = """
     const bool isE  = tid < (uint)NE;
     const bool isPV = (tid >= (uint)NE && tid < (uint)(NE + NI));
 
-    threadgroup atomic_int nE_at[2];
-    threadgroup atomic_int nI_at[2];
+    threadgroup atomic_int nE_at[4];
+    threadgroup atomic_int nI_at[4];
 
     const int W        = iprm[0];
     const int b_steps  = iprm[1];
@@ -552,6 +560,10 @@ _PFC_SEMWM_SOURCE = """
         atomic_store_explicit(&nI_at[0], 0, memory_order_relaxed);
         atomic_store_explicit(&nE_at[1], 0, memory_order_relaxed);
         atomic_store_explicit(&nI_at[1], 0, memory_order_relaxed);
+        atomic_store_explicit(&nE_at[2], 0, memory_order_relaxed);
+        atomic_store_explicit(&nI_at[2], 0, memory_order_relaxed);
+        atomic_store_explicit(&nE_at[3], 0, memory_order_relaxed);
+        atomic_store_explicit(&nI_at[3], 0, memory_order_relaxed);
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
 
@@ -569,11 +581,11 @@ _PFC_SEMWM_SOURCE = """
             float I_in = (isE && is_post && !is_eos) ? (min(1.5f, atl_hz / 45.0f) * wg * drv_gain) : 0.0f;
             int bspk = 0;
             for (int kb = 0; kb < b_steps; kb++) {
-                int cur = s_idx & 1;
-                int nxt = cur ^ 1;
+                int cur = s_idx & 3;
+                int clr = (s_idx + 2) & 3;  // never the slot slower threads may still be reading
                 if (tid == 0) {
-                    atomic_store_explicit(&nE_at[nxt], 0, memory_order_relaxed);
-                    atomic_store_explicit(&nI_at[nxt], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nE_at[clr], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nI_at[clr], 0, memory_order_relaxed);
                 }
                 if (isE) {
                     gn *= dN; gg *= dG;

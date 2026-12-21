@@ -29,8 +29,8 @@ _SEM_HH_SOURCE = """
     const int N = NE_SF + NI_SF;
     const device float4* lut4 = (const device float4*)lut;
 
-    threadgroup atomic_int nE_at[2];
-    threadgroup atomic_int nI_at[2];
+    threadgroup atomic_int nE_at[4];
+    threadgroup atomic_int nI_at[4];
 
     const int n_words = iprm[0];
     const int b_steps = iprm[1];
@@ -82,6 +82,10 @@ _SEM_HH_SOURCE = """
         atomic_store_explicit(&nI_at[0], 0, memory_order_relaxed);
         atomic_store_explicit(&nE_at[1], 0, memory_order_relaxed);
         atomic_store_explicit(&nI_at[1], 0, memory_order_relaxed);
+        atomic_store_explicit(&nE_at[2], 0, memory_order_relaxed);
+        atomic_store_explicit(&nI_at[2], 0, memory_order_relaxed);
+        atomic_store_explicit(&nE_at[3], 0, memory_order_relaxed);
+        atomic_store_explicit(&nI_at[3], 0, memory_order_relaxed);
     }
     threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
 
@@ -112,11 +116,11 @@ _SEM_HH_SOURCE = """
             int bin_spk = 0;
             bool is_pre = (b < pre_bins);
             for (int k = 0; k < b_steps; k++) {
-                int cur = step_idx & 1;
-                int nxt = cur ^ 1;
+                int cur = step_idx & 3;
+                int clr = (step_idx + 2) & 3;  // never the slot slower threads may still be reading
                 if (tid == 0) {
-                    atomic_store_explicit(&nE_at[nxt], 0, memory_order_relaxed);
-                    atomic_store_explicit(&nI_at[nxt], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nE_at[clr], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nI_at[clr], 0, memory_order_relaxed);
                 }
 
                 if (isE) {

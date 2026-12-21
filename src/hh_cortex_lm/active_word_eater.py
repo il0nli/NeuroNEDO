@@ -42,8 +42,8 @@ _FEF_WTA_SOURCE = """
     const bool isE  = tid < (uint)NE;
     const bool isPV = (tid >= (uint)NE && tid < (uint)(NE + NI));
 
-    threadgroup atomic_int nE_at[2];
-    threadgroup atomic_int nI_at[2];
+    threadgroup atomic_int nE_at[4];
+    threadgroup atomic_int nI_at[4];
 
     const int W       = iprm[0];
     const int n_steps = iprm[1];  // 30 ms / 0.10 ms = 300 steps per word (physically causal inside pre-window!)
@@ -74,6 +74,10 @@ _FEF_WTA_SOURCE = """
         atomic_store_explicit(&nI_at[0], 0, memory_order_relaxed);
         atomic_store_explicit(&nE_at[1], 0, memory_order_relaxed);
         atomic_store_explicit(&nI_at[1], 0, memory_order_relaxed);
+        atomic_store_explicit(&nE_at[2], 0, memory_order_relaxed);
+        atomic_store_explicit(&nI_at[2], 0, memory_order_relaxed);
+        atomic_store_explicit(&nE_at[3], 0, memory_order_relaxed);
+        atomic_store_explicit(&nI_at[3], 0, memory_order_relaxed);
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
 
@@ -92,11 +96,11 @@ _FEF_WTA_SOURCE = """
         int spk_cnt = 0;
 
         for (int s = 0; s < n_steps; s++) {
-            int cur = s_idx & 1;
-            int nxt = cur ^ 1;
+            int cur = s_idx & 3;
+            int clr = (s_idx + 2) & 3;  // never the slot slower threads may still be reading
             if (tid == 0) {
-                atomic_store_explicit(&nE_at[nxt], 0, memory_order_relaxed);
-                atomic_store_explicit(&nI_at[nxt], 0, memory_order_relaxed);
+                atomic_store_explicit(&nE_at[clr], 0, memory_order_relaxed);
+                atomic_store_explicit(&nI_at[clr], 0, memory_order_relaxed);
             }
             if (isE) {
                 gG *= dG;

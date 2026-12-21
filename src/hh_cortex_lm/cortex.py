@@ -288,6 +288,7 @@ _STM_SOURCE = """
         const int nIs = atomic_load_explicit(&nI_at[cur], memory_order_relaxed);
 
         if (nEs > 0 || nIs > 0) {
+            const float fr = fr_s;  // read before the next barrier: thread 0 rewrites it after
             for (int q = (int)sg; q < nEs; q += (int)nsg) {
                 int j = spkE[q];
                 int a0 = e2ep[j], a1 = e2ep[j + 1];
@@ -318,7 +319,6 @@ _STM_SOURCE = """
             }
             threadgroup_barrier(mem_flags::mem_threadgroup);
 
-            const float fr = fr_s;
             if (isE) {
                 if (nEs > 0) {
                     int cnt = atomic_load_explicit(&dgN_cnt[tid], memory_order_relaxed);
@@ -572,6 +572,7 @@ _STM_EXP15_SOURCE = """
                 const int nIs = atomic_load_explicit(&nI_at[cur], memory_order_relaxed);
 
                 if (nEs > 0 || nIs > 0) {
+                    const float fr = fr_s;  // read before the next barrier: thread 0 rewrites it after
                     for (int q = (int)sg; q < nEs; q += (int)nsg) {
                         int j = spkE[q];
                         int a0 = e2ep[j], a1 = e2ep[j + 1];
@@ -602,7 +603,6 @@ _STM_EXP15_SOURCE = """
                     }
                     threadgroup_barrier(mem_flags::mem_threadgroup);
 
-                    const float fr = fr_s;
                     if (isE) {
                         if (nEs > 0) {
                             int cnt = atomic_load_explicit(&dgN_cnt[tid], memory_order_relaxed);
@@ -694,8 +694,8 @@ _LTM_SOURCE = """
     const int N = NE + NI;
     const device float4* lut4 = (const device float4*)lut;
 
-    threadgroup atomic_int nE_at[2];
-    threadgroup atomic_int nI_at[2];
+    threadgroup atomic_int nE_at[4];
+    threadgroup atomic_int nI_at[4];
     threadgroup float pre_cur[NPRE];
     threadgroup float pre_elig[NPRE];
 
@@ -747,6 +747,10 @@ _LTM_SOURCE = """
         atomic_store_explicit(&nI_at[0], 0, memory_order_relaxed);
         atomic_store_explicit(&nE_at[1], 0, memory_order_relaxed);
         atomic_store_explicit(&nI_at[1], 0, memory_order_relaxed);
+        atomic_store_explicit(&nE_at[2], 0, memory_order_relaxed);
+        atomic_store_explicit(&nI_at[2], 0, memory_order_relaxed);
+        atomic_store_explicit(&nE_at[3], 0, memory_order_relaxed);
+        atomic_store_explicit(&nI_at[3], 0, memory_order_relaxed);
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
 
@@ -786,11 +790,11 @@ _LTM_SOURCE = """
             bool is_teach = (b >= pre_bins && b < teach_end);
 
             for (int k = 0; k < b_steps; k++) {
-                int cur = step_idx & 1;
-                int nxt = cur ^ 1;
+                int cur = step_idx & 3;
+                int clr = (step_idx + 2) & 3;  // never the slot slower threads may still be reading
                 if (tid == 0) {
-                    atomic_store_explicit(&nE_at[nxt], 0, memory_order_relaxed);
-                    atomic_store_explicit(&nI_at[nxt], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nE_at[clr], 0, memory_order_relaxed);
+                    atomic_store_explicit(&nI_at[clr], 0, memory_order_relaxed);
                 }
 
                 if (isE) {

@@ -193,6 +193,7 @@ _MORPHOGEN_SOURCE = """
                 const int nEs = atomic_load_explicit(&nE_at[cur], memory_order_relaxed);
                 const int nIs = atomic_load_explicit(&nI_at[cur], memory_order_relaxed);
                 if (nEs > 0 || nIs > 0) {
+                    const float fr = fr_s;  // read before the next barrier: thread 0 rewrites it after
                     for (int q = (int)sg; q < nEs; q += (int)nsg) {
                         int j = spkE[q];
                         int a0 = e2ep[j], a1 = e2ep[j + 1];
@@ -210,7 +211,6 @@ _MORPHOGEN_SOURCE = """
                     }
                     threadgroup_barrier(mem_flags::mem_threadgroup);
 
-                    const float fr = fr_s;
                     if (isE) {
                         if (nEs > 0) {
                             int cnt = atomic_load_explicit(&dgN_cnt[tid], memory_order_relaxed);
