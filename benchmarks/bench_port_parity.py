@@ -94,7 +94,7 @@ def p1_compile() -> dict:
                     ["int32" if n in INT_OUTPUTS else "float32" for n in k.output_names],
                     list(t.items()), need,
                 )
-                wg = rt.max_wg(rt.build(src, k.name, "-cl-std=CL1.2"))
+                wg = rt.max_wg(rt.build(src, k.name, rt.default_opts))
                 if wg < need:
                     raise RuntimeError(f"work-group {need} needed, {wg} available")
                 ok.append(attr)

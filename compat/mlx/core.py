@@ -1,21 +1,33 @@
-"""The `mlx.core` names this repo uses, backed by NumPy (host) and OpenCL (kernels)."""
+"""The `mlx.core` names this repo uses, backed by NumPy (host) and OpenCL or CUDA (kernels)."""
 
 import os
 import types
 
 import numpy as np
 
-from ._cl import Runtime
 from ._translate import translate
 
 float32, int32, uint32 = np.float32, np.int32, np.uint32
 _rt = None
 
 
-def runtime() -> Runtime:
+def runtime():
+    """The GPU backend: CUDA when an NVIDIA GPU and NVRTC are present, else OpenCL. MLXCL_BACKEND=cuda|opencl forces one."""
     global _rt
     if _rt is None:
-        _rt = Runtime()
+        want = os.environ.get("MLXCL_BACKEND", "auto")
+        if want not in ("auto", "cuda", "opencl"):
+            raise ValueError(f"MLXCL_BACKEND={want!r}: use auto, cuda or opencl")
+        if want != "opencl":
+            try:
+                from ._cuda import Runtime
+                _rt = Runtime()
+            except (OSError, RuntimeError):
+                if want == "cuda":
+                    raise
+        if _rt is None:
+            from ._cl import Runtime
+            _rt = Runtime()
     return _rt
 
 
@@ -137,11 +149,11 @@ class _Kernel:
         self.source, self.header = source, header
         self._built = {}
 
-    def cl_source(self, in_types, out_types, template, wg=0):
+    def cl_source(self, in_types, out_types, template, wg=0, dialect=None):
         return translate(
             self.name, self.header, self.source,
             list(zip(self.input_names, in_types)), list(zip(self.output_names, out_types)),
-            template, exp_fn=os.environ.get("MLXCL_EXP", "exp"), wg=wg,
+            template, exp_fn=os.environ.get("MLXCL_EXP", "exp"), wg=wg, dialect=dialect or runtime().dialect,
         )
 
     def __call__(self, *, inputs, output_shapes, output_dtypes, **kw):
@@ -193,7 +205,7 @@ class _Kernel:
         assert tuple(grid[1:]) == (1, 1) and gsz % lsz == 0
         k = self._built.get(key)
         if k is None:
-            k = rt.build(self.cl_source(in_t, out_t, template, lsz), self.name, os.environ.get("MLXCL_OPTS", "-cl-std=CL1.2"))
+            k = rt.build(self.cl_source(in_t, out_t, template, lsz), self.name, os.environ.get("MLXCL_OPTS", rt.default_opts))
             if rt.max_wg(k) < lsz:
                 raise RuntimeError(f"{self.name}: needs a work-group of {lsz}, device allows {rt.max_wg(k)}")
             self._built[key] = k
