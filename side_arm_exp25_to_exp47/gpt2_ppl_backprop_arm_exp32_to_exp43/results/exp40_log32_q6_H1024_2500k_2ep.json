@@ -1,0 +1,271 @@
+{
+  "args": {
+    "n_train": 2500000,
+    "n_val": 20000,
+    "readers": 32,
+    "hidden": 1024,
+    "feat": 160,
+    "epochs": 2,
+    "vleak": 350000.0,
+    "eps_pv": 0.04,
+    "th0_l5": 0.2,
+    "l5_gain": 4.5,
+    "th_scale": 20.0,
+    "beta_log": 0.45,
+    "r_ceil": 420.0,
+    "sigma_ou": 0.0,
+    "k_shunt": 0.5,
+    "g_sh_max": 0.14,
+    "tag": "q6_H1024_2500k_2ep"
+  },
+  "total_s": 2936.1,
+  "n_hh": 69632,
+  "epochs": [
+    {
+      "epoch": 1,
+      "ep_s": 1451.9,
+      "wps": 1721.9,
+      "inv": {
+        "max_q_bq_diff": 0.0,
+        "max_wr_bwr_diff": 0.0,
+        "max_wf_bwf_diff": 0.0,
+        "min_synapse": 0.0
+      },
+      "best_al": 0.55,
+      "p2": {
+        "n_scored": 18693,
+        "n_stories": 125,
+        "top1": 42.93,
+        "top5": 70.21,
+        "nll": 2.6199,
+        "ppl": 13.73,
+        "z0_pct": 4.62,
+        "active_ppl": 9.89,
+        "silent_nll": 9.397,
+        "known_t1": 44.55,
+        "known_ppl": 12.56,
+        "unk_t1": 32.39,
+        "unk_ppl": 24.47,
+        "pron_1v1": 92.7,
+        "pron_bal": 92.7,
+        "pron_cued": 93.2,
+        "pron_uncued": 91.2,
+        "n_pron": 1161,
+        "name_auc": 96.9,
+        "n_name": 539
+      },
+      "twopool": {
+        "n_scored": 18693,
+        "n_stories": 125,
+        "top1": 45.29,
+        "top5": 73.12,
+        "nll": 2.4747,
+        "ppl": 11.88,
+        "z0_pct": 0.0,
+        "active_ppl": 0.0,
+        "silent_nll": 0.0,
+        "known_t1": 47.19,
+        "known_ppl": 10.79,
+        "unk_t1": 32.95,
+        "unk_ppl": 22.12,
+        "pron_1v1": 92.3,
+        "pron_bal": 92.4,
+        "pron_cued": 93.5,
+        "pron_uncued": 89.4,
+        "n_pron": 1161,
+        "name_auc": 95.6,
+        "n_name": 539
+      },
+      "vs_mkn3": {
+        "delta_nll": -0.225,
+        "ci95_nll": [
+          -0.2426,
+          -0.2061
+        ],
+        "p_nll_better": 1.0,
+        "delta_top1_pp": 6.54,
+        "ci95_top1_pp": [
+          5.97,
+          7.1
+        ],
+        "p_t1_better": 1.0
+      },
+      "vs_cache": {
+        "delta_nll": -0.1645,
+        "ci95_nll": [
+          -0.1778,
+          -0.1507
+        ],
+        "p_nll_better": 1.0,
+        "delta_top1_pp": 5.8,
+        "ci95_top1_pp": [
+          5.32,
+          6.3
+        ],
+        "p_t1_better": 1.0
+      },
+      "p2_vs_mkn3": {
+        "delta_nll": -0.0798,
+        "ci95_nll": [
+          -0.1074,
+          -0.0519
+        ],
+        "p_nll_better": 1.0,
+        "delta_top1_pp": 4.18,
+        "ci95_top1_pp": [
+          3.47,
+          4.85
+        ],
+        "p_t1_better": 1.0
+      },
+      "p2_vs_cache": {
+        "delta_nll": -0.0193,
+        "ci95_nll": [
+          -0.0415,
+          0.0039
+        ],
+        "p_nll_better": 0.942,
+        "delta_top1_pp": 3.43,
+        "ci95_top1_pp": [
+          2.78,
+          4.05
+        ],
+        "p_t1_better": 1.0
+      }
+    },
+    {
+      "epoch": 2,
+      "ep_s": 1464.4,
+      "wps": 1707.3,
+      "inv": {
+        "max_q_bq_diff": 0.0,
+        "max_wr_bwr_diff": 0.0,
+        "max_wf_bwf_diff": 0.0,
+        "min_synapse": 0.0
+      },
+      "best_al": 0.65,
+      "p2": {
+        "n_scored": 18693,
+        "n_stories": 125,
+        "top1": 43.83,
+        "top5": 71.72,
+        "nll": 2.5517,
+        "ppl": 12.83,
+        "z0_pct": 4.62,
+        "active_ppl": 9.24,
+        "silent_nll": 9.333,
+        "known_t1": 45.69,
+        "known_ppl": 11.67,
+        "unk_t1": 31.79,
+        "unk_ppl": 23.7,
+        "pron_1v1": 93.2,
+        "pron_bal": 93.2,
+        "pron_cued": 93.4,
+        "pron_uncued": 92.7,
+        "n_pron": 1161,
+        "name_auc": 98.3,
+        "n_name": 539
+      },
+      "twopool": {
+        "n_scored": 18693,
+        "n_stories": 125,
+        "top1": 46.25,
+        "top5": 74.18,
+        "nll": 2.4202,
+        "ppl": 11.25,
+        "z0_pct": 0.0,
+        "active_ppl": 0.0,
+        "silent_nll": 0.0,
+        "known_t1": 48.25,
+        "known_ppl": 10.22,
+        "unk_t1": 33.27,
+        "unk_ppl": 20.94,
+        "pron_1v1": 92.9,
+        "pron_bal": 92.9,
+        "pron_cued": 93.9,
+        "pron_uncued": 90.0,
+        "n_pron": 1161,
+        "name_auc": 98.1,
+        "n_name": 539
+      },
+      "vs_mkn3": {
+        "delta_nll": -0.2795,
+        "ci95_nll": [
+          -0.3002,
+          -0.2586
+        ],
+        "p_nll_better": 1.0,
+        "delta_top1_pp": 7.5,
+        "ci95_top1_pp": [
+          6.82,
+          8.17
+        ],
+        "p_t1_better": 1.0
+      },
+      "vs_cache": {
+        "delta_nll": -0.219,
+        "ci95_nll": [
+          -0.2334,
+          -0.2031
+        ],
+        "p_nll_better": 1.0,
+        "delta_top1_pp": 6.76,
+        "ci95_top1_pp": [
+          6.17,
+          7.36
+        ],
+        "p_t1_better": 1.0
+      },
+      "p2_vs_mkn3": {
+        "delta_nll": -0.148,
+        "ci95_nll": [
+          -0.1763,
+          -0.1198
+        ],
+        "p_nll_better": 1.0,
+        "delta_top1_pp": 5.09,
+        "ci95_top1_pp": [
+          4.29,
+          5.88
+        ],
+        "p_t1_better": 1.0
+      },
+      "p2_vs_cache": {
+        "delta_nll": -0.0875,
+        "ci95_nll": [
+          -0.1099,
+          -0.063
+        ],
+        "p_nll_better": 1.0,
+        "delta_top1_pp": 4.34,
+        "ci95_top1_pp": [
+          3.61,
+          5.07
+        ],
+        "p_t1_better": 1.0
+      }
+    }
+  ],
+  "prose": [
+    {
+      "prompt": "once upon a time , there was a little girl named lily .",
+      "text": "once upon a time, there was a little girl named lily. lily loved to play outside in the sun. one day, lily. lily was so excited to help her mom said. her mom came to her mom and asked the lily was her mom and her mom lily and mom to her mom with the lily s mom said no lily s that lily s dad came to visit her, said lily. her mom said no, lily, i don t want to be"
+    },
+    {
+      "prompt": "one day , a big dog named max went to the park .",
+      "text": "one day, a big dog named max went to the park. it was a little dog named max. max liked to max, max max, max, max and said, max, max! he shouted, max! max was so excited! max said, max, you can do that max! max smiled and said, yes, he! that max had a big stick. he was so happy that he was safe. max were so proud of his work,"
+    },
+    {
+      "prompt": "tom was very sad because he lost his favorite toy .",
+      "text": "tom was very sad because he lost his favorite toy. he was always curious and wanted to take it with him. he asked his mom, what do you want to be quiet? tom nodded. he said his dog, spot he wanted to go to the park. he saw a big, quiet book and i want to show his mom. he asked, what s wrong? asked the little girl named lily. lily smiled and lily asked. lily s mom"
+    },
+    {
+      "prompt": "mom said , it is time to go to bed .",
+      "text": "mom said, it is time to go to bed. but mom said, let s mom, who will be careful, she said, let s play catch. they go to the park and her mom. when the sun stopped to the park. they like mom, i m worried they need. but the little girl was so happy. she saw a girl crying and said, don t worry. i ll come back, let s go. so, and"
+    },
+    {
+      "prompt": "a little bird sat on a big tree and began to sing .",
+      "text": "a little bird sat on a big tree and began to sing. one day, the bird bird bird and tried to help the bird bird. the bird was very happy and she thanked the bird. the bird was a bird s wings bird came over and the mouse was very grateful and said, this is very kind of you bird. the bird. i m so glad that bird has to take a nap. he was always remember the fun with her family and kept the"
+    }
+  ]
+}

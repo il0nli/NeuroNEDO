@@ -1,0 +1,115 @@
+{
+  "args": {
+    "n_train": 300000,
+    "n_val": 20000,
+    "readers": 32,
+    "hidden": 512,
+    "feat": 128,
+    "epochs": 1,
+    "eps_pv": 0.04,
+    "vleak": 350000.0,
+    "use_ind": false,
+    "resume": "",
+    "tag": "300k_proof_pp"
+  },
+  "total_s": 202.9,
+  "n_hh": 69632,
+  "epochs": [
+    {
+      "epoch": 1,
+      "ep_s": 191.2,
+      "wps": 1569.5,
+      "inv": {
+        "max_q_bq_diff": 0.0,
+        "min_synapse": 0.0
+      },
+      "best_al": 0.55,
+      "p2": {
+        "n_scored": 18626,
+        "n_stories": 125,
+        "top1": 35.92,
+        "top5": 61.62,
+        "nll": 3.2285,
+        "ppl": 25.24,
+        "z0_pct": 7.47,
+        "active_ppl": 15.03,
+        "silent_nll": 9.649,
+        "known_t1": 37.14,
+        "known_ppl": 23.48,
+        "unk_t1": 28.4,
+        "unk_ppl": 39.43,
+        "pron_1v1": 90.7,
+        "pron_bal": 90.7,
+        "pron_cued": 91.6,
+        "pron_uncued": 88.3,
+        "n_pron": 1161,
+        "name_auc": 89.6,
+        "n_name": 539
+      },
+      "twopool": {
+        "n_scored": 18626,
+        "n_stories": 125,
+        "top1": 40.23,
+        "top5": 66.61,
+        "nll": 2.8839,
+        "ppl": 17.88,
+        "z0_pct": 0.0,
+        "active_ppl": 0.0,
+        "silent_nll": 0.0,
+        "known_t1": 42.08,
+        "known_ppl": 16.34,
+        "unk_t1": 28.86,
+        "unk_ppl": 31.14,
+        "pron_1v1": 88.7,
+        "pron_bal": 88.9,
+        "pron_cued": 89.7,
+        "pron_uncued": 86.2,
+        "n_pron": 1161,
+        "name_auc": 88.9,
+        "n_name": 539
+      },
+      "vs_mkn3": {
+        "delta_nll": -0.1195,
+        "ci95_nll": [
+          -0.1385,
+          -0.1003
+        ],
+        "p_nll_better": 1.0,
+        "delta_top1_pp": 3.49,
+        "ci95_top1_pp": [
+          3.0,
+          3.99
+        ],
+        "p_t1_better": 1.0
+      },
+      "vs_cache": {
+        "delta_nll": -0.0231,
+        "ci95_nll": [
+          -0.0409,
+          -0.0049
+        ],
+        "p_nll_better": 0.9945,
+        "delta_top1_pp": 2.95,
+        "ci95_top1_pp": [
+          2.51,
+          3.41
+        ],
+        "p_t1_better": 1.0
+      },
+      "p2_vs_cache": {
+        "delta_nll": 0.3215,
+        "ci95_nll": [
+          0.2895,
+          0.3549
+        ],
+        "p_nll_better": 0.0,
+        "delta_top1_pp": -1.36,
+        "ci95_top1_pp": [
+          -1.98,
+          -0.77
+        ],
+        "p_t1_better": 0.0
+      }
+    }
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "args": {
+    "n_train": 300000,
+    "n_val": 20000,
+    "vocab": 1024,
+    "hidden": 512,
+    "feat": 128,
+    "readers": 16,
+    "n_steps": 300,
+    "n_steps_p1": 80,
+    "eps_pv": 0.012,
+    "th0_l5": -0.05,
+    "l5_span": 22.0,
+    "q_cap": 1.6,
+    "r_ceil": 84.0,
+    "vleak": 150000.0
+  },
+  "train_s": 122.17,
+  "wps": 2456.3,
+  "invariants": {
+    "max_q_bq_diff": 0.0,
+    "max_wr_bwr_diff": 0.0,
+    "min_synapse": 0.0
+  },
+  "best_alpha": 0.45,
+  "mkn3": {
+    "n_scored": 18626,
+    "n_stories": 125,
+    "top1": 36.74,
+    "top5": 63.0,
+    "nll": 3.0033,
+    "ppl": 20.15,
+    "z0_pct": 0.0,
+    "active_ppl": 0.0,
+    "silent_nll": 0.0,
+    "known_t1": 38.77,
+    "known_ppl": 17.88,
+    "unk_t1": 24.24,
+    "unk_ppl": 42.12,
+    "pron_1v1": 58.3,
+    "pron_bal": 58.4,
+    "pron_cued": 59.3,
+    "pron_uncued": 55.6,
+    "n_pron": 1161,
+    "name_auc": 79.1,
+    "n_name": 539
+  },
+  "mkn3_cache": {
+    "n_scored": 18626,
+    "n_stories": 125,
+    "top1": 37.28,
+    "top5": 64.37,
+    "nll": 2.9069,
+    "ppl": 18.3,
+    "z0_pct": 0.0,
+    "active_ppl": 0.0,
+    "silent_nll": 0.0,
+    "known_t1": 39.12,
+    "known_ppl": 16.31,
+    "unk_t1": 25.97,
+    "unk_ppl": 37.21,
+    "pron_1v1": 67.7,
+    "pron_bal": 68.0,
+    "pron_cued": 68.4,
+    "pron_uncued": 65.9,
+    "n_pron": 1161,
+    "name_auc": 93.6,
+    "n_name": 539
+  },
+  "pool1": {
+    "n_scored": 18626,
+    "n_stories": 125,
+    "top1": 38.16,
+    "top5": 64.02,
+    "nll": 3.0156,
+    "ppl": 20.4,
+    "z0_pct": 0.0,
+    "active_ppl": 0.0,
+    "silent_nll": 0.0,
+    "known_t1": 40.34,
+    "known_ppl": 18.36,
+    "unk_t1": 24.7,
+    "unk_ppl": 39.1,
+    "pron_1v1": 58.3,
+    "pron_bal": 58.4,
+    "pron_cued": 59.3,
+    "pron_uncued": 55.6,
+    "n_pron": 1161,
+    "name_auc": 79.0,
+    "n_name": 539
+  },
+  "pool2_hh": {
+    "n_scored": 18626,
+    "n_stories": 125,
+    "top1": 37.62,
+    "top5": 63.03,
+    "nll": 3.2829,
+    "ppl": 26.65,
+    "z0_pct": 13.81,
+    "active_ppl": 10.0,
+    "silent_nll": 9.396,
+    "known_t1": 39.09,
+    "known_ppl": 24.26,
+    "unk_t1": 28.55,
+    "unk_ppl": 47.6,
+    "pron_1v1": 90.9,
+    "pron_bal": 90.9,
+    "pron_cued": 92.4,
+    "pron_uncued": 86.7,
+    "n_pron": 1161,
+    "name_auc": 90.8,
+    "n_name": 539
+  },
+  "twopool_hh": {
+    "n_scored": 18626,
+    "n_stories": 125,
+    "top1": 40.28,
+    "top5": 67.12,
+    "nll": 2.8569,
+    "ppl": 17.41,
+    "z0_pct": 0.0,
+    "active_ppl": 0.0,
+    "silent_nll": 0.0,
+    "known_t1": 42.37,
+    "known_ppl": 15.77,
+    "unk_t1": 27.4,
+    "unk_ppl": 32.02,
+    "pron_1v1": 85.9,
+    "pron_bal": 86.0,
+    "pron_cued": 86.7,
+    "pron_uncued": 83.8,
+    "n_pron": 1161,
+    "name_auc": 91.7,
+    "n_name": 539
+  },
+  "vs_mkn3": {
+    "delta_nll": -0.1465,
+    "ci95_nll": [
+      -0.1663,
+      -0.1266
+    ],
+    "p_nll_better": 1.0,
+    "delta_top1_pp": 3.54,
+    "ci95_top1_pp": [
+      3.09,
+      3.97
+    ],
+    "p_t1_better": 1.0
+  },
+  "vs_cache": {
+    "delta_nll": -0.0501,
+    "ci95_nll": [
+      -0.0673,
+      -0.0334
+    ],
+    "p_nll_better": 1.0,
+    "delta_top1_pp": 3.0,
+    "ci95_top1_pp": [
+      2.62,
+      3.38
+    ],
+    "p_t1_better": 1.0
+  },
+  "prose_samples": [
+    {
+      "prompt": "once upon a time , there was a little girl named lily .",
+      "text": "once upon a time, there was a little girl named lily. she was very happy to be safe and the park to play with his toys. the bird and said goodbye. they went back to the store. they found a big triangle. he was very excited. they wanted to cry. she was scared. he saw a big and sleepy. she was so happy that he was very happy. he said, he saw a big box."
+    },
+    {
+      "prompt": "one day , a big dog named max went to the park .",
+      "text": "one day, a big dog named max went to the park. max also liked to play in the park with his new friend. he found a big, round, and he was so proud of her work, the girl went outside. she went to a tree. she was very happy. she was a little girl named she. he was a nice, because she could not find it. they have to be a bit bit, she said"
+    },
+    {
+      "prompt": "tom was very sad because he lost his favorite toy .",
+      "text": "tom was very sad because he lost his favorite toy. he had lost his wagon. tom and he was very happy and had no longer the most amazing places in the water. <eos>"
+    },
+    {
+      "prompt": "mom said , it is time to go to bed .",
+      "text": "mom said, it is time to go to bed. he was very proud of his work. the end. <eos>"
+    },
+    {
+      "prompt": "a little bird sat on a big tree and began to sing .",
+      "text": "a little bird sat on a big tree and began to sing. one day, a little boy named tim. he was very sad and he had to go. he knew he would never ever seen. <eos>"
+    }
+  ]
+}
