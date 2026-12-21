@@ -87,3 +87,51 @@ Median of 5 warm serial runs on Apple Silicon Metal GPU:
 - **Selected Step 2 Production Solver:** **`full_mid_lut` (`dt = 0.10 ms`)** — true 2-compartment full `(m, h, n, pM)` cortical RS HH + Wang–Buzsáki PV HH, passing Test B coupled attractor parity (`< 7.1%`), running `5,000` coupled 2-comp HH neurons at **`66.2×` real time** (`~10,000×` faster wall-clock than NeDO v3 on 20× more neurons), with **`full_mid_lut (dt = 0.025 ms)`** (passing Test A with `0` spike discrepancies) available for gold-standard spot-checks.
 - **Architectural Lesson (Push vs. Pull):** Pull-based bitmask delivery was benchmarked (`v3`) and ran `~7–9×` slower (`8–10×` real time) because checking incoming edges scans `O(NE * deg)` memory whenever even 1 neuron spikes. Warp-per-spike parallel atomic push (`v4`) preserves minimal `O(n_spikes * deg)` sparse memory traffic while eliminating all per-spike barriers.
 
+
+---
+
+## Pre-Registration — Snapdragon X2 / Adreno OpenCL Port (`compat/mlx`, 2026-12-21)
+**Goal:** run the unmodified Metal kernel sources on Windows ARM64 (Snapdragon X2 Elite, Adreno X2-85) by translating them to OpenCL C at runtime. No kernel, parameter or experiment source is edited; the only new variable is the compute backend.
+
+Criteria recorded *before* any kernel was executed on this device. "Mac" = the committed `results/step1_hh_benchmarks.json`.
+- **P1 (Translation coverage):** all `23` kernels in `src/hh_cortex_lm` compile on the Adreno driver.
+- **P2 (Single-cell parity, Test A):** `full_mid_lut, dt = 0.025 ms` passes the original gate vs `float64` RK4 (`0` extra/missing spikes, `<= 1.0 ms`, `Vd` RMSE `<= 1.0 mV`, bAP `<= 1.5 mV`), AND per-cell spike counts for `full_mid_lut` at `dt = 0.025 / 0.05 / 0.10` equal the Mac counts.
+- **P3 (Coupled parity, Test B):** `full_mid_lut, dt = 0.10 ms` passes the original `<= 10%` gate vs RK4, AND E rate, PV rate and hold ratio are each within `2%` of the Mac values.
+- **P4 (Determinism):** two identical runs of the coupled population give bit-identical outputs.
+- **P5 (Full model, Exp 24a `16k/2.5k`):** completes with `0/0` overflow and its order-invariance assertion passing; `Full` arm within `±1.0 pp` Top-1 and `±1.5` LinPPL of the Mac log (`34.14–34.29%`, `26.79–26.90`).
+- **Speed is reported, not gated.**
+
+A failed criterion is reported as failed. P2–P4 must pass before P5 is interpreted.
+
+### Results Log — Adreno OpenCL Port (2026-12-21, Snapdragon X2 Elite, Adreno X2-85, driver 879.0)
+| Criterion | Result | Status |
+| --- | --- | :---: |
+| **P1** kernels compile | `23/23` | **PASS** |
+| **P2** single-cell parity | Counts equal Mac in all 16 cells at `dt = 0.025 / 0.05 / 0.10`; at `0.025`: `0` discrepancies, max error `0.966 ms` (Mac `0.960`), `Vd` RMSE `0.382 mV` (Mac `0.382`) | **PASS** |
+| **P3** coupled parity (`dt = 0.10`) | vs RK4: E `0.66%`, PV `1.50%`, hold `5.89%` (gate `10%`, met). vs Mac: E `11.97` vs `12.61 Hz` = **`5.07%`**, PV `1.84%`, hold `1.28%` (gate `2%`, **missed on E**) | **FAIL** |
+| **P4** determinism | Bit-identical repeat | **PASS** |
+| **P5** full Exp 24a `16k` | Not run yet | — |
+
+- **P3 stays a FAIL as registered.** Post-hoc diagnosis: the `2%` limit was tighter than this network's own rounding sensitivity. Changing only the backend's `exp` variant and fast-math flags, with the same circuit and seed, moved E over `11.91–13.13 Hz`, PV over `35.73–37.20 Hz` and hold over `15.22–15.61`; the Mac values (`12.61 / 36.51 / 15.41`) lie inside all three ranges. That is consistent with rounding differences and does not suggest a translation error, but it was measured on one circuit seed.
+- **Dispatch splitting is exact:** cutting the five long Exp 24 kernels at word boundaries reproduced the unsplit state bit for bit in training mode (8 state arrays, 48 words).
+- **Smoke run (not a result):** Exp 24 trained on 256 words with `0/0` overflow; a separate 128-word run also completed the live trace and one evaluation arm. A shortened end-to-end run (128 train / 40 eval words) finished with `|ΔT1| = 0.00 pp, |ΔLinPPL| = 0.00` on the order-invariance re-check.
+- **Speed:** coupled populations `7.3×` (`1×1000`), `14.7×` (`20×250`), `3.7×` (`16×1000`) real time, against `41.1× / 66.2× / 37.5×` on the Mac (shorter `500 ms` sims here). Exp 24 training ran at `2.4–5.2 words/s` including compile, on battery. All timings on this device so far were taken on battery and with unrelated multi-process jobs running, so they are provisional and do not meet the contract's clean serial-timing rule.
+
+---
+
+## Pre-Registration — Hexagon NPU Feasibility (`benchmarks/bench_npu_step.py`, 2026-12-21)
+Same uncoupled 2-compartment pyramidal step (`full_rl_direct`, `dt = 0.10 ms`, `4,096` cells = the 8-cell Test A panel tiled) on each device. Recorded before any NPU run. The NPU is adopted only if all three hold:
+- **N1:** the graph runs entirely on the NPU (CPU fallback disabled).
+- **N2:** per-cell spike counts over `1,000 ms` equal the same graph in `float32` on the CPU.
+- **N3:** more neuron-steps/s than the Adreno kernel running the same step with a barrier per step.
+
+### Results Log — Hexagon NPU Feasibility (2026-12-21, ONNX Runtime 1.32 + QNN 2.9, HTP)
+| Device | Spike counts (8 panel cells, `1,000 ms`) | Neuron-steps/s |
+| --- | --- | ---: |
+| CPU `float32` (same graph, 10 steps/call) | `6 31 65 45 44 61 49 60` | `25 M` |
+| Adreno, same step + barrier per step | `6 31 65 45 44 61 49 60` | **`1,727 M`** |
+| NPU, 10 / 50 / 100 steps per call | `1 21 59 45 38 61 48 57` | `72 / 81 / 88 M` |
+
+- **N1 PASS** (no CPU fallback). **N2 FAIL:** 6 of 8 cells have the wrong spike count. **N3 FAIL:** about `20×` slower than Adreno at best. **The NPU is not adopted.**
+- Turning the `fp16` option off gave the same wrong counts at the same speed, so it did not provide `float32` arithmetic here. Half precision resolves only about `0.03 mV` near `-65 mV`, which is a likely cause of the missed spikes; this was not isolated further.
+- This is the NPU's easy case: it leaves out synapses, spike exchange and plasticity.

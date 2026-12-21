@@ -39,4 +39,6 @@ PYTHONPATH=src:. .venv/bin/python experiments/exp10_thermometer_stm_16k.py --mod
 PYTHONPATH=src:. .venv/bin/python experiments/exp11_4area_conjunctive_hh.py --scale50k
 ```
 
+**Windows ARM64 (Snapdragon X2 / Adreno):** see [compat/README.md](compat/README.md).
+
 See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) for Step 1 `float64` RK4 parity results and [docs/EVIDENCE.md](docs/EVIDENCE.md) for the complete Step 2 experimental progression (Exp 01–Exp 11) and modeling ledger.

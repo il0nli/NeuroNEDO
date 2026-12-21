@@ -1,0 +1,10 @@
+{
+  "device": "Qualcomm(R) Adreno(TM) X2-85 GPU",
+  "driver": "OpenCL 3.0 QUALCOMM build: 879.0 Compiler DX.51.08.00",
+  "exp": "exp",
+  "speed_x_real_time": {
+    "1x1000": 7.3,
+    "16x1000": 3.7,
+    "20x250": 14.7
+  }
+}

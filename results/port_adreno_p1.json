@@ -1,0 +1,11 @@
+{
+  "device": "Qualcomm(R) Adreno(TM) X2-85 GPU",
+  "driver": "OpenCL 3.0 QUALCOMM build: 879.0 Compiler DX.51.08.00",
+  "exp": "exp",
+  "p1": {
+    "passed": true,
+    "compiled": 23,
+    "total": 23,
+    "failed": {}
+  }
+}
