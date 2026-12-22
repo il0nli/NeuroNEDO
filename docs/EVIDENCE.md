@@ -777,3 +777,114 @@ Every biophysical simplification in the current codebase is recorded explicitly 
 4. **Word-level sensory timing:** Words arrive at a fixed `200 ms` cadence (`50 ms` pre-onset predictive window + `100 ms` sensory onset + `50 ms` post-word settle) via fixed sparse binary random codes (`k = 8 / 512` LTM somata, `k = 6 / 128` prev-word channels, `4` STM Context and `2` STM Item sub-assemblies per word).
 5. **Solver precision:** Production Step 2 runs use `float32` Metal `full_mid_lut` at `dt = 0.10 ms` (verified `< 7.1%` coupled attractor parity against `float64` RK4 `dt = 0.01 ms`; `dt = 0.025 ms` passes `0`-discrepancy 1-to-1 single-cell spike parity).
 
+
+---
+
+## Pre-Registration — Experiment 48: Pretrained Word Vectors as Hub Synapses (`experiments/exp48_pretrained_embeddings.py`, 2026-12-21)
+**Question:** does giving the ATL-96 hub ready-made word meaning (GloVe 6B 50d) beat the word → concept table it learns online? Everything else is Exp 24 unmodified. The table feeds the hub, SemWM, ATL-Pred, FEF matching, the CA3 semantic cue and L5 Branch 10. L4, the L2/3 sheet, the lexical CA3 input and the L5 word channels keep their word codes, and the output code is unchanged.
+
+**Contract status:** GloVe was trained offline, on other text, by gradient descent. No synapse in this model is updated by a non-local rule, but these arms are **not** "zero learned embeddings" and must not be quoted alongside that claim. `learned` remains the headline model.
+
+**Arms (`16k/2.5k`, seed 7, one at a time, same machine and backend):** `learned` (Exp 24), `glove_init` (GloVe start, then learned), `glove_fixed` (never updated), `shuffled_fixed` (same rows on the wrong words, never updated).
+
+**Table:** 96 k-means concept cells, 6 synapses per word, budget `0.96`, cap `0.24` (the hub's own initial fan-out and budget). Chosen before any model run, on similarity preservation alone: k-means kept `0.60` of 5-nearest-neighbours against `0.34` for random projection at the same fan-out.
+
+All four arms, including `learned`, are run fresh on the Snapdragon laptop (OpenCL backend, P3 not met): the committed Exp 24 numbers used the unfixed kernels and are not the baseline here.
+
+Criteria recorded *before* any arm was run. `Full` eval arm in each case:
+- **E0 (No side effects):** with no table given, hub activity and weights are bit-identical to the code it is based on (`6cc10c9`, which includes the spike-counter race fix).
+- **E1 (Meaning matters):** `glove_fixed` beats `shuffled_fixed` by `>= 0.5` LinPPL, with Top-1 no more than `0.3 pp` lower. If E1 fails, any gain from GloVe is not attributed to word meaning.
+- **E2 (Useful):** `glove_init` or `glove_fixed` beats `learned` by `>= 0.5` LinPPL, with Top-1 no more than `0.3 pp` lower.
+- **E3 (Generalisation, secondary):** RareXfer of the better GloVe arm is at least `learned`'s.
+- **Validity:** `0/0` overflow and Exp 24's order-invariance assertion pass in every arm.
+
+One seed cannot separate small effects from noise: a passing E1 or E2 is provisional until repeated on 2 further seeds. A failed criterion is reported as failed.
+
+### Results Log — Experiment 48 (2026-12-21/22, Snapdragon X2 Elite, Adreno OpenCL, `6cc10c9` + this change, seed 7, one arm at a time)
+| Arm | Top-1 | LinPPL | RareXfer | Hub silenced (LinPPL) | Train w/s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `learned` | `33.99%` | `27.21` | `50.0%` (`+0.081`) | `30.07` | `4.8` |
+| `glove_init` | `33.89%` | **`27.04`** | `50.0%` (`+0.107`) | `29.99` | `3.9` |
+| `glove_fixed` | `33.69%` | `27.31` | `50.0%` (`+0.086`) | `30.48` | `4.3` |
+| `shuffled_fixed` | `33.99%` | `27.76` | `50.0%` (`+0.091`) | `30.44` | `4.0` |
+
+| Criterion | Result | Status |
+| --- | --- | :---: |
+| **E0** no side effects | Hub bit-identical to `6cc10c9` with no table (384-word learn + replay + eval) | **PASS** |
+| **E1** meaning matters | `glove_fixed` beats `shuffled_fixed` by `0.45` LinPPL (needs `0.50`); Top-1 `0.30 pp` lower (limit `0.30`) | **FAIL** |
+| **E2** useful | best arm `glove_init`: `0.17` LinPPL better than `learned` (needs `0.50`), Top-1 `0.10 pp` lower; `glove_fixed` is worse than `learned` | **FAIL** |
+| **E3** RareXfer (secondary) | `50.0%` in every arm, so `glove_init` = `learned`; the metric does not separate any arm here | PASS (uninformative) |
+| Validity | `0/0` overflow and order-invariance `0.00/0.00` in all four arms | **PASS** |
+
+- **Conclusion:** at `16k`, one seed, pretrained GloVe synapses gave no improvement that meets the pre-registered margins. All four arms lie within `0.30 pp` Top-1 and `0.72` LinPPL of each other, and the seed-to-seed spread of this model is not yet measured, so none of the differences can be called real.
+- Direction only, not a finding: correctly assigned vectors beat wrongly assigned ones by `0.45` LinPPL when fixed, and a GloVe start was slightly ahead of a random start when both are learned.
+- The `learned` arm on the race-fixed kernels reproduced the earlier unfixed-kernel laptop run exactly (`33.99%` / `27.21`, same ablation rows), consistent with R2.
+- Trained weights: `results/exp48_weights_<arm>_16k.npz` (not committed). Logs: `results/exp48_<arm>_16k.log`.
+
+---
+
+## Pre-Registration — Experiment 48b: GloVe as Fixed Input Channels (`--arm glove_channels`, 2026-12-22)
+**Why:** in Exp 48 each word had its own row of hub synapses, so learning about one word never reached a similar word, and learning erased the GloVe start (similarity to GloVe fell from `1` to `0.17`). Here the word is not a row but a pattern of activity on shared input channels, so whatever a channel learns applies to every word that uses it.
+
+**Design:** each GloVe 6B 50d vector (centred on the vocabulary mean) becomes `100` fixed input channels, an ON and an OFF channel per dimension (`ON = max(x, 0)`, `OFF = max(-x, 0)`), scaled so a word's channel activities sum to `1`. GloVe is never changed. Each hub concept cell's sensory drive is the channel activity times a learned `100 × 96` channel → concept synapse matrix. That matrix uses the hub's existing rule with each channel's update scaled by its activity, and each channel's row keeps the hub's budget (`0.96`, cap `0.24`), so every word still delivers the same total drive. Ripple replay uses the same channel form. FEF matching and the CA3 cue read the per-word table `activity × synapses`. With one channel per word this reduces exactly to Exp 24's rule.
+
+**Validation (short runs, recorded before any of them):**
+- **V1:** with no channels, hub activity and weights are bit-identical to `6cc10c9`.
+- **V2:** with one channel per word (`256` one-hot channels), hub activity and weights are bit-identical to the original word table (tests the channel code itself).
+- **V3:** with GloVe channels, after `256` learning words: mean active hub cells per word between `2` and `20`, under `5%` of words silent, and the hub responds differently to different words (mean overlap of two words' active-cell sets below `0.5`).
+- **V4:** a shortened end-to-end Exp 24 run (`128` train / `64` eval) completes with `0/0` overflow, the order-invariance check passing, and weights saved.
+
+**Full run (`16k/2.5k`, seed 7, laptop), compared with Exp 48 `learned` (`33.99%` / `27.21`):**
+- **C1 (Useful):** `glove_channels` beats `learned` by `>= 0.5` LinPPL with Top-1 no more than `0.3 pp` lower.
+- **Validity:** `0/0` overflow and order-invariance pass.
+- One seed and no shuffled control in this run, so a pass shows only that this input form can help; it does not show that GloVe's meaning is the cause.
+
+### Validation Log — Experiment 48b (2026-12-22, laptop, hub alone, 384 words)
+| Check | Result | Status |
+| --- | --- | :---: |
+| **V1** no channels = `6cc10c9` | bit-identical | **PASS** |
+| **V2** one-hot channels = word table | bit-identical | **PASS** |
+| **V3** GloVe channels respond selectively | `3.7` active cells/word, `0%` silent, but two different words share **`0.68`** of their active cells (limit `0.5`; word table `0.03`) | **FAIL** |
+| **V4** short end-to-end run | not run, because V3 failed | — |
+
+- **Why V3 failed:** every word activates `50` of the `100` channels, so each hub cell's drive is an average over half the channel rows, and nearly every word reaches the same few cells.
+- **Exploratory, after the failure (not pre-registered):** keeping only each word's strongest channels restores selectivity. Overlap between different words, and how far it follows GloVe similarity: dimensions z-scored, all `50` active: `0.71`, `r = 0.11`; top `12` channels: `0.32`, `r = 0.20`; z-scored, top `12`: `0.28`, `r = 0.26`; z-scored, top `6`: `0.09`, `r = 0.12`. The full run is not started until a coding is chosen and registered.
+- **Fix (2026-12-22):** the per-channel budget step in the replay kernel only covered channels `0–127` (the replay kernel has 128 threads); it now strides over all channels in both kernels, and the channel limit is `1024`. V1 and V2 re-run bit-identical, now with replayed words above 128.
+- **Exploratory, tuned pools (not pre-registered):** standardised dimensions, each feeding a pool of Gaussian-tuned neurons (centres `-2…+2` SD). Overlap of active hub cells between different words: ON/OFF `0.71`; 4 per dimension `0.95`; 8 `1.00`; 16 `0.90`; 16 narrow `0.72` (its input overlap is only `0.11`). With 16 narrow pools, after 256 words `72%` of all channel→hub weight sits on 5 of the 96 hub cells and different words' hub drive has cosine `0.97` (word table: `0.09`). The cause is the hub's rule when inputs are shared: each channel's outgoing weights follow the context firing of every word that uses it, so all channels converge on the same frequently active cells. Sparser input alone does not fix it.
+
+---
+
+## Pre-Registration — Experiment 49 Scoring: MMD-FUSE₁ on Next-Embedding Prediction (2026-12-22)
+Exp 49 replaces next-word prediction with next-embedding prediction: the network sees only GloVe pools and its L5 output is a pool code over the next word's GloVe vector. This entry fixes how such predictions are scored, before any Exp 49 model exists. Code: `src/hh_cortex_lm/mmd_fuse.py`, `src/hh_cortex_lm/next_embedding_eval.py`, `experiments/exp49_reference_scores.py`.
+
+**Embedding space.** GloVe 6B 50d, standardised per dimension with the mean and SD over the 254 vocabulary words (`z`). `<unk>` and `<eos>` have no vector; as context they count as the zero vector (the vocabulary mean), and context words before the most recent `<eos>` are also zero (story boundary).
+
+**Positions scored.** Every evaluation position `t` whose target is a real word (not `<unk>`, not `<eos>`), the same positions Exp 24 scores Top-1 on.
+
+**Samples.** For each position, `X_t = [z(w_{t-2}), z(w_{t-1}), ŷ_t]` and `Y_t = [z(w_{t-2}), z(w_{t-1}), z(w_t)]` (150 dimensions). `ŷ_t` is one draw from the predictor's distribution, read through the output pool code (50 dimensions × 64 cells, centres evenly spaced over `−2.5…+2.5` SD, Gaussian tuning with SD of one centre spacing, activations below `0.05` set to 0): pick a cell with probability proportional to its activity, then a value uniformly within half a spacing of its centre. Reference predictors that output a word go through the same code (word → its pool pattern → draw), so every predictor is scored through the same readout.
+
+**Statistic.** MMD-FUSE (Biggs, Schrab & Gretton, NeurIPS 2023), unnormalised form: `FUSE₁ = (1/λ) log( (1/r) Σ_k exp(λ · MMD²_k) )`, `λ = √(n(n−1))`, `MMD²_k` the unbiased estimate (no within-sample diagonal terms). Kernels: `r = 10` Gaussian kernels `exp(−‖a−b‖² / 2σ²)`, `σ` evenly spaced from half the 5th to twice the 95th percentile of pairwise distances between `2,000` training-set `Y` vectors (seed `49`). The bandwidths are computed once from training data, saved in `assets/exp49_bandwidths_16k.json`, and the same file is used for every predictor. **Lower `FUSE₁` is better.**
+
+**Randomisation test.** `X_t` and `Y_t` share their context, so the test swaps the two members of each pair (not a full shuffle of all labels, which assumes independent samples): `2,000` random swap patterns plus the unswapped data, `p = fraction with FUSE₁ ≥ observed`. Positions in a story are not independent, so `p` is approximate; the score is `FUSE₁`, and `p` is reported alongside.
+
+**Repeat draws.** Each predictor is scored on `5` draws of `ŷ` (seeds `0–4`); reported as mean ± SD of `FUSE₁`.
+
+**Reference predictors (fitted on the 16k training split only):** `unigram`, `bigram` and `trigram` samplers (maximum-likelihood counts over real words, backing off to the next-lower order when the context was never seen), and `code_floor` (the actual next word passed through the pool code: the best score any predictor can reach with this readout).
+
+**Implementation checks, recorded before running:** S1 the vectorised MMD² equals a direct calculation; S2 `FUSE₁` lies between `max_k MMD²_k − log(r)/λ` and `max_k MMD²_k`; S3 identical inputs give identical results; S4 on synthetic data, samples from one distribution give `p > 0.05` and a shifted distribution gives `p < 0.01`; S5 the reference order is `code_floor < trigram < bigram < unigram` on the 16k evaluation split. S5 is a sanity check on the score, not a model result.
+
+### Revision R1 and Results — Experiment 49 Scoring (2026-12-22, laptop CPU, NumPy float64)
+- **R1 (after the first reference run, before any model was scored):** in the first run (`results/exp49_reference_fuse_16k_rev0_exact_truth.json`) even `code_floor` was rejected (`p = 0.0005` on all 5 draws), because predictions went through the pool code (clipping beyond ±2.5 SD, a uniform draw within each cell) and the truth did not. So the p-value could only detect the readout. **Revised:** the truth's next part is also an independent draw from the actual next word's pool pattern (seed `10000 + draw seed`, the same for every predictor), so an exactly right predictor has the same distribution as `Y`. Everything else is unchanged, including the bandwidths.
+- **Bandwidths** (`assets/exp49_bandwidths_16k.json`): `4.91 … 37.42` in 10 equal steps.
+- **Reproducibility:** rerunning `experiments/exp49_reference_scores.py` from scratch gives a byte-identical `results/exp49_reference_fuse_16k.json`. Checks S1–S4: `tests/test_mmd_fuse.py`, all passing.
+
+| Predictor (`1,983` positions, 5 draws) | FUSE₁ (mean ± SD) | p-values |
+| --- | ---: | --- |
+| `code_floor` | `−0.000261 ± 0.000000` | `0.96, 0.37, 0.73, 0.99, 0.62` |
+| `trigram` | `−0.000052 ± 0.000035` | `0.002, 0.0005 ×4` |
+| `bigram` | `−0.000014 ± 0.000025` | `0.0005 ×2, 0.001, 0.0005 ×2` |
+| `unigram` | `+0.000399 ± 0.000098` | `0.0005 ×5` |
+
+- **S5: PASS** (`code_floor < trigram < bigram < unigram`). The perfect readout is not rejected, and every n-gram predictor is.
+- **Resolution:** the score separates `unigram` from the others by many SDs, but `trigram` and `bigram` differ by `0.000038`, about one draw-to-draw SD. Model comparisons with differences of that size need more draws.
+- FUSE₁ is negative when a predictor is close: the unbiased MMD² is centred near 0, and a perfect predictor sits slightly below it.

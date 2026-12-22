@@ -31,6 +31,7 @@ NI_H = 24
 N_POP = NE_H + NI_H  # 120 threads per sub-population
 TG_H = 384           # >= 3 * 120 = 360 threads (12 SIMD groups in ONE Metal threadgroup!)
 MAX_ANT_H = 16
+MAX_CH_H = 1024     # most input channels in channel mode (threadgroup budget scales: 4 KB)
 
 
 _FUSED_HIER_ATL_SOURCE = """
@@ -52,6 +53,8 @@ _FUSED_HIER_ATL_SOURCE = """
     threadgroup int   tg_atl_spk[4][NE];
     threadgroup float tg_wbuf[NE];
     threadgroup float tg_wscale;
+    threadgroup float tg_rho[NE];          // channel mode: each concept cell's rho_pre, for the per-channel budget
+    threadgroup float tg_chscale[MAX_CH];  // channel mode: budget scale per input channel
     // Cross-word causal concept traces for ATL-Pred-96 (strictly from PREVIOUS word w-1!)
     threadgroup float tg_prev_atl[NE];
     threadgroup float tg_prev_wm[NE];
@@ -66,6 +69,9 @@ _FUSED_HIER_ATL_SOURCE = """
     const int vocab     = iprm[5];
     const int n_ant_ch  = iprm[6];
     const int do_learn  = iprm[7];
+    const int sens_fixed = iprm[8];  // 1: word -> concept synapses W_sens are read-only (pretrained table)
+    const int n_ch      = iprm[9];   // 0: W_sens is (vocab, NE), one row per word. >0: W_sens is (n_ch, NE) and a
+                                     // word drives the hub through fixed channel activities ch_act[word, n_ch]
 
     // fprm (28 floats):
     // 0:dt 1:dA 2:dN_bas 3:dN_api 4:dG 5:w_ei_atl 6:w_ie_atl 7:I_bg_atl 8:I_bg_i
@@ -104,10 +110,13 @@ _FUSED_HIER_ATL_SOURCE = """
     // Copy trainable weight buffers in-place (coalesced across all 384 threads!)
     if (do_learn == 1) {
         int n_s = vocab * NE;
+        int n_sens = (n_ch > 0 ? n_ch : vocab) * NE;
         for (int i = (int)tid; i < n_s; i += TG) {
+            W_w2c_out[i]  = W_w2c_in[i];
+        }
+        for (int i = (int)tid; i < n_sens; i += TG) {
             W_sens_out[i] = W_sens_in[i];
             p_sens_out[i] = p_sens_in[i];
-            W_w2c_out[i]  = W_w2c_in[i];
         }
         int n_c = NE * NE;
         for (int i = (int)tid; i < n_c; i += TG) {
@@ -206,7 +215,15 @@ _FUSED_HIER_ATL_SOURCE = """
                 ctx_drv *= ctx_boost;
             }
             if (wid > 1) {
-                float ws = (do_learn == 1) ? W_sens_out[wid * NE + lid] : W_sens_in[wid * NE + lid];
+                float ws = 0.0f;
+                if (n_ch == 0) {
+                    ws = (do_learn == 1) ? W_sens_out[wid * NE + lid] : W_sens_in[wid * NE + lid];
+                } else {
+                    for (int c = 0; c < n_ch; c++) {
+                        float a = ch_act[wid * n_ch + c];
+                        if (a > 0.0f) ws = fma(a, (do_learn == 1) ? W_sens_out[c * NE + lid] : W_sens_in[c * NE + lid], ws);
+                    }
+                }
                 sens_drv = ws * sens_boost;
             }
         } else if (isE && pop_id == 2 && !is_eos) {
@@ -400,13 +417,25 @@ _FUSED_HIER_ATL_SOURCE = """
                 float rho_pre = s14;
                 s14 += 0.0015f * (y_ctx - s14);
 
-                int off_p = p1 * NE + lid;
-                float pc = p_sens_out[off_p];
-                pc = clamp(pc + eta_sens * (y_ctx - pc), 0.0f, 1.0f);
-                p_sens_out[off_p] = pc;
+                if (n_ch == 0) {
+                    int off_p = p1 * NE + lid;
+                    float pc = p_sens_out[off_p];
+                    pc = clamp(pc + eta_sens * (y_ctx - pc), 0.0f, 1.0f);
+                    p_sens_out[off_p] = pc;
 
-                ws_new = max(0.0f, pc - base_mult * rho_pre);
-                tg_wbuf[lid] = ws_new;
+                    ws_new = max(0.0f, pc - base_mult * rho_pre);
+                    tg_wbuf[lid] = ws_new;
+                } else {
+                    // Same rule per input channel, each update scaled by that channel's activity for word p1
+                    for (int c = 0; c < n_ch; c++) {
+                        float a = ch_act[p1 * n_ch + c];
+                        if (a > 0.0f) {
+                            int off_p = c * NE + lid;
+                            p_sens_out[off_p] = clamp(p_sens_out[off_p] + eta_sens * a * (y_ctx - p_sens_out[off_p]), 0.0f, 1.0f);
+                        }
+                    }
+                    tg_rho[lid] = rho_pre;
+                }
 
                 float pre_hz = (float)pre_spk / dur_pre_s;
                 s13 += 0.015f * (pre_hz - s13);
@@ -419,8 +448,29 @@ _FUSED_HIER_ATL_SOURCE = """
                 tg_wscale = (tot > 1e-4f) ? (w_budget / tot) : 0.0f;
             }
             threadgroup_barrier(mem_flags::mem_threadgroup);
-            if (isE && pop_id == 0 && tg_wscale > 0.0f) {
+            if (n_ch == 0 && isE && pop_id == 0 && tg_wscale > 0.0f && sens_fixed == 0) {
                 W_sens_out[p1 * NE + lid] = clamp(ws_new * tg_wscale, 0.0f, w_cap_sens);
+            }
+            if (n_ch > 0) {
+                threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
+                // One thread per active channel sums that channel's candidate row: its own budget, as one word had
+                for (int c = (int)tid; c < n_ch; c += TG) {
+                    if (ch_act[p1 * n_ch + c] > 0.0f) {
+                        float tot = 0.0f;
+                        for (int k = 0; k < NE; k++) tot += max(0.0f, p_sens_out[c * NE + k] - base_mult * tg_rho[k]);
+                        tg_chscale[c] = (tot > 1e-4f) ? (w_budget / tot) : 0.0f;
+                    }
+                }
+                threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
+                if (isE && pop_id == 0 && sens_fixed == 0) {
+                    for (int c = 0; c < n_ch; c++) {
+                        if (ch_act[p1 * n_ch + c] > 0.0f && tg_chscale[c] > 0.0f) {
+                            float wn = max(0.0f, p_sens_out[c * NE + lid] - base_mult * tg_rho[lid]);
+                            W_sens_out[c * NE + lid] = clamp(wn * tg_chscale[c], 0.0f, w_cap_sens);
+                        }
+                    }
+                }
+                threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
             }
         }
 
@@ -491,11 +541,14 @@ _ATL96_RIPPLE_SOURCE = """
     threadgroup atomic_int nI_at[4];
     threadgroup float tg_wbuf[NE];
     threadgroup float tg_wscale;
+    threadgroup float tg_rho[NE];
+    threadgroup float tg_chscale[MAX_CH];
 
     const int n_pairs = iprm[0];
     const int steps_a = iprm[1];
     const int steps_b = iprm[2];
     const int vocab   = iprm[3];
+    const int n_ch    = iprm[4];  // as in the main kernel: 0 = one row per word, >0 = channel synapses
 
     const float dt         = fprm[0];
     const float dA         = fprm[1];
@@ -514,7 +567,7 @@ _ATL96_RIPPLE_SOURCE = """
     const float sens_boost = fprm[14];
     const float base_mult  = fprm[15];
 
-    int n_s = vocab * NE;
+    int n_s = (n_ch > 0 ? n_ch : vocab) * NE;
     for (int i = (int)tid; i < n_s; i += TG) {
         W_sens_out[i] = W_sens_in[i];
         p_sens_out[i] = p_sens_in[i];
@@ -534,6 +587,7 @@ _ATL96_RIPPLE_SOURCE = """
     const int E_SLEN = 16;
     float rho_ctx = isE ? st_in[(int)tid * E_SLEN + 14] : 0.08f;
     float I_jit   = isE ? st_in[(int)tid * E_SLEN + 15] : 0.0f;
+    if (isE) tg_rho[tid] = rho_ctx;
     const float dt_h = 0.5f * dt;
     int s_idx = 0;
 
@@ -548,8 +602,19 @@ _ATL96_RIPPLE_SOURCE = """
         if (isPV) { Vs = -64.0f; h = 0.78f; n = 0.09f; }
 
         int spkA = 0, spkB = 0;
-        float drvA = isE ? (W_sens_out[wA * NE + (int)tid] * sens_boost) : 0.0f;
-        float drvB = isE ? (W_sens_out[wB * NE + (int)tid] * sens_boost) : 0.0f;
+        float drvA = 0.0f, drvB = 0.0f;
+        if (isE && n_ch == 0) {
+            drvA = W_sens_out[wA * NE + (int)tid] * sens_boost;
+            drvB = W_sens_out[wB * NE + (int)tid] * sens_boost;
+        } else if (isE) {
+            for (int c = 0; c < n_ch; c++) {
+                float aA = ch_act[wA * n_ch + c], aB = ch_act[wB * n_ch + c];
+                if (aA > 0.0f) drvA = fma(aA, W_sens_out[c * NE + (int)tid], drvA);
+                if (aB > 0.0f) drvB = fma(aB, W_sens_out[c * NE + (int)tid], drvB);
+            }
+            drvA *= sens_boost;
+            drvB *= sens_boost;
+        }
 
         for (int phase = 0; phase < 2; phase++) {
             int n_st = (phase == 0) ? steps_a : steps_b;
@@ -631,6 +696,45 @@ _ATL96_RIPPLE_SOURCE = """
                 s_idx++;
             }
         }
+        if (n_ch > 0) {
+            // Channel form: word B's channels move toward A's response, then word A's toward B's (half rate)
+            float yA = isE ? min(1.0f, (float)spkA * 0.5f) : 0.0f;
+            float yB = isE ? min(1.0f, (float)spkB * 0.5f) : 0.0f;
+            float er = eta_rip * pw_g;
+            for (int side = 0; side < 2; side++) {
+                int wx = (side == 0) ? wB : wA;
+                float y = (side == 0) ? yA : yB;
+                float e = (side == 0) ? er : 0.5f * er;
+                if (isE) {
+                    for (int c = 0; c < n_ch; c++) {
+                        float a = ch_act[wx * n_ch + c];
+                        if (a > 0.0f) {
+                            int o = c * NE + (int)tid;
+                            p_sens_out[o] = clamp(p_sens_out[o] + e * a * (y - p_sens_out[o]), 0.0f, 1.0f);
+                        }
+                    }
+                }
+                threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
+                for (int c = (int)tid; c < n_ch; c += TG) {
+                    if (ch_act[wx * n_ch + c] > 0.0f) {
+                        float tot = 0.0f;
+                        for (int k = 0; k < NE; k++) tot += max(0.0f, p_sens_out[c * NE + k] - base_mult * tg_rho[k]);
+                        tg_chscale[c] = (tot > 1e-4f) ? (w_budget / tot) : 0.0f;
+                    }
+                }
+                threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
+                if (isE) {
+                    for (int c = 0; c < n_ch; c++) {
+                        if (ch_act[wx * n_ch + c] > 0.0f && tg_chscale[c] > 0.0f) {
+                            float wn = max(0.0f, p_sens_out[c * NE + (int)tid] - base_mult * rho_ctx);
+                            W_sens_out[c * NE + (int)tid] = clamp(wn * tg_chscale[c], 0.0f, w_cap_sens);
+                        }
+                    }
+                }
+                threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
+            }
+            continue;
+        }
         float wb_new = 0.0f, wa_new = 0.0f;
         if (isE) {
             float yA = min(1.0f, (float)spkA * 0.5f);
@@ -671,7 +775,7 @@ _FUSED_HIER_ATL_KERNEL = mx.fast.metal_kernel(
         "lut", "iprm", "fprm", "st_in",
         "W_sens_in", "p_sens_in", "P_left", "P_right", "P_ant",
         "W_c2c_in", "W_wm2c_in", "W_w2c_in",
-        "words", "pw1", "pw2", "word_gain", "ant_cnt", "ant_ch", "ant_val",
+        "words", "pw1", "pw2", "word_gain", "ant_cnt", "ant_ch", "ant_val", "ch_act",
     ],
     output_names=[
         "st_out", "W_sens_out", "p_sens_out", "W_c2c_out", "W_wm2c_out", "W_w2c_out",
@@ -683,7 +787,7 @@ _FUSED_HIER_ATL_KERNEL = mx.fast.metal_kernel(
 
 _ATL96_RIPPLE_KERNEL = mx.fast.metal_kernel(
     name="hh_atl96_ripple_v1",
-    input_names=["lut", "iprm", "fprm", "st_in", "W_sens_in", "p_sens_in", "pair_a", "pair_b", "pair_w"],
+    input_names=["lut", "iprm", "fprm", "st_in", "W_sens_in", "p_sens_in", "pair_a", "pair_b", "pair_w", "ch_act"],
     output_names=["W_sens_out", "p_sens_out"],
     source=_ATL96_RIPPLE_SOURCE,
     header=_STM_HEADER,
@@ -693,7 +797,22 @@ _ATL96_RIPPLE_KERNEL = mx.fast.metal_kernel(
 class HierarchicalATL96:
     """Single-Threadgroup Fused ATL-96 + PFC-SemWM-96 + ATL-Pred-96 (360 HH/PV Neurons)."""
 
-    def __init__(self, vocab_size: int = 256, n_ant_ch: int = 256, dt: float = 0.10, seed: int = 19):
+    def __init__(self, vocab_size: int = 256, n_ant_ch: int = 256, dt: float = 0.10, seed: int = 19,
+                 sens_table: np.ndarray | None = None, sens_fixed: bool = False,
+                 sens_channels: np.ndarray | None = None):
+        # sens_table: optional (vocab, 96) initial word -> concept synapses; sens_fixed: never update them
+        # sens_channels: optional fixed (vocab, n_ch) input-channel activities per word (rows sum to 1, special words 0).
+        #   The hub then learns (n_ch, 96) channel -> concept synapses (self.W_ch / self.p_ch), and self.W_sens is the
+        #   per-word table they imply (activities @ W_ch), for the modules that read one.
+        self.ch_act = None if sens_channels is None else np.ascontiguousarray(sens_channels, dtype=np.float32)
+        if self.ch_act is not None:
+            assert self.ch_act.shape[0] == int(vocab_size) and 0 < self.ch_act.shape[1] <= MAX_CH_H
+            assert sens_table is None and (self.ch_act >= 0).all()
+        self.n_ch = 0 if self.ch_act is None else self.ch_act.shape[1]
+        self._ch_act_mx = mx.array(self.ch_act.reshape(-1) if self.n_ch else np.zeros(1, np.float32))
+        self.sens_table = None if sens_table is None else np.asarray(sens_table, dtype=np.float32)
+        assert self.sens_table is None or self.sens_table.shape == (int(vocab_size), NE_H)
+        self.sens_fixed = bool(sens_fixed)
         self.vocab_size = int(vocab_size)
         self.n_ant_ch = int(n_ant_ch)
         self.n_e = NE_H
@@ -753,12 +872,32 @@ class HierarchicalATL96:
             self.P_ant   = mx.array(Pa.reshape(-1))
             self.W_sens  = mx.array(Ws.reshape(-1))
             self.p_sens  = mx.full((self.vocab_size * NE_H,), 0.08, dtype=mx.float32)
+            if self.sens_table is not None:
+                self.W_sens = mx.array(self.sens_table.reshape(-1))
+                # The rule sets w ~ [p - 1.05 * rho]+ (rho starts at 0.08), so start p where it reproduces the table
+                self.p_sens = mx.array((1.05 * 0.08 + self.sens_table).reshape(-1))
+            if self.n_ch:
+                # Same initial form as a word row (6 synapses of 0.16), one row per channel; own generator so every
+                # other weight keeps its Exp 24 value
+                rng_c = np.random.default_rng(self.seed + 778)
+                Wc = np.zeros((self.n_ch, NE_H), dtype=np.float32)
+                for c in range(self.n_ch):
+                    Wc[c, rng_c.choice(NE_H, size=6, replace=False)] = 0.16
+                self.W_ch = mx.array(Wc.reshape(-1))
+                self.p_ch = mx.full((self.n_ch * NE_H,), 0.08, dtype=mx.float32)
+                self._sync_word_table()
             self.W_c2c   = mx.array(rng_w.uniform(0.0005, 0.0020, size=(NE_H * NE_H,)).astype(np.float32))
             self.W_wm2c  = mx.array(rng_w.uniform(0.0005, 0.0020, size=(NE_H * NE_H,)).astype(np.float32))
             self.W_w2c   = mx.array(rng_w.uniform(0.0005, 0.0020, size=(self.vocab_size * NE_H,)).astype(np.float32))
             mx.eval(self.st, self.P_left, self.P_right, self.P_ant, self.W_sens, self.p_sens, self.W_c2c, self.W_wm2c, self.W_w2c)
         else:
             mx.eval(self.st)
+
+    def _sync_word_table(self):
+        """Channel mode: the per-word table implied by the channel synapses (what a word drives, before sens_boost)."""
+        Wc = np.array(self.W_ch, dtype=np.float32).reshape(self.n_ch, NE_H)
+        self.W_sens = mx.array((self.ch_act @ Wc).astype(np.float32).reshape(-1))
+        self.p_sens = None
 
     def run_chunk(
         self,
@@ -793,7 +932,8 @@ class HierarchicalATL96:
                 ant_ch[wi, :k] = nz
                 ant_val[wi, :k] = row[nz]
 
-        iprm = mx.array(np.array([W, b_steps, n_bins_w, pre_bins, teach_end, self.vocab_size, self.n_ant_ch, 1 if do_learn else 0], dtype=np.int32))
+        iprm = mx.array(np.array([W, b_steps, n_bins_w, pre_bins, teach_end, self.vocab_size, self.n_ant_ch, 1 if do_learn else 0, 1 if self.sens_fixed else 0, self.n_ch], dtype=np.int32))
+        Ws_in, ps_in = (self.W_ch, self.p_ch) if self.n_ch else (self.W_sens, self.p_sens)
         fprm = mx.array(np.array([
             dt,
             np.exp(-dt / SYN_PARAMS.tau_AMPA),
@@ -816,23 +956,24 @@ class HierarchicalATL96:
             0.028,                 # w_ie_wm
         ], dtype=np.float32))
 
-        w_s_shape = self.W_sens.shape if do_learn else (1,)
+        w_s_shape = Ws_in.shape if do_learn else (1,)
+        w_w_shape = self.W_w2c.shape if do_learn else (1,)
         w_c_shape = self.W_c2c.shape if do_learn else (1,)
         out = _FUSED_HIER_ATL_KERNEL(
             inputs=[
                 self.lut, iprm, fprm, self.st,
-                self.W_sens, self.p_sens, self.P_left, self.P_right, self.P_ant,
+                Ws_in, ps_in, self.P_left, self.P_right, self.P_ant,
                 self.W_c2c, self.W_wm2c, self.W_w2c,
                 mx.array(np.asarray(word_ids, dtype=np.int32)),
                 mx.array(np.asarray(pw1_arr, dtype=np.int32)),
                 mx.array(np.asarray(pw2_arr, dtype=np.int32)),
                 mx.array(np.asarray(word_gain, dtype=np.float32)),
-                mx.array(ant_cnt), mx.array(ant_ch.reshape(-1)), mx.array(ant_val.reshape(-1)),
+                mx.array(ant_cnt), mx.array(ant_ch.reshape(-1)), mx.array(ant_val.reshape(-1)), self._ch_act_mx,
             ],
             grid=(TG_H, 1, 1), threadgroup=(TG_H, 1, 1),
-            template=[("NE", NE_H), ("NI", NI_H), ("TG", TG_H), ("MAX_ANT", MAX_ANT_H)],
+            template=[("NE", NE_H), ("NI", NI_H), ("TG", TG_H), ("MAX_ANT", MAX_ANT_H), ("MAX_CH", MAX_CH_H)],
             output_shapes=[
-                self.st.shape, w_s_shape, w_s_shape, w_c_shape, w_c_shape, w_s_shape,
+                self.st.shape, w_s_shape, w_s_shape, w_c_shape, w_c_shape, w_w_shape,
                 (W * n_bins_w, NE_H), (W * n_bins_w, NE_H), (W * n_bins_w, NE_H),
             ],
             output_dtypes=[mx.float32] * 9,
@@ -840,20 +981,26 @@ class HierarchicalATL96:
         st_n, Ws_n, ps_n, Wc_n, Wwm_n, Ww_n, atl_r, wm_r, pred_r = out
         self.st = st_n
         if do_learn:
-            self.W_sens, self.p_sens = Ws_n, ps_n
+            if self.n_ch:
+                self.W_ch, self.p_ch = Ws_n, ps_n
+            else:
+                self.W_sens, self.p_sens = Ws_n, ps_n
             self.W_c2c, self.W_wm2c, self.W_w2c = Wc_n, Wwm_n, Ww_n
-        mx.eval(self.st, self.W_sens, self.p_sens, self.W_c2c, self.W_wm2c, self.W_w2c, atl_r, wm_r, pred_r)
+        mx.eval(self.st, Ws_n, ps_n, self.W_c2c, self.W_wm2c, self.W_w2c, atl_r, wm_r, pred_r)
+        if do_learn and self.n_ch:
+            self._sync_word_table()
         return np.array(atl_r, dtype=np.float32), np.array(wm_r, dtype=np.float32), np.array(pred_r, dtype=np.float32)
 
     def run_ripple_replay(self, pair_a: np.ndarray, pair_b: np.ndarray, pair_w: np.ndarray | None = None, eta_rip: float = 0.018):
         n_pairs = len(pair_a)
-        if n_pairs == 0:
+        if n_pairs == 0 or self.sens_fixed:  # replay only updates W_sens / p_sens
             return
         if pair_w is None:
             pair_w = np.ones(n_pairs, dtype=np.float32)
         dt = self.dt
         steps_phase = int(round(15.0 / dt))
-        iprm = mx.array(np.array([n_pairs, steps_phase, steps_phase, self.vocab_size], dtype=np.int32))
+        iprm = mx.array(np.array([n_pairs, steps_phase, steps_phase, self.vocab_size, self.n_ch], dtype=np.int32))
+        Ws_in, ps_in = (self.W_ch, self.p_ch) if self.n_ch else (self.W_sens, self.p_sens)
         fprm = mx.array(np.array([
             dt,
             np.exp(-dt / SYN_PARAMS.tau_AMPA),
@@ -866,15 +1013,20 @@ class HierarchicalATL96:
         ], dtype=np.float32))
         Ws_n, ps_n = _ATL96_RIPPLE_KERNEL(
             inputs=[
-                self.lut, iprm, fprm, self.st, self.W_sens, self.p_sens,
+                self.lut, iprm, fprm, self.st, Ws_in, ps_in,
                 mx.array(np.asarray(pair_a, dtype=np.int32)),
                 mx.array(np.asarray(pair_b, dtype=np.int32)),
                 mx.array(np.asarray(pair_w, dtype=np.float32)),
+                self._ch_act_mx,
             ],
             grid=(128, 1, 1), threadgroup=(128, 1, 1),
-            template=[("NE", NE_H), ("NI", NI_H), ("TG", 128)],
-            output_shapes=[self.W_sens.shape, self.p_sens.shape],
+            template=[("NE", NE_H), ("NI", NI_H), ("TG", 128), ("MAX_CH", MAX_CH_H)],
+            output_shapes=[Ws_in.shape, ps_in.shape],
             output_dtypes=[mx.float32, mx.float32],
         )
-        self.W_sens, self.p_sens = Ws_n, ps_n
-        mx.eval(self.W_sens, self.p_sens)
+        mx.eval(Ws_n, ps_n)
+        if self.n_ch:
+            self.W_ch, self.p_ch = Ws_n, ps_n
+            self._sync_word_table()
+        else:
+            self.W_sens, self.p_sens = Ws_n, ps_n

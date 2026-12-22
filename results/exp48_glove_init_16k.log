@@ -1,0 +1,46 @@
+EXP 48 arm = glove_init
+================================================================================================================================================
+EXP 24 (16K): LATERAL ATTENTION + SEGREGATED 12-BR APICAL + BAC Ca2+ + CA3-CA1 HIPPOCAMPUS (19,216 HH/PV/DI)
+================================================================================================================================================
+  Corpus: 16,000 train + 2,500 eval | Bigram: T1=27.74% PPL=30.89 | Trigram: T1=32.93% PPL=28.18 | g_ca_bac=0.006 ca1_init=0.065
+
+    ... 2,048/16,000 words (4.9 w/s) | L4=985/225 | Ovfl=0/0 maxAct=105
+    ... 4,096/16,000 words (4.8 w/s) | L4=1557/514 | Ovfl=0/0 maxAct=113
+    ... 6,144/16,000 words (4.7 w/s) | L4=2033/722 | Ovfl=0/0 maxAct=134
+    ... 8,192/16,000 words (4.9 w/s) | L4=2430/916 | Ovfl=0/0 maxAct=169
+    ... 10,240/16,000 words (4.5 w/s) | L4=2783/1088 | Ovfl=0/0 maxAct=171
+    ... 12,288/16,000 words (4.2 w/s) | L4=3029/1239 | Ovfl=0/0 maxAct=173
+    ... 14,336/16,000 words (4.0 w/s) | L4=3254/1361 | Ovfl=0/0 maxAct=188
+  Saved trained state to results/exp48_weights_glove_init_16k.npz (not saved: ['l5.conj_tri', 'l5.conj_4g'])
+  Training done: 16,000 words in 4085.4s (3.9 w/s) | Burst=99.66%/FP=0.00223% | L4=3434Post/1462Ant | L5 Pruned=63.5% (Br10 Sem survive=42.1%, Br11 Attn/CA1 survive=12.9%) | Ovfl=0/0 maxAct=188
+
+  --- Test 1: Homeostatic Striatal + Pulvinar Stability (Zero Word Labels!) ---
+    Gate Drive: Entities=0.683 vs Function=0.541 (Δ=+0.142) | max ||W_pulv row||_2=0.638 (cap=0.850)
+
+  --- Test 2: Live Lateral FEF+IOR & Hippocampal CA1 Trace ---
+     0 once    [    g=0.41] FEF=[]                         CA1=-              | rk=None top3=['once', 'one', 'help']
+     7 little  [    g=0.39] FEF=[]                         CA1=time(17Hz)     | rk=  1 top3=['little', 'big', 'boy']
+     8 girl    [EAT g=0.52] FEF=[]                         CA1=-              | rk=  1 top3=['girl', 'boy', 'bird']
+    10 lily    [    g=0.35] FEF=[]                         CA1=-              | rk=  1 top3=['lily', 'timmy', 'tim']
+    11 she     [    g=0.35] FEF=['girl(0.33)']             CA1=-              | rk=  1 top3=['she', 'who', 's']
+    15 park    [EAT g=0.57] FEF=[]                         CA1=-              | rk=  1 top3=['park', 'store', 'cat']
+    17 she     [    g=0.30] FEF=['girl(0.33)']             CA1=-              | rk= 10 top3=['went', 'go', 'he']
+    21 dog     [EAT g=0.70] FEF=['big(0.67)']              CA1=-              | rk=  1 top3=['dog', 'tree', 'cat']
+    22 lily    [    g=0.33] FEF=['dog(0.33)']              CA1=-              | rk= 21 top3=['that', 'named', 'he']
+    27 she     [    g=0.26] FEF=[]                         CA1=-              | rk=  1 top3=['she', 'they', 'he']
+    29 with    [EAT g=0.64] FEF=['played(0.67)']           CA1=-              | rk=  2 top3=['together', 'with', 'on']
+    31 dog     [    g=0.43] FEF=['happy(0.33)']            CA1=park(33Hz)     | rk=  3 top3=['car', 'park', 'dog']
+    Fixation hygiene: 'once'/'time' = 0/19 (0.0%, Exp 23b was 66.7%!)
+
+  --- Test 3: 100% Order-Invariant 16K/2.5k Benchmark & Causal Ablations ---
+  [Full (Seg12+BAC+CA3CA1+FEF)   ] T1=33.89% T5=56.73% LinPPL=27.04 KT=16.95 Z0=18.2% | Pron= 51.0% Bal= 53.0% (Cu=62.2% Un=39.7%) | Rare= 50.0% (+0.107) | Nm=89.6% | 7w/s
+  [Silence Hippocampal CA1 Only  ] T1=33.94% T5=56.03% LinPPL=28.07 KT=17.59 Z0=19.2% | Pron= 48.7% Bal= 50.5% (Cu=60.3% Un=37.2%) | Rare= 50.0% (+0.112) | Nm=89.6% | 7w/s
+  [Silence FEF Saccades Only     ] T1=33.69% T5=55.67% LinPPL=28.10 KT=17.22 Z0=19.3% | Pron= 50.0% Bal= 52.0% (Cu=60.3% Un=39.7%) | Rare= 50.0% (+0.117) | Nm=89.7% | 8w/s
+  [Random-Saccade Control        ] T1=33.84% T5=56.23% LinPPL=27.28 KT=17.00 Z0=17.8% | Pron= 51.0% Bal= 53.5% (Cu=61.5% Un=40.4%) | Rare= 50.0% (+0.091) | Nm=88.4% | 7w/s
+  [Silence Br10 SemHub (ATL/WM)  ] T1=33.28% T5=55.32% LinPPL=29.99 KT=18.73 Z0=23.5% | Pron= 49.7% Bal= 51.0% (Cu=60.3% Un=39.1%) | Rare= 52.1% (+0.117) | Nm=86.1% | 8w/s
+  [Silence Pre-Window BAC Ca2+   ] T1=33.89% T5=56.88% LinPPL=27.09 KT=16.96 Z0=18.2% | Pron= 52.2% Bal= 54.4% (Cu=61.5% Un=42.9%) | Rare= 50.0% (+0.117) | Nm=89.5% | 7w/s
+  [Order-Invariance Re-Check Full] T1=33.89% T5=56.73% LinPPL=27.04 KT=16.95 Z0=18.2% | Pron= 51.0% Bal= 53.0% (Cu=62.2% Un=39.7%) | Rare= 50.0% (+0.107) | Nm=89.6% | 7w/s
+  ✓ Order-Invariance Check: |ΔT1|=0.00pp, |ΔLinPPL|=0.00 (word_clock frozen=16000)
+
+Saved results/step2_exp24_lateral_seg_16k.json
+Saved results/step2_exp48_glove_init_16k.json

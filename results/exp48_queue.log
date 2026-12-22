@@ -1,0 +1,13 @@
+19:50:18 learned waiting for GPU
+20:06:01 learned started
+21:45:43 learned exit 0
+21:45:44 glove_fixed waiting for GPU
+21:45:44 glove_fixed started
+23:32:36 glove_fixed exit 0
+23:32:36 shuffled_fixed waiting for GPU
+23:32:37 shuffled_fixed started
+01:22:47 shuffled_fixed exit 0
+01:22:47 glove_init waiting for GPU
+01:22:48 glove_init started
+03:15:36 glove_init exit 0
+03:15:36 all done
