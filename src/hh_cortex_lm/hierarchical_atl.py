@@ -31,7 +31,7 @@ NI_H = 24
 N_POP = NE_H + NI_H  # 120 threads per sub-population
 TG_H = 384           # >= 3 * 120 = 360 threads (12 SIMD groups in ONE Metal threadgroup!)
 MAX_ANT_H = 16
-MAX_CH_H = 1024     # most input channels in channel mode (threadgroup budget scales: 4 KB)
+MAX_CH_H = 256      # code channels (= vocab_size) in code mode
 
 
 _FUSED_HIER_ATL_SOURCE = """
@@ -70,8 +70,9 @@ _FUSED_HIER_ATL_SOURCE = """
     const int n_ant_ch  = iprm[6];
     const int do_learn  = iprm[7];
     const int sens_fixed = iprm[8];  // 1: word -> concept synapses W_sens are read-only (pretrained table)
-    const int n_ch      = iprm[9];   // 0: W_sens is (vocab, NE), one row per word. >0: W_sens is (n_ch, NE) and a
-                                     // word drives the hub through fixed channel activities ch_act[word, n_ch]
+    const int n_ch      = iprm[9];   // 0: rows are looked up by word ID. >0 (code mode, n_ch == vocab): every per-word row
+                                     // is read and learned through per-position codes c_cur / c_p1 / c_p2 (W, n_ch);
+                                     // words / pw1 / pw2 then only flag <unk> (0), <eos> (1) or a real word (> 1)
 
     // fprm (28 floats):
     // 0:dt 1:dA 2:dN_bas 3:dN_api 4:dG 5:w_ei_atl 6:w_ie_atl 7:I_bg_atl 8:I_bg_i
@@ -204,8 +205,23 @@ _FUSED_HIER_ATL_SOURCE = """
         float pred_drv = 0.0f;
         if (isE && pop_id == 0) {
             if (do_learn == 1 && p1 > 1) {
-                if (p2 > 1)  ctx_drv += P_left[p2 * NE + lid];
-                if (wid > 1) ctx_drv += P_right[wid * NE + lid];
+                if (n_ch == 0) {
+                    if (p2 > 1)  ctx_drv += P_left[p2 * NE + lid];
+                    if (wid > 1) ctx_drv += P_right[wid * NE + lid];
+                } else {
+                    if (p2 > 1) {
+                        for (int c = 0; c < n_ch; c++) {
+                            float a = c_p2[w * n_ch + c];
+                            if (a > 0.0f) ctx_drv = fma(a, P_left[c * NE + lid], ctx_drv);
+                        }
+                    }
+                    if (wid > 1) {
+                        for (int c = 0; c < n_ch; c++) {
+                            float a = c_cur[w * n_ch + c];
+                            if (a > 0.0f) ctx_drv = fma(a, P_right[c * NE + lid], ctx_drv);
+                        }
+                    }
+                }
                 int ant_n = ant_cnt[w];
                 for (int ai = 0; ai < ant_n; ai++) {
                     int ach = ant_ch[w * MAX_ANT + ai];
@@ -220,7 +236,7 @@ _FUSED_HIER_ATL_SOURCE = """
                     ws = (do_learn == 1) ? W_sens_out[wid * NE + lid] : W_sens_in[wid * NE + lid];
                 } else {
                     for (int c = 0; c < n_ch; c++) {
-                        float a = ch_act[wid * n_ch + c];
+                        float a = c_cur[w * n_ch + c];
                         if (a > 0.0f) ws = fma(a, (do_learn == 1) ? W_sens_out[c * NE + lid] : W_sens_in[c * NE + lid], ws);
                     }
                 }
@@ -228,8 +244,13 @@ _FUSED_HIER_ATL_SOURCE = """
             }
         } else if (isE && pop_id == 2 && !is_eos) {
             // Strictly causal hierarchical concept prediction from prev word p1, prev ATL concept, & SemWM!
-            if (p1 > 1) {
+            if (p1 > 1 && n_ch == 0) {
                 pred_drv += (do_learn == 1) ? W_w2c_out[p1 * NE + lid] : W_w2c_in[p1 * NE + lid];
+            } else if (p1 > 1) {
+                for (int c = 0; c < n_ch; c++) {
+                    float a = c_p1[w * n_ch + c];
+                    if (a > 0.0f) pred_drv = fma(a, (do_learn == 1) ? W_w2c_out[c * NE + lid] : W_w2c_in[c * NE + lid], pred_drv);
+                }
             }
             for (int j = 0; j < NE; j++) {
                 float pa = tg_prev_atl[j];
@@ -428,7 +449,7 @@ _FUSED_HIER_ATL_SOURCE = """
                 } else {
                     // Same rule per input channel, each update scaled by that channel's activity for word p1
                     for (int c = 0; c < n_ch; c++) {
-                        float a = ch_act[p1 * n_ch + c];
+                        float a = c_p1[w * n_ch + c];
                         if (a > 0.0f) {
                             int off_p = c * NE + lid;
                             p_sens_out[off_p] = clamp(p_sens_out[off_p] + eta_sens * a * (y_ctx - p_sens_out[off_p]), 0.0f, 1.0f);
@@ -455,7 +476,7 @@ _FUSED_HIER_ATL_SOURCE = """
                 threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
                 // One thread per active channel sums that channel's candidate row: its own budget, as one word had
                 for (int c = (int)tid; c < n_ch; c += TG) {
-                    if (ch_act[p1 * n_ch + c] > 0.0f) {
+                    if (c_p1[w * n_ch + c] > 0.0f) {
                         float tot = 0.0f;
                         for (int k = 0; k < NE; k++) tot += max(0.0f, p_sens_out[c * NE + k] - base_mult * tg_rho[k]);
                         tg_chscale[c] = (tot > 1e-4f) ? (w_budget / tot) : 0.0f;
@@ -464,7 +485,7 @@ _FUSED_HIER_ATL_SOURCE = """
                 threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
                 if (isE && pop_id == 0 && sens_fixed == 0) {
                     for (int c = 0; c < n_ch; c++) {
-                        if (ch_act[p1 * n_ch + c] > 0.0f && tg_chscale[c] > 0.0f) {
+                        if (c_p1[w * n_ch + c] > 0.0f && tg_chscale[c] > 0.0f) {
                             float wn = max(0.0f, p_sens_out[c * NE + lid] - base_mult * tg_rho[lid]);
                             W_sens_out[c * NE + lid] = clamp(wn * tg_chscale[c], 0.0f, w_cap_sens);
                         }
@@ -480,10 +501,18 @@ _FUSED_HIER_ATL_SOURCE = """
             float vd_m = vd_pred_sum / (float)((pre_bins - 2) * b_steps);
             float r_loc = 1.0f / (1.0f + metal::fast::exp(-(vd_m + 24.0f) / 6.0f));
             float err = S_c - r_loc;
-            if (p1 > 1) {
+            if (p1 > 1 && n_ch == 0) {
                 int ow = p1 * NE + lid;
                 // Reduce direct lexical shortcut (0.40x) so ATL-Pred relies on emergent concepts W_c2c & SemWM W_wm2c!
                 W_w2c_out[ow] = clamp(W_w2c_out[ow] + (0.40f * eta_pred) * err, 0.0f, w_cap_pred);
+            } else if (p1 > 1) {
+                for (int c = 0; c < n_ch; c++) {
+                    float a = c_p1[w * n_ch + c];
+                    if (a > 0.0f) {
+                        int ow = c * NE + lid;
+                        W_w2c_out[ow] = clamp(W_w2c_out[ow] + ((0.40f * eta_pred) * a) * err, 0.0f, w_cap_pred);  // a = 1: same expression as word mode
+                    }
+                }
             }
             // Compute local eligibility norm over prev ATL + prev WM
             float en = 0.5f;
@@ -595,7 +624,7 @@ _ATL96_RIPPLE_SOURCE = """
         int wA = pair_a[p];
         int wB = pair_b[p];
         float pw_g = pair_w[p];
-        if (wA <= 1 || wB <= 1 || wA == wB || pw_g < 1e-4f) continue;
+        if (wA <= 1 || wB <= 1 || (n_ch == 0 && wA == wB) || pw_g < 1e-4f) continue;
 
         float Vs = -65.0f, m = 0.015f, h = 0.99f, n = 0.03f, pM = 0.005f;
         float Vd = -65.0f, gA = 0.0f, gN = 0.0f, gG = 0.0f, gAi = 0.0f;
@@ -608,7 +637,7 @@ _ATL96_RIPPLE_SOURCE = """
             drvB = W_sens_out[wB * NE + (int)tid] * sens_boost;
         } else if (isE) {
             for (int c = 0; c < n_ch; c++) {
-                float aA = ch_act[wA * n_ch + c], aB = ch_act[wB * n_ch + c];
+                float aA = code_a[p * n_ch + c], aB = code_b[p * n_ch + c];
                 if (aA > 0.0f) drvA = fma(aA, W_sens_out[c * NE + (int)tid], drvA);
                 if (aB > 0.0f) drvB = fma(aB, W_sens_out[c * NE + (int)tid], drvB);
             }
@@ -702,12 +731,11 @@ _ATL96_RIPPLE_SOURCE = """
             float yB = isE ? min(1.0f, (float)spkB * 0.5f) : 0.0f;
             float er = eta_rip * pw_g;
             for (int side = 0; side < 2; side++) {
-                int wx = (side == 0) ? wB : wA;
                 float y = (side == 0) ? yA : yB;
                 float e = (side == 0) ? er : 0.5f * er;
                 if (isE) {
                     for (int c = 0; c < n_ch; c++) {
-                        float a = ch_act[wx * n_ch + c];
+                        float a = (side == 0) ? code_b[p * n_ch + c] : code_a[p * n_ch + c];
                         if (a > 0.0f) {
                             int o = c * NE + (int)tid;
                             p_sens_out[o] = clamp(p_sens_out[o] + e * a * (y - p_sens_out[o]), 0.0f, 1.0f);
@@ -716,7 +744,7 @@ _ATL96_RIPPLE_SOURCE = """
                 }
                 threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
                 for (int c = (int)tid; c < n_ch; c += TG) {
-                    if (ch_act[wx * n_ch + c] > 0.0f) {
+                    if (((side == 0) ? code_b[p * n_ch + c] : code_a[p * n_ch + c]) > 0.0f) {
                         float tot = 0.0f;
                         for (int k = 0; k < NE; k++) tot += max(0.0f, p_sens_out[c * NE + k] - base_mult * tg_rho[k]);
                         tg_chscale[c] = (tot > 1e-4f) ? (w_budget / tot) : 0.0f;
@@ -725,7 +753,7 @@ _ATL96_RIPPLE_SOURCE = """
                 threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
                 if (isE) {
                     for (int c = 0; c < n_ch; c++) {
-                        if (ch_act[wx * n_ch + c] > 0.0f && tg_chscale[c] > 0.0f) {
+                        if (((side == 0) ? code_b[p * n_ch + c] : code_a[p * n_ch + c]) > 0.0f && tg_chscale[c] > 0.0f) {
                             float wn = max(0.0f, p_sens_out[c * NE + (int)tid] - base_mult * rho_ctx);
                             W_sens_out[c * NE + (int)tid] = clamp(wn * tg_chscale[c], 0.0f, w_cap_sens);
                         }
@@ -775,7 +803,7 @@ _FUSED_HIER_ATL_KERNEL = mx.fast.metal_kernel(
         "lut", "iprm", "fprm", "st_in",
         "W_sens_in", "p_sens_in", "P_left", "P_right", "P_ant",
         "W_c2c_in", "W_wm2c_in", "W_w2c_in",
-        "words", "pw1", "pw2", "word_gain", "ant_cnt", "ant_ch", "ant_val", "ch_act",
+        "words", "pw1", "pw2", "word_gain", "ant_cnt", "ant_ch", "ant_val", "c_cur", "c_p1", "c_p2",
     ],
     output_names=[
         "st_out", "W_sens_out", "p_sens_out", "W_c2c_out", "W_wm2c_out", "W_w2c_out",
@@ -787,7 +815,7 @@ _FUSED_HIER_ATL_KERNEL = mx.fast.metal_kernel(
 
 _ATL96_RIPPLE_KERNEL = mx.fast.metal_kernel(
     name="hh_atl96_ripple_v1",
-    input_names=["lut", "iprm", "fprm", "st_in", "W_sens_in", "p_sens_in", "pair_a", "pair_b", "pair_w", "ch_act"],
+    input_names=["lut", "iprm", "fprm", "st_in", "W_sens_in", "p_sens_in", "pair_a", "pair_b", "pair_w", "code_a", "code_b"],
     output_names=["W_sens_out", "p_sens_out"],
     source=_ATL96_RIPPLE_SOURCE,
     header=_STM_HEADER,
@@ -798,18 +826,10 @@ class HierarchicalATL96:
     """Single-Threadgroup Fused ATL-96 + PFC-SemWM-96 + ATL-Pred-96 (360 HH/PV Neurons)."""
 
     def __init__(self, vocab_size: int = 256, n_ant_ch: int = 256, dt: float = 0.10, seed: int = 19,
-                 sens_table: np.ndarray | None = None, sens_fixed: bool = False,
-                 sens_channels: np.ndarray | None = None):
-        # sens_table: optional (vocab, 96) initial word -> concept synapses; sens_fixed: never update them
-        # sens_channels: optional fixed (vocab, n_ch) input-channel activities per word (rows sum to 1, special words 0).
-        #   The hub then learns (n_ch, 96) channel -> concept synapses (self.W_ch / self.p_ch), and self.W_sens is the
-        #   per-word table they imply (activities @ W_ch), for the modules that read one.
-        self.ch_act = None if sens_channels is None else np.ascontiguousarray(sens_channels, dtype=np.float32)
-        if self.ch_act is not None:
-            assert self.ch_act.shape[0] == int(vocab_size) and 0 < self.ch_act.shape[1] <= MAX_CH_H
-            assert sens_table is None and (self.ch_act >= 0).all()
-        self.n_ch = 0 if self.ch_act is None else self.ch_act.shape[1]
-        self._ch_act_mx = mx.array(self.ch_act.reshape(-1) if self.n_ch else np.zeros(1, np.float32))
+                 sens_table: np.ndarray | None = None, sens_fixed: bool = False):
+        # sens_table: optional (vocab, 96) initial word -> concept synapses; sens_fixed: never update them.
+        # Code mode (Exp 49): pass `codes` to run_chunk / run_ripple_replay. Every per-word row (W_sens, P_left, P_right,
+        # W_w2c) is then indexed by `vocab_size` code channels instead of word IDs; one-hot codes reproduce word mode.
         self.sens_table = None if sens_table is None else np.asarray(sens_table, dtype=np.float32)
         assert self.sens_table is None or self.sens_table.shape == (int(vocab_size), NE_H)
         self.sens_fixed = bool(sens_fixed)
@@ -876,28 +896,12 @@ class HierarchicalATL96:
                 self.W_sens = mx.array(self.sens_table.reshape(-1))
                 # The rule sets w ~ [p - 1.05 * rho]+ (rho starts at 0.08), so start p where it reproduces the table
                 self.p_sens = mx.array((1.05 * 0.08 + self.sens_table).reshape(-1))
-            if self.n_ch:
-                # Same initial form as a word row (6 synapses of 0.16), one row per channel; own generator so every
-                # other weight keeps its Exp 24 value
-                rng_c = np.random.default_rng(self.seed + 778)
-                Wc = np.zeros((self.n_ch, NE_H), dtype=np.float32)
-                for c in range(self.n_ch):
-                    Wc[c, rng_c.choice(NE_H, size=6, replace=False)] = 0.16
-                self.W_ch = mx.array(Wc.reshape(-1))
-                self.p_ch = mx.full((self.n_ch * NE_H,), 0.08, dtype=mx.float32)
-                self._sync_word_table()
             self.W_c2c   = mx.array(rng_w.uniform(0.0005, 0.0020, size=(NE_H * NE_H,)).astype(np.float32))
             self.W_wm2c  = mx.array(rng_w.uniform(0.0005, 0.0020, size=(NE_H * NE_H,)).astype(np.float32))
             self.W_w2c   = mx.array(rng_w.uniform(0.0005, 0.0020, size=(self.vocab_size * NE_H,)).astype(np.float32))
             mx.eval(self.st, self.P_left, self.P_right, self.P_ant, self.W_sens, self.p_sens, self.W_c2c, self.W_wm2c, self.W_w2c)
         else:
             mx.eval(self.st)
-
-    def _sync_word_table(self):
-        """Channel mode: the per-word table implied by the channel synapses (what a word drives, before sens_boost)."""
-        Wc = np.array(self.W_ch, dtype=np.float32).reshape(self.n_ch, NE_H)
-        self.W_sens = mx.array((self.ch_act @ Wc).astype(np.float32).reshape(-1))
-        self.p_sens = None
 
     def run_chunk(
         self,
@@ -912,8 +916,12 @@ class HierarchicalATL96:
         teach_end: int = 13,
         eta_sens: float = 0.045,
         eta_pred: float = 0.028,
+        codes: tuple | None = None,
     ):
+        """codes: optional (c_cur, c_p1, c_p2), each (W, vocab_size) non-negative codes for w_t, w_{t-1}, w_{t-2}
+        (code mode); word_ids / pw1_arr / pw2_arr are then only flags (0 <unk>, 1 <eos>, > 1 a real word)."""
         W = len(word_ids)
+        n_ch, code_mx = self._code_inputs(codes, W, 3)
         b_steps = int(round(10.0 / self.dt))
         dt = self.dt
 
@@ -932,8 +940,8 @@ class HierarchicalATL96:
                 ant_ch[wi, :k] = nz
                 ant_val[wi, :k] = row[nz]
 
-        iprm = mx.array(np.array([W, b_steps, n_bins_w, pre_bins, teach_end, self.vocab_size, self.n_ant_ch, 1 if do_learn else 0, 1 if self.sens_fixed else 0, self.n_ch], dtype=np.int32))
-        Ws_in, ps_in = (self.W_ch, self.p_ch) if self.n_ch else (self.W_sens, self.p_sens)
+        iprm = mx.array(np.array([W, b_steps, n_bins_w, pre_bins, teach_end, self.vocab_size, self.n_ant_ch, 1 if do_learn else 0, 1 if self.sens_fixed else 0, n_ch], dtype=np.int32))
+        Ws_in, ps_in = self.W_sens, self.p_sens
         fprm = mx.array(np.array([
             dt,
             np.exp(-dt / SYN_PARAMS.tau_AMPA),
@@ -968,7 +976,7 @@ class HierarchicalATL96:
                 mx.array(np.asarray(pw1_arr, dtype=np.int32)),
                 mx.array(np.asarray(pw2_arr, dtype=np.int32)),
                 mx.array(np.asarray(word_gain, dtype=np.float32)),
-                mx.array(ant_cnt), mx.array(ant_ch.reshape(-1)), mx.array(ant_val.reshape(-1)), self._ch_act_mx,
+                mx.array(ant_cnt), mx.array(ant_ch.reshape(-1)), mx.array(ant_val.reshape(-1)), *code_mx,
             ],
             grid=(TG_H, 1, 1), threadgroup=(TG_H, 1, 1),
             template=[("NE", NE_H), ("NI", NI_H), ("TG", TG_H), ("MAX_ANT", MAX_ANT_H), ("MAX_CH", MAX_CH_H)],
@@ -981,17 +989,26 @@ class HierarchicalATL96:
         st_n, Ws_n, ps_n, Wc_n, Wwm_n, Ww_n, atl_r, wm_r, pred_r = out
         self.st = st_n
         if do_learn:
-            if self.n_ch:
-                self.W_ch, self.p_ch = Ws_n, ps_n
-            else:
-                self.W_sens, self.p_sens = Ws_n, ps_n
+            self.W_sens, self.p_sens = Ws_n, ps_n
             self.W_c2c, self.W_wm2c, self.W_w2c = Wc_n, Wwm_n, Ww_n
-        mx.eval(self.st, Ws_n, ps_n, self.W_c2c, self.W_wm2c, self.W_w2c, atl_r, wm_r, pred_r)
-        if do_learn and self.n_ch:
-            self._sync_word_table()
+        mx.eval(self.st, self.W_sens, self.p_sens, self.W_c2c, self.W_wm2c, self.W_w2c, atl_r, wm_r, pred_r)
         return np.array(atl_r, dtype=np.float32), np.array(wm_r, dtype=np.float32), np.array(pred_r, dtype=np.float32)
 
-    def run_ripple_replay(self, pair_a: np.ndarray, pair_b: np.ndarray, pair_w: np.ndarray | None = None, eta_rip: float = 0.018):
+    def _code_inputs(self, codes, n_rows: int, n_codes: int):
+        """(n_ch, [mx arrays]) for the kernels: code mode needs `n_codes` arrays of shape (n_rows, vocab_size)."""
+        if codes is None:
+            return 0, [mx.zeros((1,), dtype=mx.float32)] * n_codes
+        assert len(codes) == n_codes
+        out = []
+        for c in codes:
+            c = np.ascontiguousarray(c, dtype=np.float32)
+            assert c.shape == (n_rows, self.vocab_size) and (c >= 0).all()
+            out.append(mx.array(c.reshape(-1)))
+        return self.vocab_size, out
+
+    def run_ripple_replay(self, pair_a: np.ndarray, pair_b: np.ndarray, pair_w: np.ndarray | None = None, eta_rip: float = 0.018,
+                          codes: tuple | None = None):
+        """codes: optional (code_a, code_b), each (n_pairs, vocab_size); pair_a / pair_b are then only flags."""
         n_pairs = len(pair_a)
         if n_pairs == 0 or self.sens_fixed:  # replay only updates W_sens / p_sens
             return
@@ -999,8 +1016,9 @@ class HierarchicalATL96:
             pair_w = np.ones(n_pairs, dtype=np.float32)
         dt = self.dt
         steps_phase = int(round(15.0 / dt))
-        iprm = mx.array(np.array([n_pairs, steps_phase, steps_phase, self.vocab_size, self.n_ch], dtype=np.int32))
-        Ws_in, ps_in = (self.W_ch, self.p_ch) if self.n_ch else (self.W_sens, self.p_sens)
+        n_ch, code_mx = self._code_inputs(codes, n_pairs, 2)
+        iprm = mx.array(np.array([n_pairs, steps_phase, steps_phase, self.vocab_size, n_ch], dtype=np.int32))
+        Ws_in, ps_in = self.W_sens, self.p_sens
         fprm = mx.array(np.array([
             dt,
             np.exp(-dt / SYN_PARAMS.tau_AMPA),
@@ -1017,16 +1035,12 @@ class HierarchicalATL96:
                 mx.array(np.asarray(pair_a, dtype=np.int32)),
                 mx.array(np.asarray(pair_b, dtype=np.int32)),
                 mx.array(np.asarray(pair_w, dtype=np.float32)),
-                self._ch_act_mx,
+                *code_mx,
             ],
             grid=(128, 1, 1), threadgroup=(128, 1, 1),
             template=[("NE", NE_H), ("NI", NI_H), ("TG", 128), ("MAX_CH", MAX_CH_H)],
             output_shapes=[Ws_in.shape, ps_in.shape],
             output_dtypes=[mx.float32, mx.float32],
         )
-        mx.eval(Ws_n, ps_n)
-        if self.n_ch:
-            self.W_ch, self.p_ch = Ws_n, ps_n
-            self._sync_word_table()
-        else:
-            self.W_sens, self.p_sens = Ws_n, ps_n
+        self.W_sens, self.p_sens = Ws_n, ps_n
+        mx.eval(self.W_sens, self.p_sens)

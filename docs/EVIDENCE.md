@@ -888,3 +888,85 @@ Exp 49 replaces next-word prediction with next-embedding prediction: the network
 - **S5: PASS** (`code_floor < trigram < bigram < unigram`). The perfect readout is not rejected, and every n-gram predictor is.
 - **Resolution:** the score separates `unigram` from the others by many SDs, but `trigram` and `bigram` differ by `0.000038`, about one draw-to-draw SD. Model comparisons with differences of that size need more draws.
 - FUSE₁ is negative when a predictor is close: the unbiased MMD² is centred near 0, and a perfect predictor sits slightly below it.
+
+---
+
+## Pre-Registration — Experiment 49: Embedding-Only Cortex (`experiments/exp49_embedding_cortex.py`, 2026-12-22)
+**Question:** can the Exp 24 cortex learn to predict the next word's embedding when it never sees word identity: its only input is GloVe 6B 50d through tuned neuron pools, and its only output is a pool code over the next word's GloVe vector?
+
+**Input.** Each standardised GloVe dimension (`z`, as in the Exp 49 scoring entry) drives a pool of `16` input cells with Gaussian tuning (centres evenly spaced over `±2.5` SD, tuning SD half a spacing, activations below `0.05` set to 0), `800` input cells in all, each word's activities scaled to sum to 1. They project to a new **feature layer** of `254` Wang–Buzsáki-inhibited 2-compartment HH excitatory cells (the cortex's standard pyramidal model) learning by the local instar rule `Δw_cj = η · y_j · (a_c − w_cj)` (`a_c` input activity, `y_j` the cell's own spike response to the word), which keeps each cell's incoming weights summing to 1, with a homeostatic intrinsic bias pulling each cell to a target rate. The feature layer's spike counts, scaled to sum to 1, are each word's **code** `a_t` (254 values). Two further non-lexical signals keep their own channels: a story boundary (`<eos>`) and "no input" (`<unk>`, which has no GloVe vector).
+
+**Everywhere a word ID was used, the code is used instead:** "the word is *x*" becomes `a_t[x]`; "the row for this word" becomes `Σ_f a_t[f] · row[f]`; a per-word learning update becomes a per-feature-cell update scaled by `a_t[f]`. The two discrete operations (L4 creating a detector for a new sequence; the FEF buffer merging repeats) are keyed by the most active feature cell. This covers L4, the L2/3 sheet, the semantic hub, the hippocampus (CA1 is taught `a_t`), FEF/striatum and L5's input channels.
+
+**Output.** L5 minicolumns `0–49` become the `50` GloVe dimensions, each a pool of `64` cells (the Exp 49 scoring pool code); during teaching each cell receives current in proportion to its tuning to the actual next word's value. Minicolumns `50–63` are not taught. Without word identity there is no lexicon to align with, so Exp 24's two hand-set word priors are off: the CA1 → L5 topographic initialisation and the item-channel diagonal initialisation. Training signals that used a decoded word (striatal reward, replay pairs) use the embedding instead: reward is the cosine between the predicted and actual output patterns; the replay partner is the feature-layer response to the predicted embedding.
+
+**Validation, in order (short runs; each must pass before the next):**
+- **I1 (Conversion is exact):** in identity mode (`a_t` = one-hot word ID, Exp 24's output code), a shortened Exp 24 run (`128` train / `64` eval, all evaluation arms) gives bit-identical predictions and results to the unconverted Exp 24.
+- **F1 (Feature layer is selective):** after `2,000` training words: mean active feature cells per word between `2` and `20`; under `5%` of words with no active cell; mean overlap of two different words' active sets below `0.5`; that overlap correlates positively with GloVe similarity; and at least half of the `254` cells are active for some word.
+- **G1 (Embedding mode runs):** a shortened run in embedding mode completes with `0/0` overflow, the order-invariance check passing, and an MMD-FUSE₁ score produced.
+
+**Full run (`16k/2.5k`, seed 7, laptop), scored with the pre-registered MMD-FUSE₁ (5 draws):**
+- **C1 (Learns something):** FUSE₁ below `unigram` (`+0.000399`) by more than `2` SD of the model's own draw-to-draw spread.
+- **C2 (Uses context):** FUSE₁ below `bigram` (`−0.000014`) by the same margin.
+- **C3 (secondary):** Top-1 by nearest-word decoding, reported against Exp 48 `learned` (`33.99%`), with no pass mark: a drop is expected because similar words now share codes.
+- **Validity:** `0/0` overflow and order-invariance pass. One seed: a pass is provisional.
+
+### Revision R1 and Validation Results I1, F1 — Experiment 49 (2026-12-22, laptop; recorded before G1 and the full run)
+**I1 — PASS.** Every area was converted to read codes, and each conversion was first checked on its own: with one-hot codes it reproduces commit `6cc10c9` bit for bit (semantic hub including ripple replay, L2/3 sheet, hippocampus, L4 including detector creation, FEF/striatum). Then the whole driver `experiments/exp49_embedding_cortex.py --mode identity` was run against unconverted Exp 24 on the same corpus and vocabulary, truncated: at the pre-registered `128` train / `64` eval, all `177` L5 prediction arrays passed to the decoder (training, probe, all `7` evaluation arms, the rare-name frames) have identical SHA-256 hashes, and every result field is identical (timings aside). A longer check (`768` / `128`, where FEF saccades, anterior L4 detectors and CA1 retrieval are all active) also gives `179/179` identical arrays and identical results.
+
+**Feature layer as built (fills in what the pre-registration left open; one deviation, marked).**
+- **Neurons and inhibition.** The `254` cells use the verified 2-compartment pyramidal step (`pyr_step_mid_can`, `g_CAN = 0`, no NMDA). The `64` Wang–Buzsáki PV cells give feedback inhibition, and also feedforward inhibition: the input layer's total activity drives PV, as thalamocortical input does in sensory cortex.
+- **Input.** The input arrives as a dendritic AMPA conductance. It rises over `5` ms and fluctuates as an OU process with τ = τ_AMPA and CV `0.2`, the diffusion limit of Poisson input from the pools.
+- **Initial wiring and timing.** Initial wiring is sparse and log-normal: each cell starts connected to about `3%` of the input cells, with rows summing to 1 as the instar rule keeps them. Each word lasts `150` ms, as in every other area.
+- **Learning.** Instar with `η = 0.05`, `y = min(1, spikes/6)`. Homeostasis moves the bias toward `0.5` spikes per word, at rate `0.004`, clamped to ±3.
+- **Deviation:** a word that drives no feature cell is given the "no input" channel, as `<unk>` is, so the network receives nothing for it rather than an empty code that claims to be a word.
+
+**How the parameters were chosen (honest record).**
+- **Configurations tried.** About `65` configurations were tried on the F1 check, which uses the first `2,000` training words only, never evaluation data.
+- **First settings.**
+  - A constant input conductance left every cell at a stable subthreshold point after one onset spike, so codes were all-or-none per word.
+  - Inhibition scaled for the FEF's `32` cells, not `254`, silenced alternate words.
+- **Dispatch length.** Dispatches longer than the FEF kernel's `7,680` steps hit the GPU watchdog and returned zeros. They are now split, with state, weights and biases handed on, so the stream stays continuous.
+- **Selection criterion.** Among settings that pass F1, the chosen one maximises a reliability measure that was not pre-registered: the overlap of a word's active set with itself across two presentations. Noisy settings passed F1 while codes were mostly noise, with self-overlap about `0.04`.
+
+**F1 — PASS** (chosen setting, `experiments/exp49_feature_check.py`; seed `56`):
+
+| Criterion | Result | Pass mark |
+| --- | ---: | --- |
+| Active cells per word | `14.3` | 2–20 |
+| Silent words | `0%` | < 5% |
+| Overlap between different words | `0.035` | < 0.5 |
+| Overlap vs. GloVe similarity, r | `+0.28` | > 0 |
+| Cells active for some word | `254` | ≥ 127 |
+
+Same-word self-overlap is `0.59`, against `0.035` between different words. Median spikes per word: `28`.
+
+**Revision R1, before G1** (the earlier entries' criteria are unchanged):
+1. **L4 reads codes relative to their peak.** L4's sequence-detector spines read each code divided by its most active value, so a detector keyed on a word's most active channel gets the full drive, as with a one-hot code. The reason: sum-to-1 codes have a median peak of `0.17`, below L4's fixed spine threshold (`0.25`), which would silence L4 in embedding mode. All other areas keep the sum-to-1 code, which their weighted averages need. In identity mode this is exact: a one-hot code is unchanged, bit for bit.
+2. **L5 excitability in embedding mode.** Exp 24's word code gives each L5 cell an excitability ladder level that is tied to the word code's layout. With pools that would make whole GloVe dimensions more or less excitable, so in embedding mode the ladder is dropped and only its small per-cell noise is kept (SD `0.02`).
+3. **Replay pairs in embedding mode.** A pair is formed when:
+   - the observed word is real and gated in (gain ≥ `0.25`), as in Exp 24
+   - at least half the output pools fired
+   - the cosine between predicted and actual output patterns is below `0.5`
+
+   The partner is the feature layer's response, without learning and without advancing its state, to the population-vector readout of the output pools.
+4. **What is not meaningful in embedding mode.** The `KT` perplexity, the FEF "once/time" hygiene count and the Test 1 entity/function gate are kept in the output but are not meaningful in embedding mode: they are keyed by word IDs, or read through codes probed out of the stream.
+
+### G1 Result (first attempt) and Revision R2 — Experiment 49 (2026-12-22, laptop)
+**G1 — FAIL** (`2,048` train / `512` eval, embedding mode; `results/exp49_G1_glove_2k_attempt1.json` and `.log`).
+- **What passed.** The run completed. The order-invariance check passed (|ΔT1| = `0.00` pp, |ΔLinPPL| = `0.00`). MMD-FUSE₁ was produced: `+0.000706 ± 0.000047` over `410` positions, with all `5` swap tests at p = `0.0005`.
+- **What failed.** Overflow was `30/0`. Training ended at `0/0` (peak `228` active channels in a bin, against a limit of `240`), but `30` evaluation bins exceeded the limit. L5's input packer then keeps the `240` strongest channels, which is exactly the truncation the `0/0` criterion exists to exclude.
+- **The cause.** A code spreads each previous word over about `14` channels where a word ID used one, so more presynaptic channels are active per bin.
+- **For information only (not criteria).**
+  - Top-1 `19.02%`, LinPPL `137.0` (code ceiling `27.4`).
+  - `86.6%` of output pools fired at the prediction.
+  - Silencing CA1 changed nothing: CA1 fires (a CA1 cell above `5` Hz before onset for `18%` of words, against `41%` in identity mode), but without Exp 24's hand-set CA1 → L5 wiring (off by pre-registration), Branch 11 had not yet learned to use it in `2,048` words.
+
+**Revision R2, before G1 is rerun.** In embedding mode only, L5's per-bin active-channel buffer is raised from `240` to `400`, and its per-word eligibility buffer from `320` to `448`. Together they need about `26` KB of the GPU's `32` KB threadgroup memory. Nothing else changes: with no overflow, entries beyond the count are never read. Identity mode keeps Exp 24's sizes, so I1 stands. The results now also record the peak eligibility count. G1 is rerun unchanged otherwise.
+
+**G1 rerun under R2 — PASS** (`results/exp49_G1_glove_2k.json` and `.log`).
+- **Validity.** Overflow `0/0`: peak `250` active channels in a bin (buffer `400`), peak eligibility `251` (buffer `448`). The order-invariance check passed (|ΔT1| = `0.00` pp, |ΔLinPPL| = `0.00`).
+- **Score.** MMD-FUSE₁ `+0.000706 ± 0.000047` over `410` positions, all swap tests p = `0.0005`.
+- **Training.** Identical to attempt 1, which had not overflowed in training. The full arm's LinPPL moved from `137.01` to `137.03` once the `30` evaluation bins were no longer truncated.
+
+**Amendment to R2, before the full run.** Peak activity grows with training as L4 adds detectors: in identity mode it went from `84` at `768` words to `204` at `16k`. So the full run uses buffers of `512` / `512`, which still fit the threadgroup memory. A short embedding-mode run with `512` / `512` gives results identical to the same run with Exp 24's sizes, timings aside: buffer size changes nothing while no channel is dropped.

@@ -30,6 +30,7 @@ _HIPP_CA3_CA1_SOURCE = """
     const uint tid = thread_position_in_threadgroup.x;
     const device float4* lut4 = (const device float4*)lut;
 
+    const int n_code = cprm[0];  // 0: word IDs; 256: per-position codes c_cur / c_p1 / c_p2 (words / pw1 / pw2 = flags)
     const bool isCA3E  = (tid < 256u);
     const bool isCA3PV = (tid >= 256u && tid < 320u);
     const bool isCA1E  = (tid >= 320u && tid < 576u);
@@ -133,8 +134,22 @@ _HIPP_CA3_CA1_SOURCE = """
         // Precompute CA3 context cue drive for this trial (strictly causal: w_{t-1}, w_{t-2}, prev ATL concept!)
         float ca3_cue = 0.0f;
         if (isCA3E && wid > 1) {
-            if (p1 > 1) ca3_cue += P_w1[p1 * 256 + ca3_id] * 3.1f;
-            if (p2 > 1) ca3_cue += P_w2[p2 * 256 + ca3_id] * 1.4f;
+            if (n_code == 0) {
+                if (p1 > 1) ca3_cue += P_w1[p1 * 256 + ca3_id] * 3.1f;
+                if (p2 > 1) ca3_cue += P_w2[p2 * 256 + ca3_id] * 1.4f;
+            } else {
+                // Code mode (Exp 49): cortical context fibers are code-weighted sums over the code channels
+                if (p1 > 1) {
+                    float s1 = 0.0f;
+                    for (int c = 0; c < n_code; c++) { float a = c_p1[w * n_code + c]; if (a > 0.0f) s1 = fma(a, P_w1[c * 256 + ca3_id], s1); }
+                    ca3_cue += s1 * 3.1f;
+                }
+                if (p2 > 1) {
+                    float s2 = 0.0f;
+                    for (int c = 0; c < n_code; c++) { float a = c_p2[w * n_code + c]; if (a > 0.0f) s2 = fma(a, P_w2[c * 256 + ca3_id], s2); }
+                    ca3_cue += s2 * 1.4f;
+                }
+            }
             ca3_cue += ca3_sem_drv[w * 256 + ca3_id];
         }
         int ca1_teach_spk = 0;
@@ -198,7 +213,9 @@ _HIPP_CA3_CA1_SOURCE = """
                     if (Vp < SPK_TH && Vs >= SPK_TH) atomic_fetch_add_explicit(&nCA3I[cur], 1, memory_order_relaxed);
                 } else if (isCA1E) {
                     gA *= dA; gN *= dN; gG *= dG;
-                    float I_t = (in_teach && ca1_id == wid) ? 5.8f : 0.0f;
+                    // CA1 is taught the current word: its own cell (word mode) or the code (code mode, CA1 cell c <- a_t[c])
+                    float I_t = (n_code == 0) ? ((in_teach && ca1_id == wid) ? 5.8f : 0.0f)
+                                              : (in_teach ? 5.8f * c_cur[w * n_code + ca1_id] : 0.0f);
                     float gExc = gA + gN;
                     float Is = I_bg_1 + I_t;
                     float Vs0 = Vs, m0 = m, h0 = h, n0 = n, pM0 = pM;
@@ -314,7 +331,8 @@ _HIPP_CA3_CA1_SOURCE = """
 
 _HIPP_CA3_CA1_KERNEL = mx.fast.metal_kernel(
     name="hh_hipp_ca3_ca1_v1",
-    input_names=["lut", "iprm", "fprm", "st_in", "W_in", "P_w1", "P_w2", "words", "pw1", "pw2", "ca3_sem_drv", "eat_gains"],
+    input_names=["lut", "iprm", "fprm", "st_in", "W_in", "P_w1", "P_w2", "words", "pw1", "pw2", "ca3_sem_drv", "eat_gains",
+                 "cprm", "c_cur", "c_p1", "c_p2"],
     output_names=["st_out", "W_out", "out_ca1_rates"],
     source=_HIPP_CA3_CA1_SOURCE,
     header=_STM_HEADER,
@@ -372,9 +390,20 @@ class HippocampalCA3CA1:
         eat_gains: np.ndarray,        # (W,) Striatal+L4 gating (modulates one-shot episodic encoding!)
         n_bins_w: int = 15,
         sync: bool = True,
+        codes: tuple | None = None,
     ):
+        """codes: optional (c_cur, c_p1, c_p2), each (W, 256) non-negative (Exp 49); the ID arrays are then flags."""
         W = len(word_ids)
         dt = self.dt
+        if codes is None:
+            code_mx = [mx.zeros((1,), dtype=mx.float32)] * 3
+        else:
+            assert len(codes) == 3 and self.vocab_size == NE_HIP
+            code_mx = []
+            for c in codes:
+                c = np.ascontiguousarray(c, dtype=np.float32)
+                assert c.shape == (W, NE_HIP) and (c >= 0).all()
+                code_mx.append(mx.array(c.reshape(-1)))
         b_steps = int(round(10.0 / dt))
         ca3_sem = np.clip(prev_atl_rates @ self.P_sem_np, 0.0, 2.2).astype(np.float32)
 
@@ -401,6 +430,7 @@ class HippocampalCA3CA1:
                 mx.array(np.asarray(pw2_arr, dtype=np.int32)),
                 mx.array(ca3_sem.reshape(-1)),
                 mx.array(np.asarray(eat_gains, dtype=np.float32)),
+                mx.array(np.array([0 if codes is None else NE_HIP], dtype=np.int32)), *code_mx,
             ],
             grid=(TG_HIP, 1, 1), threadgroup=(TG_HIP, 1, 1),
             template=[("TG", TG_HIP)],

@@ -201,8 +201,9 @@ class ActiveWordEater:
 
     def reset_state(self, reset_weights: bool = False):
         # Strictly causal visible-story buffer (cleared at <eos>, max 32 eaten words!)
-        self.buf_words = []       # list[int] of eaten word IDs in current story
+        self.buf_words = []       # list[int] of eaten word IDs in current story (code mode: most active code channel)
         self.buf_steps = []       # list[int] of word clock indices when eaten
+        self.buf_codes = []       # code mode (Exp 49): list of (vocab,) codes of the buffered words
         self.buf_clock = 0
         self.e_bg = np.zeros(self.vocab_size, dtype=np.float32)  # Striatal eligibility trace within story
         self.fast_hab = np.ones(self.vocab_size, dtype=np.float32)
@@ -226,11 +227,43 @@ class ActiveWordEater:
             self.W_pulv = (0.60 * np.eye(self.n_concept, dtype=np.float32)
                            + rng.uniform(0.0, 0.03, size=(self.n_concept, self.n_concept)).astype(np.float32))
 
-    def compute_eat_gains(self, word_ids: np.ndarray, use_striatal_gate: bool = True) -> np.ndarray:
-        """Compute strictly causal thalamic 'eat' gain per word in chunk (replaces/augments passive habituation!)."""
+    # Code mode (Exp 49): per-word quantities are code-weighted sums over the code channels, and a per-word update moves
+    # each active channel c to (1 - a_c) * x_c + a_c * target (exactly the word-mode update when the code is one-hot).
+    @staticmethod
+    def _val(arr: np.ndarray, code: np.ndarray):
+        return np.dot(code, arr)
+
+    @staticmethod
+    def _blend(arr: np.ndarray, code: np.ndarray, target) -> None:
+        on = code > 0
+        a = code[on]
+        arr[on] = (1.0 - a) * arr[on] + a * np.float32(target)
+
+    def compute_eat_gains(self, word_ids: np.ndarray, use_striatal_gate: bool = True, codes: np.ndarray | None = None) -> np.ndarray:
+        """Compute strictly causal thalamic 'eat' gain per word in chunk (replaces/augments passive habituation!).
+
+        codes: optional (W, vocab) per-position codes (Exp 49); word_ids are then only flags (0, 1, > 1)."""
         W = len(word_ids)
         gains = np.ones(W, dtype=np.float32)
         rec = float(1.0 - np.exp(-0.15 / 32.0))  # 32s chronic sensory adaptation prevents boilerplate ('once','time') re-entry across stories!
+        if codes is not None:
+            codes = np.asarray(codes, dtype=np.float32)
+            for wi in range(W):
+                self.fast_hab += rec * (1.0 - self.fast_hab)
+                if int(word_ids[wi]) <= 1:
+                    gains[wi] = 0.0
+                    continue
+                a = codes[wi]
+                fh = float(self._val(self.fast_hab, a))
+                if use_striatal_gate:
+                    go_net = float(np.clip(0.55 + (self._val(self.g_d1, a) - self._val(self.g_d2, a)), 0.05, 1.25))
+                    surp = float(np.clip(self._val(self.pe_bar, a), 0.08, 1.00))
+                    g_val = float(np.clip((0.55 * go_net + 0.45 * surp) * (0.28 + 0.72 * fh), 0.05, 1.15))
+                else:
+                    g_val = fh
+                gains[wi] = g_val
+                self._blend(self.fast_hab, a, max(0.05, fh * 0.42))
+            return gains
         for wi in range(W):
             self.fast_hab += rec * (1.0 - self.fast_hab)
             wid = int(word_ids[wi])
@@ -258,6 +291,8 @@ class ActiveWordEater:
         eat_threshold: float = 0.46,
         random_saccades: bool = False,
         recency_weight: float = 0.25,
+        codes: np.ndarray | None = None,
+        keys: np.ndarray | None = None,
     ):
         """Run 50 ms spiking FEF/Pulvinar WTA covert regressive saccades for all W words in parallel on Metal!
 
@@ -267,6 +302,10 @@ class ActiveWordEater:
             sacc_logs:     list[dict] per-word telemetry (buf_words, winner word, FEF spikes)
         """
         W = len(word_ids)
+        code_mode = codes is not None
+        if code_mode:
+            codes = np.asarray(codes, dtype=np.float32)
+            snap_buf_codes = [None] * W
         slot_drive = np.full((W, N_SLOTS_FEF), -4.0, dtype=np.float32)  # unused slots strongly hyperpolarized
         snap_buf_words = np.full((W, N_SLOTS_FEF), -1, dtype=np.int32)
         q_norm = pred_queries / (np.linalg.norm(pred_queries, axis=1, keepdims=True) + 1e-5)
@@ -283,14 +322,22 @@ class ActiveWordEater:
                 qv = q_pulv[wi]
                 q_has = float(np.linalg.norm(qv)) > 1e-4
                 raw_sc = np.zeros(n_b, dtype=np.float32)
+                if code_mode:
+                    snap_buf_codes[wi] = list(self.buf_codes)
                 for s in range(n_b):
                     u = self.buf_words[s]
                     snap_buf_words[wi, s] = u
                     if random_saccades:
                         raw_sc[s] = float(rng_r.uniform(0.0, 1.0))
+                    elif code_mode:
+                        cu = self.buf_codes[s]
+                        hu = cu @ W_sens_np
+                        res = float(np.dot(qv, hu / (np.linalg.norm(hu[None, :], axis=1, keepdims=True)[0] + 1e-5))) if q_has else 0.0
+                        sal = float(np.clip(0.5 + (self._val(self.g_d1, cu) - self._val(self.g_d2, cu)), 0.1, 1.2))
                     else:
                         res = float(np.dot(qv, W_s_norm[u])) if q_has else 0.0
                         sal = float(np.clip(0.5 + (self.g_d1[u] - self.g_d2[u]), 0.1, 1.2))
+                    if not random_saccades:
                         age = max(1, self.buf_clock - self.buf_steps[s])
                         rec_b = recency_weight / (1.0 + 0.08 * age)
                         raw_sc[s] = 3.20 * res + 0.80 * sal + rec_b
@@ -304,19 +351,27 @@ class ActiveWordEater:
                     slot_drive[wi, :n_b] = np.clip(1.40 + 1.50 * z, -2.0, 4.80)
 
             # 2) AFTER wid arrives, update causal visible-story buffer (eat salient words; clear on <eos>!)
+            key = int(keys[wi]) if code_mode else wid
             if wid == 1:
                 self.buf_words.clear()
                 self.buf_steps.clear()
+                self.buf_codes.clear()
             elif wid > 1 and eat_gains[wi] >= eat_threshold:
                 # Deduplicate: refresh recency if already in buffer, else append (rolling 32-word window)
-                if wid in self.buf_words:
-                    idx_u = self.buf_words.index(wid)
+                if key in self.buf_words:
+                    idx_u = self.buf_words.index(key)
                     self.buf_steps[idx_u] = self.buf_clock
+                    if code_mode:
+                        self.buf_codes[idx_u] = codes[wi].copy()
                 else:
                     if len(self.buf_words) >= N_SLOTS_FEF:
                         self.buf_words.pop(0); self.buf_steps.pop(0)
-                    self.buf_words.append(wid)
+                        if code_mode:
+                            self.buf_codes.pop(0)
+                    self.buf_words.append(key)
                     self.buf_steps.append(self.buf_clock)
+                    if code_mode:
+                        self.buf_codes.append(codes[wi].copy())
             self.buf_clock += 1
 
         # Launch persistent continuous-time FEF/Pulvinar HH+PV+IOR threadgroup (30 ms/word = physically causal inside pre-window!)
@@ -345,6 +400,7 @@ class ActiveWordEater:
 
         sacc_w = np.full((W, 2), -1, dtype=np.int32)
         sacc_v = np.zeros((W, 2), dtype=np.float32)
+        sacc_c = np.zeros((W, 2, self.vocab_size), dtype=np.float32) if code_mode else None
         for wi in range(W):
             row = fef_spk[wi]
             top2 = np.argsort(-row)[:2]
@@ -352,6 +408,10 @@ class ActiveWordEater:
                 if row[sl] >= 1.0 and snap_buf_words[wi, sl] > 1:
                     sacc_w[wi, j] = snap_buf_words[wi, sl]
                     sacc_v[wi, j] = float(np.clip(row[sl] / 3.0, 0.0, 1.0))
+                    if code_mode:
+                        sacc_c[wi, j] = snap_buf_codes[wi][sl]
+        if code_mode:
+            self.last_sacc_codes = sacc_c   # (W, 2, vocab): codes of the re-foveated words
         return sacc_w, sacc_v
 
     def update_three_factor_plasticity(
@@ -364,9 +424,18 @@ class ActiveWordEater:
         pred_queries: np.ndarray,   # (W, n_concept)
         W_sens_np: np.ndarray,      # (vocab, n_concept)
         eat_threshold: float = 0.46,
+        codes: np.ndarray | None = None,
+        keys: np.ndarray | None = None,
+        p_true_ext: np.ndarray | None = None,
     ):
-        """Local 3-factor Dopaminergic RPE update for Striatal D1-Go/D2-NoGo + Pulvinar W_pulv!"""
+        """Local 3-factor Dopaminergic RPE update for Striatal D1-Go/D2-NoGo + Pulvinar W_pulv!
+
+        Code mode (Exp 49): codes (W, vocab) and keys (most active channel) per position; the saccade codes come from
+        the last run_saccade_chunk. p_true_ext (W,), if given, replaces the decoded word probability (embedding output)."""
         W = len(word_ids)
+        if codes is not None:
+            return self._plasticity_codes(word_ids, eat_gains, rate_scores, sacc_v, pred_queries, W_sens_np, eat_threshold,
+                                          np.asarray(codes, dtype=np.float32), keys, p_true_ext)
         q_norm = pred_queries / (np.linalg.norm(pred_queries, axis=1, keepdims=True) + 1e-5)
         W_s_norm = W_sens_np / (np.linalg.norm(W_sens_np, axis=1, keepdims=True) + 1e-5)
         dec_e = float(np.exp(-1.0 / 14.0))
@@ -415,6 +484,58 @@ class ActiveWordEater:
                 self.g_d2[wid] = min(0.95, self.g_d2[wid] + 0.0015 * (1.0 - pe))
 
         # 4) Chunk-end Synaptic Homeostasis (Royer & Pare 2003 conserved scaling + Striatal centering — prevents 80k+ drift!)
+        self.g_d1 += 0.004 * (0.50 - self.g_d1)
+        self.g_d2 += 0.004 * (0.50 - self.g_d2)
+        self.W_pulv = 0.992 * self.W_pulv + 0.008 * (0.60 * np.eye(self.n_concept, dtype=np.float32))
+        row_n = np.linalg.norm(self.W_pulv, axis=1, keepdims=True)
+        self.W_pulv *= np.minimum(1.0, 0.85 / (row_n + 1e-6))
+        col_n = np.linalg.norm(self.W_pulv, axis=0, keepdims=True)
+        self.W_pulv *= np.minimum(1.0, 0.85 / (col_n + 1e-6))
+
+    def _plasticity_codes(self, word_ids, eat_gains, rate_scores, sacc_v, pred_queries, W_sens_np, eat_threshold, codes, keys, p_true_ext):
+        """update_three_factor_plasticity in code mode: same rule, per code channel (see _val / _blend)."""
+        W = len(word_ids)
+        q_norm = pred_queries / (np.linalg.norm(pred_queries, axis=1, keepdims=True) + 1e-5)
+        sacc_c = self.last_sacc_codes
+        dec_e = float(np.exp(-1.0 / 14.0))
+        for wi in range(W):
+            wid = int(word_ids[wi])
+            if wid == 1:
+                self.e_bg[:] = 0.0
+                continue
+            if wid == 0:
+                continue
+            a = codes[wi]
+            if p_true_ext is not None:
+                p_true = float(p_true_ext[wi])
+            else:
+                key = int(keys[wi])
+                sc = np.maximum(rate_scores[wi, 1:], 0.0) + 0.015
+                p_true = float(sc[key - 1] / sc.sum())
+            pe = 1.0 - p_true
+            pb = self._val(self.pe_bar, a)
+            self._blend(self.pe_bar, a, pb + 0.04 * (pe - pb))
+            rpe = p_true - self.r_base
+            self.r_base += 0.005 * (p_true - self.r_base)
+            active_e = self.e_bg > 0.05
+            if np.any(active_e):
+                if rpe > 0.02 and pe > 0.45:
+                    da_pos = min(0.6, rpe * 2.5)
+                    self.g_d1[active_e] = np.clip(self.g_d1[active_e] + 0.006 * da_pos * self.e_bg[active_e], 0.05, 0.95)
+                elif rpe < -0.01:
+                    da_neg = min(0.4, -rpe * 2.0)
+                    self.g_d2[active_e] = np.clip(self.g_d2[active_e] + 0.003 * da_neg * self.e_bg[active_e], 0.05, 0.95)
+            if sacc_c is not None and sacc_v[wi, 0] > 0.1 and sacc_c[wi, 0].any():
+                rpe_s = float(np.clip(rpe, -0.20, 0.35))
+                if abs(rpe_s) > 0.01:
+                    hu = sacc_c[wi, 0] @ W_sens_np
+                    self.W_pulv += 0.0045 * rpe_s * sacc_v[wi, 0] * np.outer(q_norm[wi], hu / (np.linalg.norm(hu[None, :], axis=1, keepdims=True)[0] + 1e-5))
+                    np.clip(self.W_pulv, 0.0, 1.0, out=self.W_pulv)
+            self.e_bg *= dec_e
+            if eat_gains[wi] >= eat_threshold:
+                self._blend(self.e_bg, a, min(1.0, self._val(self.e_bg, a) + 0.70))
+            else:
+                self._blend(self.g_d2, a, min(0.95, self._val(self.g_d2, a) + 0.0015 * (1.0 - pe)))
         self.g_d1 += 0.004 * (0.50 - self.g_d1)
         self.g_d2 += 0.004 * (0.50 - self.g_d2)
         self.W_pulv = 0.992 * self.W_pulv + 0.008 * (0.60 * np.eye(self.n_concept, dtype=np.float32))

@@ -31,6 +31,7 @@ TG_M = 256
 _MORPHOGEN_SOURCE = """
     const uint tid = thread_position_in_threadgroup.x;
     const uint g = threadgroup_position_in_grid.x;
+    const int n_code = cprm[0];  // 0: word IDs index word_drive; > 0 (== vocab): per-position codes (words = flags only)
     const uint lane = tid & 31u;
     const uint sg = tid >> 5u;
     const uint nsg = TG >> 5u;
@@ -131,7 +132,17 @@ _MORPHOGEN_SOURCE = """
         // Gate sensory habituation & STP strictly on anterior I_CAN columns (c_jump > 1e-4f, cols 8..15),
         // preventing habituation from leaking into Middle associative columns (cols 4..7)!
         float gain_w = (c_jump > 1e-4f) ? word_gain[wi] : 1.0f;
-        float I_word_w = isE ? (word_drive[(g * (uint)vocab + (uint)wid) * (uint)NGRP + (uint)grp_id] * sens_gain * gain_w) : 0.0f;
+        float wd_w = 0.0f;
+        if (n_code == 0) {
+            wd_w = word_drive[(g * (uint)vocab + (uint)wid) * (uint)NGRP + (uint)grp_id];
+        } else if (isE) {
+            // Code mode (Exp 49): the thalamic drive is the code-weighted sum of the per-channel fibers
+            for (int c = 0; c < n_code; c++) {
+                float a = codes[wi * n_code + c];
+                if (a > 0.0f) wd_w = fma(a, word_drive[(g * (uint)vocab + (uint)c) * (uint)NGRP + (uint)grp_id], wd_w);
+            }
+        }
+        float I_word_w = isE ? (wd_w * sens_gain * gain_w) : 0.0f;
         bool is_eos = (wid == 1);
         int within = 0;
         for (int b = 0; b < n_bins_w; b++) {
@@ -260,7 +271,7 @@ _MORPHOGEN_SOURCE = """
 
 _MORPHOGEN_SHEET_KERNEL = mx.fast.metal_kernel(
     name="hh_morphogen_sheet_v2",
-    input_names=["lut", "prm", "iprm", "st", "ptrs", "idx", "ibg", "cell_dcan", "words", "word_drive", "word_gain"],
+    input_names=["lut", "prm", "iprm", "st", "ptrs", "idx", "ibg", "cell_dcan", "words", "word_drive", "word_gain", "cprm", "codes"],
     output_names=["sto", "out_rates"],
     source=_MORPHOGEN_SOURCE,
     header=_STM_HEADER,
@@ -429,8 +440,14 @@ class MorphogenCorticalSheet:
             prm[k, 15] = bnd_clr
         return prm
 
-    def run_chunk(self, word_ids: np.ndarray, maturity: float = 1.0, n_bins_w: int = 15, pre_bins: int = 8, teach_end: int = 13, sync: bool = True, ext_word_gain: np.ndarray | None = None):
+    def run_chunk(self, word_ids: np.ndarray, maturity: float = 1.0, n_bins_w: int = 15, pre_bins: int = 8, teach_end: int = 13, sync: bool = True, ext_word_gain: np.ndarray | None = None,
+                  codes: np.ndarray | None = None):
+        """codes: optional (W, vocab_size) non-negative per-position codes (Exp 49); word_ids are then only flags."""
         W = len(word_ids)
+        if codes is not None:
+            assert ext_word_gain is not None, "code mode needs the external gain (the internal habituation is per word ID)"
+            codes = np.ascontiguousarray(codes, dtype=np.float32)
+            assert codes.shape == (W, self.vocab_size) and (codes >= 0).all()
         b_steps = int(round(10.0 / self.dt))
         w_steps = b_steps * n_bins_w
         n_bins_tot = W * n_bins_w
@@ -456,6 +473,8 @@ class MorphogenCorticalSheet:
             inputs=[
                 self.lut, mx.array(prm), iprm, self.st, self.ptrs_mx, self.idx_mx,
                 self.ibg_mx, self.dcan_mx, mx.array(np.asarray(word_ids, dtype=np.int32)), self.word_drive_mx, mx.array(word_gain),
+                mx.array(np.array([0 if codes is None else self.vocab_size], dtype=np.int32)),
+                mx.zeros((1,), dtype=mx.float32) if codes is None else mx.array(codes.reshape(-1)),
             ],
             grid=(self.p_col * TG_M, 1, 1),
             threadgroup=(TG_M, 1, 1),

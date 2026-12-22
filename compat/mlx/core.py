@@ -131,14 +131,14 @@ _SPLIT = {
     ),
     "hh_fused_hier_atl96_v1": (
         _W32,
-        ("words", "pw1", "pw2", "word_gain", "ant_cnt", "ant_ch", "ant_val"),
+        ("words", "pw1", "pw2", "word_gain", "ant_cnt", "ant_ch", "ant_val", "c_cur", "c_p1", "c_p2"),
         {"st_out": "st_in", "W_sens_out": "W_sens_in", "p_sens_out": "p_sens_in",
          "W_c2c_out": "W_c2c_in", "W_wm2c_out": "W_wm2c_in", "W_w2c_out": "W_w2c_in"},
     ),
-    "hh_l4_morphogen_spine_v1": (_W32, ("prev1_ids", "prev2_ids", "prev3_ids"), {"st_out": "st_in"}),
-    "hh_morphogen_sheet_v2": (_W32, ("words", "word_gain"), {"sto": "st"}),
+    "hh_l4_morphogen_spine_v1": (_W32, ("prev1_ids", "prev2_ids", "prev3_ids", "c_p1", "c_p2", "c_p3"), {"st_out": "st_in"}),
+    "hh_morphogen_sheet_v2": (_W32, ("words", "word_gain", "codes"), {"sto": "st"}),
     "hh_hipp_ca3_ca1_v1": (
-        2 * _W32, ("words", "pw1", "pw2", "ca3_sem_drv", "eat_gains"), {"st_out": "st_in", "W_out": "W_in"},
+        2 * _W32, ("words", "pw1", "pw2", "ca3_sem_drv", "eat_gains", "c_cur", "c_p1", "c_p2"), {"st_out": "st_in", "W_out": "W_in"},
     ),
 }
 
@@ -168,7 +168,8 @@ class _Kernel:
             return self._dispatch(inputs=inputs, output_shapes=output_shapes, output_dtypes=output_dtypes, **kw)
         rt = runtime()
         # Inputs that are unused in a mode (e.g. eligibility lists at eval) arrive as (1,) dummies: pass them through.
-        rows = {n: ins[n]._host().reshape(W, -1) for n in per_word if ins[n].size % W == 0}
+        # Names a kernel version does not take are skipped (the hub's code arrays exist only from Exp 49 on).
+        rows = {n: ins[n]._host().reshape(W, -1) for n in per_word if n in ins and ins[n].size % W == 0}
         full = {}
         for n, s, d in zip(self.output_names, output_shapes, output_dtypes):
             if n not in state:

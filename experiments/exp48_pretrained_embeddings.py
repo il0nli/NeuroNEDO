@@ -5,7 +5,6 @@ Exp 24's own code is run unmodified; only the table given to `HierarchicalATL96`
   glove_init     GloVe table as the starting point, then learned online
   glove_fixed    GloVe table, never updated
   shuffled_fixed same table with rows assigned to the wrong words, never updated (control for glove_fixed)
-  glove_channels (Exp 48b) GloVe as 100 fixed ON/OFF input channels; the channel -> concept synapses are learned
 
 Usage (one arm per process, run arms one after another):
   PYTHONPATH=.:src python -u experiments/exp48_pretrained_embeddings.py --arm glove_fixed --scale 16k
@@ -19,7 +18,7 @@ import sys
 
 import experiments.exp24_lateral_segregated_cortex as exp24
 from experiments.exp01_stm_ltm_plasticity import load_tinystories
-from hh_cortex_lm.embeddings import channel_activities, concept_synapses, load_vectors
+from hh_cortex_lm.embeddings import concept_synapses, load_vectors
 from hh_cortex_lm.hierarchical_atl import HierarchicalATL96
 
 ARMS = {  # name: (use GloVe, shuffled, fixed)
@@ -27,7 +26,6 @@ ARMS = {  # name: (use GloVe, shuffled, fixed)
     "glove_init": (True, False, False),
     "glove_fixed": (True, False, True),
     "shuffled_fixed": (True, True, True),
-    "glove_channels": (True, False, False),
 }
 
 
@@ -45,10 +43,7 @@ def main():
     if glove:
         n_tokens = (80000 if args.scale == "80k" else 16000) + 2500  # must match exp24, which fixes the vocabulary
         _, vocab, _ = load_tinystories(max_tokens=n_tokens, vocab_size=256)
-        if args.arm == "glove_channels":
-            hub_args = dict(sens_channels=channel_activities(load_vectors(vocab)))
-        else:
-            hub_args = dict(sens_table=concept_synapses(load_vectors(vocab), shuffle=shuffled), sens_fixed=fixed)
+        hub_args = dict(sens_table=concept_synapses(load_vectors(vocab), shuffle=shuffled), sens_fixed=fixed)
         exp24.HierarchicalATL96 = functools.partial(HierarchicalATL96, **hub_args)
     print(f"EXP 48 arm = {args.arm}")
     # exp24.main() writes to a fixed path that holds the committed Exp 24 result: send that one write to ours instead

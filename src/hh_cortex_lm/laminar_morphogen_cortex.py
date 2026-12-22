@@ -68,6 +68,7 @@ _L4_MORPHOGEN_SPINE_SOURCE = """
     const float g_ampa_in  = cp[6];
     const float g_nmda_in  = cp[7];
     const int   order      = col_order[g];
+    const int   n_code     = cprm[0];  // 0: the prev*_ids are word IDs; 256: per-position codes c_p1 / c_p2 / c_p3
     const float I_bg_e     = 0.10f;
     const float I_bg_i     = 0.14f;
 
@@ -126,10 +127,16 @@ _L4_MORPHOGEN_SPINE_SOURCE = """
         int pw2 = prev2_ids[w];
         int pw3 = prev3_ids[w];
         float g_drive = 0.0f;
-        if (isE && s0 >= 0) {
+        if (isE && s0 >= 0 && n_code == 0) {
             if (pw1 == s0) g_drive += w0;
             if (pw2 == s1) g_drive += w1;
             if (order == 3 && pw3 == s2) g_drive += w2;
+            g_drive *= inv_ord_sc;
+        } else if (isE && s0 >= 0) {
+            // Code mode (Exp 49): each spine is driven by its source channel's activity at that lag
+            g_drive += w0 * c_p1[w * n_code + s0];
+            if (s1 >= 0) g_drive += w1 * c_p2[w * n_code + s1];
+            if (order == 3 && s2 >= 0) g_drive += w2 * c_p3[w * n_code + s2];
             g_drive *= inv_ord_sc;
         }
 
@@ -238,7 +245,7 @@ _L4_MORPHOGEN_SPINE_KERNEL = mx.fast.metal_kernel(
     name="hh_l4_morphogen_spine_v1",
     input_names=[
         "lut", "iprm", "col_prm", "col_order", "st_in",
-        "spine_src", "spine_w", "prev1_ids", "prev2_ids", "prev3_ids", "dec_env",
+        "spine_src", "spine_w", "prev1_ids", "prev2_ids", "prev3_ids", "dec_env", "cprm", "c_p1", "c_p2", "c_p3",
     ],
     output_names=["st_out", "out_rates"],
     source=_L4_MORPHOGEN_SPINE_SOURCE,
@@ -506,9 +513,20 @@ class L4MorphogenGranularSheet:
         n_bins_w: int = 15,
         word_clock: int = 0,
         sync: bool = True,
+        codes: tuple | None = None,
     ):
+        """codes: optional (c_p1, c_p2, c_p3), each (W, 256) non-negative (Exp 49). Spines then read code activity; the
+        prev*_ids are then each position's most active code channel (-1 none), used only to create and match detectors."""
         W = len(prev1_ids)
         b_steps = int(round(10.0 / self.dt))
+        if codes is None:
+            code_mx = [mx.zeros((1,), dtype=mx.float32)] * 3
+        else:
+            code_mx = []
+            for c in codes:
+                c = np.ascontiguousarray(c, dtype=np.float32)
+                assert c.shape == (W, 256) and (c >= 0).all()
+                code_mx.append(mx.array(c.reshape(-1)))
         dec = np.exp(-np.arange(n_bins_w, dtype=np.float32) * 10.0 / 90.0)
         dec[min(6, max(1, n_bins_w - 5)):] = 0.0
         iprm = mx.array(np.array([W, b_steps, n_bins_w], dtype=np.int32))
@@ -522,6 +540,7 @@ class L4MorphogenGranularSheet:
                 mx.array(np.asarray(prev2_ids, dtype=np.int32)),
                 mx.array(np.asarray(prev3_ids, dtype=np.int32)),
                 mx.array(dec),
+                mx.array(np.array([0 if codes is None else 256], dtype=np.int32)), *code_mx,
             ],
             grid=(self.p_l4 * TG_CJ, 1, 1),
             threadgroup=(TG_CJ, 1, 1),
