@@ -1001,3 +1001,55 @@ Same-word self-overlap is `0.59`, against `0.035` between different words. Media
 - **For information.** Top-1 `20.00%`, LinPPL `128.4`. `90.5%` of output pools fired at the prediction.
 
 The full run follows, unchanged from this configuration.
+
+### Results — Experiment 49 Full Run (16k/2.5k, seed 7, laptop, 2026-12-22)
+`results/exp49_glove_16k.json` and `.log`. Training took `65` min (`4.1` w/s).
+
+**Validity — PASS.**
+- **Overflow `0/0`** across training and all evaluation arms. Peak `332` active channels in a bin and peak eligibility `355`, against buffers of `512`.
+- **Order invariance.** |ΔT1| = `0.00` pp, |ΔLinPPL| = `0.00`.
+- **Feature layer.** `0.37%` of real-word presentations drove no feature cell.
+
+**MMD-FUSE₁ (5 draws, `1,983` positions): `+0.002268 ± 0.000060`.** All swap tests p = `0.0005`, so the network's samples are distinguishable from the truth.
+
+| Criterion | Pass mark | Result |
+| --- | --- | --- |
+| **C1** (learns something) | below unigram minus 2 SD: `< +0.000280` | **FAIL** |
+| **C2** (uses context) | below bigram minus 2 SD: `< −0.000133` | **FAIL** |
+| **C3** (secondary, no pass mark) | — | Top-1 by nearest word `24.76%` against Exp 48 `learned` `33.99%` |
+
+- **C3 detail.** Top-5 is `47.25%`. LinPPL is `119.8`, against this output code's own ceiling of `27.3`, which is why LinPPL is not comparable to Exp 48.
+- **One seed.** The result is provisional.
+
+**Ablations.** Every ablation is within `0.4` pp Top-1 and `1.1` LinPPL of the full arm, so in embedding mode none of these circuits contributes measurably at `16k`:
+
+| Arm | Top-1 | LinPPL |
+| --- | ---: | ---: |
+| CA1 silenced | `24.91%` | `119.72` |
+| FEF silenced | `24.91%` | `119.19` |
+| Random saccades | `25.11%` | `119.98` |
+| Semantic hub silenced | `24.81%` | `118.74` |
+| BAC silenced | `24.81%` | `119.82` |
+
+CA1 cannot contribute without Exp 24's hand-set CA1 → L5 wiring, which is off by design.
+
+**Exploratory, not pre-registered: why the score is worse than unigram while Top-1 is 25%.**
+- **The readout.** The pre-registered network readout samples each of the `50` output pools independently from its spikes. When the network is uncertain, its pools hold a superposition of candidate words' patterns, and independent per-dimension sampling of a superposition gives vectors that match no word. The joint MMD penalises exactly that. The pre-registered references draw one coherent word per sample, so they never pay this cost.
+- **The test.** `experiments/exp49_superposed_readout.py` reads each n-gram predictor out the network's way, as the superposed pattern `Σ_w p(w | context) · pool(z_w)` sampled per dimension, with the same bandwidths, positions and seeds (`results/exp49_superposed_readout_16k.json`):
+
+  | Predictor | Superposed-pattern readout |
+  | --- | ---: |
+  | trigram | `+0.000452 ± 0.000049` |
+  | bigram | `+0.000964 ± 0.000056` |
+  | unigram | `+0.002884 ± 0.000103` |
+  | network | `+0.002268 ± 0.000060` |
+
+- **The reading.** On this like-for-like readout the network beats unigram by about `10` of its SDs, but is well short of bigram. Most of the gap to the pre-registered references comes from the readout; the rest is the network itself. The pre-registered C1/C2 verdicts stand.
+
+**What would test the idea fairly next** (to pre-register before running):
+- Score the network with a readout that keeps dimensions together, e.g. sample a word in proportion to its nearest-word score and read its pool code, as the references do.
+- Or score every predictor through the superposed readout.
+
+Separately, the embedding-mode cortex's own limits:
+- `5.5%` of rare words lose their feature code by the end of training.
+- None of the attention, hippocampal or semantic circuits contributes yet.
