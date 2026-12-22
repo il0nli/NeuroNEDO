@@ -964,9 +964,40 @@ Same-word self-overlap is `0.59`, against `0.035` between different words. Media
 
 **Revision R2, before G1 is rerun.** In embedding mode only, L5's per-bin active-channel buffer is raised from `240` to `400`, and its per-word eligibility buffer from `320` to `448`. Together they need about `26` KB of the GPU's `32` KB threadgroup memory. Nothing else changes: with no overflow, entries beyond the count are never read. Identity mode keeps Exp 24's sizes, so I1 stands. The results now also record the peak eligibility count. G1 is rerun unchanged otherwise.
 
-**G1 rerun under R2 — PASS** (`results/exp49_G1_glove_2k.json` and `.log`).
+**G1 rerun under R2 — PASS** (`results/exp49_G1_glove_2k_r2.json` and `.log`).
 - **Validity.** Overflow `0/0`: peak `250` active channels in a bin (buffer `400`), peak eligibility `251` (buffer `448`). The order-invariance check passed (|ΔT1| = `0.00` pp, |ΔLinPPL| = `0.00`).
 - **Score.** MMD-FUSE₁ `+0.000706 ± 0.000047` over `410` positions, all swap tests p = `0.0005`.
 - **Training.** Identical to attempt 1, which had not overflowed in training. The full arm's LinPPL moved from `137.01` to `137.03` once the `30` evaluation bins were no longer truncated.
 
 **Amendment to R2, before the full run.** Peak activity grows with training as L4 adds detectors: in identity mode it went from `84` at `768` words to `204` at `16k`. So the full run uses buffers of `512` / `512`, which still fit the threadgroup memory. A short embedding-mode run with `512` / `512` gives results identical to the same run with Exp 24's sizes, timings aside: buffer size changes nothing while no channel is dropped.
+
+### Full Run Aborted, and Revision R3 — Experiment 49 (2026-12-22, laptop; recorded before G1 is rerun)
+**The first full run was stopped at `4,096` training words** (log `results/exp49_glove_16k_aborted_r2.log`). Overflow had reached `349/76`, with up to `1,917` active channels in a bin, so the run could not be valid.
+- **Where the channels came from.** A diagnostic counted the active channels per input range in each bin. At the first overflowing bin (`2,816` words), `505` of the `512` previous-word code channels and `249` of the `256` FEF channels were active. L4 was not the cause. Words' codes had become dense.
+- **Why the codes became dense.** The feature layer was unstable beyond the `2,000` words F1 checks. Its homeostatic target (`0.5` spikes per cell per word, about `127` per word across the layer) was far above the sparse state F1 measured (`28`), so biases climbed to their cap. By about `4,000` words the layer fired in synchronous bursts of all `254` cells, and homeostasis then drove it nearly silent between bursts.
+- **What this exposed.** F1 at `2,000` words could not detect this. It is the reason for R3.
+
+**Revision R3** (feature layer only; the cortex and every criterion are unchanged):
+- **Homeostasis.** The target is `0.12` spikes per cell per word, the rate of the sparse state F1 measures. Biases start at `1.0` and are capped at `2.5`. The cap keeps a cell that wins nothing below rheobase: with the cap near rheobase (`3.0` plus `0.4` background against about `4`), starved cells drifted up together and the layer burst as one.
+- **Rejected variants** (all tried over the full stream):
+  - Stronger recurrent inhibition left most words with no code.
+  - A cosine-normalised drive was either silent for thousands of words or collapsed later.
+  - Lower targets with the old cap collapsed after `8–12k` words.
+- **Added check (stability).** The feature layer alone is run over all `16,000` training words. The code must stay sparse and selective throughout (`experiments/exp49_feature_stability.py`, `results/exp49_feature_stability_16k.log`). Results, every `2,048` words, presenting each vocabulary word once:
+
+  | Words | Active cells / word | Max | Silent words | Overlap (different words) | r vs GloVe | Self-overlap | Max active in stream |
+  | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+  | 2,048 | 4.5 | 10 | 0.0% | 0.012 | +0.12 | 0.62 | 14 |
+  | 8,192 | 8.4 | 42 | 0.8% | 0.022 | +0.35 | 0.52 | 53 |
+  | 16,128 | 8.5 | 44 | 5.5% | 0.029 | +0.36 | 0.52 | 56 |
+
+  No bursts occur, and the selectivity correlation with GloVe grows through training. Rare words drift to `5.5%` silent by the end. That is above F1's `5%` mark, which applies at `2,000` words, so it is reported here as a limitation.
+- **F1 rerun under R3 — PASS:** `4.6` active cells per word, `0%` silent, overlap `0.011`, r = `+0.11`, `248` cells used, self-overlap `0.62`.
+- **What happens next.** The earlier G1 pass used the old feature layer, so G1 is rerun before the full run.
+
+**G1 rerun under R3 — PASS** (`results/exp49_G1_glove_2k.json` and `.log`).
+- **Validity.** Overflow `0/0`: peak `136` active channels in a bin, peak eligibility `144`, against buffers of `512`. The order-invariance check passed (|ΔT1| = `0.00` pp, |ΔLinPPL| = `0.00`).
+- **Score.** MMD-FUSE₁ `+0.000579 ± 0.000087` over `410` positions, all swap tests p = `0.0005`.
+- **For information.** Top-1 `20.00%`, LinPPL `128.4`. `90.5%` of output pools fired at the prediction.
+
+The full run follows, unchanged from this configuration.

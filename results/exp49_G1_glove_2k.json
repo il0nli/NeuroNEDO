@@ -13,29 +13,29 @@
     "trigram_top5_pct": 42.68,
     "trigram_ppl": 65.15
   },
-  "train_wps": 5.8,
-  "burst_pct": 45.79,
-  "fp_pct": 0.00104,
-  "l4_post_mat": 1251,
-  "l4_ant_mat": 123,
-  "l5_pruned_pct": 15.3,
-  "br10_surv_pct": 45.6,
-  "br11_surv_pct": 53.1,
+  "train_wps": 4.5,
+  "burst_pct": 46.13,
+  "fp_pct": 0.00105,
+  "l4_post_mat": 1278,
+  "l4_ant_mat": 125,
+  "l5_pruned_pct": 14.9,
+  "br10_surv_pct": 44.3,
+  "br11_surv_pct": 50.8,
   "ovfl_bins": 0,
   "ovfl_words": 0,
-  "max_act": 250,
-  "max_elig": 251,
-  "buf_act": 400,
-  "buf_elig": 448,
-  "striatal_entities": 0.613,
-  "striatal_function": 0.612,
+  "max_act": 136,
+  "max_elig": 144,
+  "buf_act": 512,
+  "buf_elig": 512,
+  "striatal_entities": 0.614,
+  "striatal_function": 0.608,
   "w_pulv_max_row_norm": 0.65,
   "once_time_fix_pct": 0.0,
   "sacc_trace": [
     {
       "step": 0,
       "word": "once",
-      "eat_gain": 0.52,
+      "eat_gain": 0.54,
       "eaten": true,
       "looked_back": [],
       "ca1": "-",
@@ -43,13 +43,13 @@
       "top3": [
         "once",
         "now",
-        "even"
+        "always"
       ]
     },
     {
       "step": 1,
       "word": "upon",
-      "eat_gain": 0.48,
+      "eat_gain": 0.49,
       "eaten": true,
       "looked_back": [
         "f61(0.67)"
@@ -72,24 +72,24 @@
       "rank": 1,
       "top3": [
         "a",
-        "an",
-        "even"
+        "even",
+        "an"
       ]
     },
     {
       "step": 3,
       "word": "time",
-      "eat_gain": 0.45,
-      "eaten": true,
+      "eat_gain": 0.44,
+      "eaten": false,
       "looked_back": [
-        "f201(0.33)"
+        "f73(0.33)"
       ],
       "ca1": "-",
       "rank": 1,
       "top3": [
         "time",
         "take",
-        "went"
+        "big"
       ]
     },
     {
@@ -98,30 +98,30 @@
       "eat_gain": 0.47,
       "eaten": true,
       "looked_back": [
-        "f77(0.33)"
+        "f61(0.33)"
       ],
       "ca1": "-",
       "rank": 1,
       "top3": [
         "there",
         "in",
-        "this"
+        "little"
       ]
     },
     {
       "step": 5,
       "word": "was",
-      "eat_gain": 0.38,
+      "eat_gain": 0.43,
       "eaten": false,
       "looked_back": [
-        "f102(0.33)"
+        "f102(0.67)"
       ],
       "ca1": "-",
       "rank": 1,
       "top3": [
         "was",
-        "way",
-        "wanted"
+        "knew",
+        "way"
       ]
     },
     {
@@ -129,193 +129,190 @@
       "word": "a",
       "eat_gain": 0.46,
       "eaten": true,
-      "looked_back": [
-        "f102(0.33)"
-      ],
+      "looked_back": [],
       "ca1": "-",
       "rank": 1,
       "top3": [
         "a",
-        "on",
-        "an"
+        "an",
+        "on"
       ]
     },
     {
       "step": 7,
       "word": "little",
-      "eat_gain": 0.52,
+      "eat_gain": 0.53,
       "eaten": true,
       "looked_back": [
-        "f201(0.33)",
-        "f73(0.33)"
+        "f73(0.33)",
+        "f122(0.33)"
       ],
       "ca1": "-",
       "rank": 1,
       "top3": [
         "little",
         "big",
-        "kind"
+        "time"
       ]
     },
     {
       "step": 8,
       "word": "girl",
-      "eat_gain": 0.55,
+      "eat_gain": 0.56,
       "eaten": true,
       "looked_back": [
-        "f1(0.33)"
+        "f44(0.33)"
       ],
       "ca1": "-",
-      "rank": 6,
+      "rank": 4,
       "top3": [
         "boy",
-        "yummy",
-        "box"
+        "upon",
+        "in"
       ]
     },
     {
       "step": 9,
       "word": "named",
-      "eat_gain": 0.57,
+      "eat_gain": 0.6,
       "eaten": true,
       "looked_back": [
-        "f1(0.33)"
+        "f108(0.33)",
+        "f44(0.33)"
       ],
       "ca1": "-",
       "rank": 1,
       "top3": [
         "named",
         "an",
-        "out"
+        "a"
       ]
     },
     {
       "step": 10,
       "word": "lily",
-      "eat_gain": 0.49,
+      "eat_gain": 0.46,
       "eaten": true,
       "looked_back": [
-        "f153(0.33)",
-        "f35(0.33)"
+        "f35(0.67)"
       ],
       "ca1": "-",
       "rank": 1,
       "top3": [
         "lily",
         "sue",
-        "mia"
+        "lucy"
       ]
     },
     {
       "step": 11,
       "word": "she",
-      "eat_gain": 0.52,
+      "eat_gain": 0.51,
       "eaten": true,
       "looked_back": [
-        "f26(0.33)",
-        "f35(0.33)"
+        "f26(0.33)"
       ],
       "ca1": "-",
-      "rank": 4,
+      "rank": 1,
       "top3": [
-        "and",
-        "tom",
-        "max"
+        "she",
+        "max",
+        "and"
       ]
     },
     {
       "step": 12,
       "word": "went",
-      "eat_gain": 0.59,
+      "eat_gain": 0.68,
       "eaten": true,
       "looked_back": [
         "f69(0.33)",
         "f26(0.33)"
       ],
       "ca1": "-",
-      "rank": 148,
+      "rank": 167,
       "top3": [
         "had",
         "wanted",
-        "he"
+        "was"
       ]
     },
     {
       "step": 13,
       "word": "to",
-      "eat_gain": 0.53,
+      "eat_gain": 0.54,
       "eaten": true,
       "looked_back": [
-        "f69(0.33)",
-        "f104(0.33)"
+        "f104(0.67)",
+        "f69(0.33)"
       ],
       "ca1": "-",
       "rank": 1,
       "top3": [
         "to",
-        "the",
-        "them"
+        "back",
+        "there"
       ]
     },
     {
       "step": 14,
       "word": "the",
-      "eat_gain": 0.49,
-      "eaten": true,
+      "eat_gain": 0.43,
+      "eaten": false,
       "looked_back": [
         "f46(0.67)"
       ],
       "ca1": "-",
-      "rank": 2,
+      "rank": 1,
       "top3": [
-        "play",
         "the",
-        "be"
+        "play",
+        "on"
       ]
     },
     {
       "step": 15,
       "word": "park",
-      "eat_gain": 0.6,
+      "eat_gain": 0.61,
       "eaten": true,
       "looked_back": [
-        "f43(0.67)"
+        "f108(0.33)"
       ],
       "ca1": "-",
       "rank": 1,
       "top3": [
         "park",
         "ball",
-        "dog"
+        "animals"
       ]
     },
     {
       "step": 16,
       "word": "and",
-      "eat_gain": 0.51,
+      "eat_gain": 0.46,
       "eaten": true,
       "looked_back": [
-        "f201(0.33)",
-        "f73(0.33)"
+        "f108(0.33)",
+        "f47(0.33)"
       ],
       "ca1": "-",
-      "rank": 52,
+      "rank": 31,
       "top3": [
-        "had",
         "to",
-        "the"
+        "the",
+        "had"
       ]
     },
     {
       "step": 17,
       "word": "she",
-      "eat_gain": 0.53,
+      "eat_gain": 0.51,
       "eaten": true,
       "looked_back": [
-        "f178(0.67)"
+        "f28(0.67)"
       ],
       "ca1": "-",
-      "rank": 26,
+      "rank": 18,
       "top3": [
         "his",
         "the",
@@ -325,13 +322,11 @@
     {
       "step": 18,
       "word": "saw",
-      "eat_gain": 0.57,
+      "eat_gain": 0.55,
       "eaten": true,
-      "looked_back": [
-        "f43(0.33)"
-      ],
+      "looked_back": [],
       "ca1": "-",
-      "rank": 10,
+      "rank": 25,
       "top3": [
         "had",
         "wanted",
@@ -341,28 +336,28 @@
     {
       "step": 19,
       "word": "a",
-      "eat_gain": 0.47,
-      "eaten": true,
+      "eat_gain": 0.44,
+      "eaten": false,
       "looked_back": [
-        "f47(0.33)",
-        "f168(0.33)"
+        "f168(0.67)",
+        "f47(0.33)"
       ],
       "ca1": "-",
-      "rank": 2,
+      "rank": 1,
       "top3": [
-        "the",
         "a",
-        "in"
+        "on",
+        "the"
       ]
     },
     {
       "step": 20,
       "word": "big",
-      "eat_gain": 0.54,
+      "eat_gain": 0.53,
       "eaten": true,
       "looked_back": [
-        "f201(0.33)",
-        "f73(0.33)"
+        "f73(0.33)",
+        "f122(0.33)"
       ],
       "ca1": "-",
       "rank": 1,
@@ -375,50 +370,51 @@
     {
       "step": 21,
       "word": "dog",
-      "eat_gain": 0.6,
+      "eat_gain": 0.65,
       "eaten": true,
       "looked_back": [
         "f1(0.67)",
-        "f201(0.33)"
+        "f44(0.33)"
       ],
       "ca1": "-",
-      "rank": 8,
+      "rank": 36,
       "top3": [
         "yummy",
-        "boy",
+        "park",
         "box"
       ]
     },
     {
       "step": 22,
       "word": "lily",
-      "eat_gain": 0.49,
-      "eaten": true,
+      "eat_gain": 0.42,
+      "eaten": false,
       "looked_back": [
-        "f114(0.67)"
+        "f114(0.67)",
+        "f136(0.33)"
       ],
       "ca1": "-",
-      "rank": 123,
+      "rank": 178,
       "top3": [
-        "came",
         "named",
-        "the"
+        "came",
+        "saw"
       ]
     },
     {
       "step": 23,
       "word": "was",
-      "eat_gain": 0.45,
-      "eaten": true,
+      "eat_gain": 0.41,
+      "eaten": false,
       "looked_back": [
-        "f26(0.33)"
+        "f114(0.33)"
       ],
       "ca1": "-",
-      "rank": 64,
+      "rank": 43,
       "top3": [
         "felt",
         "and",
-        "over"
+        "the"
       ]
     },
     {
@@ -427,66 +423,65 @@
       "eat_gain": 0.55,
       "eaten": true,
       "looked_back": [
-        "f43(0.33)",
-        "f156(0.33)"
+        "f102(0.33)"
       ],
       "ca1": "-",
-      "rank": 100,
+      "rank": 10,
       "top3": [
         "a",
-        "an",
-        "on"
+        "very",
+        "even"
       ]
     },
     {
       "step": 25,
       "word": "happy",
-      "eat_gain": 0.54,
+      "eat_gain": 0.56,
       "eaten": true,
       "looked_back": [
-        "f201(0.33)",
-        "f73(0.33)"
+        "f73(0.33)",
+        "f122(0.33)"
       ],
       "ca1": "-",
       "rank": 1,
       "top3": [
         "happy",
-        "to",
-        "good"
+        "she",
+        "small"
       ]
     },
     {
       "step": 26,
       "word": "that",
-      "eat_gain": 0.54,
+      "eat_gain": 0.56,
       "eaten": true,
       "looked_back": [
-        "f128(0.67)",
-        "f156(0.33)"
+        "f113(0.67)",
+        "f128(0.67)"
       ],
       "ca1": "-",
-      "rank": 85,
+      "rank": 128,
       "top3": [
         "they",
         "and",
-        "he"
+        "to"
       ]
     },
     {
       "step": 27,
       "word": "she",
-      "eat_gain": 0.5,
+      "eat_gain": 0.47,
       "eaten": true,
       "looked_back": [
-        "f22(0.67)",
-        "f113(0.33)"
+        "f152(0.67)",
+        "f128(0.33)"
       ],
       "ca1": "-",
-      "rank": 33,
+      "rank": 13,
       "top3": [
-        "not",
-        "felt",
-        "he"
+        "and",
+        "he",
+        "day"
       ]
     },
     {
@@ -495,14 +490,15 @@
       "eat_gain": 0.59,
       "eaten": true,
       "looked_back": [
-        "f69(0.33)"
+        "f69(0.67)",
+        "f152(0.33)"
       ],
       "ca1": "-",
-      "rank": 81,
+      "rank": 38,
       "top3": [
+        "had",
         "could",
-        "said",
-        "had"
+        "was"
       ]
     },
     {
@@ -511,258 +507,257 @@
       "eat_gain": 0.55,
       "eaten": true,
       "looked_back": [
-        "f69(0.33)",
-        "f211(0.33)"
+        "f61(0.33)",
+        "f32(0.33)"
       ],
       "ca1": "-",
       "rank": 6,
       "top3": [
-        "the",
+        "together",
         "on",
-        "and"
+        "to"
       ]
     },
     {
       "step": 30,
       "word": "the",
-      "eat_gain": 0.48,
-      "eaten": true,
+      "eat_gain": 0.42,
+      "eaten": false,
       "looked_back": [
-        "f178(0.33)",
-        "f59(0.33)"
+        "f28(0.33)",
+        "f253(0.33)"
       ],
       "ca1": "-",
       "rank": 1,
       "top3": [
         "the",
         "his",
-        "to"
+        "end"
       ]
     },
     {
       "step": 31,
       "word": "dog",
-      "eat_gain": 0.55,
+      "eat_gain": 0.58,
       "eaten": true,
       "looked_back": [
-        "f43(0.33)",
-        "f156(0.33)"
+        "f108(0.33)"
       ],
       "ca1": "-",
-      "rank": 30,
+      "rank": 8,
       "top3": [
         "park",
         "ball",
-        "take"
+        "cat"
       ]
     }
   ],
   "evals": {
     "full": {
       "tag": "Full (Seg12+BAC+CA3CA1+FEF)",
-      "top1": 19.02,
-      "top5": 36.59,
-      "lin_ppl": 137.03,
-      "kt_ppl": 74.74,
-      "zero_tgt_pct": 1.2,
-      "pron_1v1": 33.3,
-      "pron_bal": 42.6,
-      "pron_cued": 25.0,
+      "top1": 20.0,
+      "top5": 39.27,
+      "lin_ppl": 128.44,
+      "kt_ppl": 0.0,
+      "zero_tgt_pct": 1.0,
+      "pron_1v1": 36.7,
+      "pron_bal": 40.9,
+      "pron_cued": 31.2,
       "pron_uncued": 42.9,
-      "rare_xfer": 45.8,
-      "rare_margin": 0.009,
-      "name_auc": 68.8,
-      "eval_wps": 8.4,
-      "fuse1_mean": 0.0007059550792516392,
-      "fuse1_sd": 4.6891519389804144e-05,
+      "rare_xfer": 50.0,
+      "rare_margin": 0.007,
+      "name_auc": 55.8,
+      "eval_wps": 7.2,
+      "fuse1_mean": 0.0005794545391842483,
+      "fuse1_sd": 8.718873140092278e-05,
       "fuse1_runs": [
         {
           "seed": 0,
-          "fuse1": 0.0007022262574607587,
+          "fuse1": 0.0005699124042495567,
           "p_value": 0.0004997501249375312,
           "mmd2": [
-            0.0013007200602535296,
-            0.00170854747349658,
-            0.0011322069979549099,
-            0.0007197237782659016,
-            0.0004827979401427207,
-            0.0003427202573955679,
-            0.0002548732742171378,
-            0.00019665499226340089,
-            0.00015623979277190614,
-            0.0001270911922475193
+            0.0011492019765009381,
+            0.0013516031299872777,
+            0.0009048585601361125,
+            0.0005867805215205024,
+            0.00040008105200972643,
+            0.00028743778709783285,
+            0.00021564311992250396,
+            0.00016746424240343671,
+            0.0001336942380920636,
+            0.00010915500913277754
           ]
         },
         {
           "seed": 1,
-          "fuse1": 0.0007342270019106512,
+          "fuse1": 0.0005100083681317618,
           "p_value": 0.0004997501249375312,
           "mmd2": [
-            0.0014651209518477815,
-            0.0017742409106712431,
-            0.0011483134212912915,
-            0.0007210695748345319,
-            0.00047994583442223515,
-            0.00033890116916679425,
-            0.00025109942079226677,
-            0.0001932235351465028,
-            0.00015320780530170275,
-            0.00012443635273884368
+            0.001177622516745691,
+            0.0012643376242729154,
+            0.000785096853288314,
+            0.0004816377244643011,
+            0.00031572335983764965,
+            0.00022060836334114597,
+            0.00016223764481138048,
+            0.0001241656870689667,
+            9.805226888848217e-05,
+            7.93923008852726e-05
           ]
         },
         {
           "seed": 2,
-          "fuse1": 0.0006286332688923976,
+          "fuse1": 0.0005332506554803637,
           "p_value": 0.0004997501249375312,
           "mmd2": [
-            0.001281999021635269,
-            0.0015307006334599471,
-            0.0009950532106237642,
-            0.000625474901592149,
-            0.00041630143078452697,
-            0.000293871067780449,
-            0.00021766365127873222,
-            0.00016744526709255858,
-            0.00013273562197579913,
-            0.00010778713352177505
+            0.0011317370121754627,
+            0.0012724666961259068,
+            0.0008389436526186067,
+            0.0005380380152550934,
+            0.0003639703154982854,
+            0.00026004938336798844,
+            0.0001943269979010065,
+            0.00015047788611655122,
+            0.0001198770612005351,
+            9.771536054681285e-05
           ]
         },
         {
           "seed": 3,
-          "fuse1": 0.0007498171869993429,
+          "fuse1": 0.0007301481239801249,
           "p_value": 0.0004997501249375312,
           "mmd2": [
-            0.00153049893240928,
-            0.001822970771941046,
-            0.0011590786419821697,
-            0.0007197089023933678,
-            0.000475519506724309,
-            0.00033409162421915717,
-            0.00024666228769443244,
-            0.00018932434363150286,
-            0.00014983157155934457,
-            0.00012151903885393445
+            0.0013422189596201256,
+            0.0016892630114240248,
+            0.0011640043650222864,
+            0.0007684760045736372,
+            0.0005301282170033783,
+            0.0003838752322493644,
+            0.00028956623687936833,
+            0.00022574846329237452,
+            0.00018074113360810884,
+            0.00014788452981706612
           ]
         },
         {
           "seed": 4,
-          "fuse1": 0.0007148716809950455,
+          "fuse1": 0.0005539531440794347,
           "p_value": 0.0004997501249375312,
           "mmd2": [
-            0.0014861329916981275,
-            0.001757132093038516,
-            0.0011060004852148086,
-            0.0006804554983435018,
-            0.00044640481793845055,
-            0.0003119931829267397,
-            0.00022945588279621454,
-            0.00017560934999050204,
-            0.00013867355597052544,
-            0.00011227996227392012
+            0.0012537924618300361,
+            0.0013545147039094596,
+            0.0008492899886078931,
+            0.0005264493268974935,
+            0.0003480657630485773,
+            0.00024480488618716656,
+            0.0001809194784299084,
+            0.0001389776409586041,
+            0.00011005976282518759,
+            8.930981867161236e-05
           ]
         }
       ],
       "fuse1_positions": 410,
-      "output_pools_live_pct": 86.6,
+      "output_pools_live_pct": 90.5,
       "code_ceiling_top1": 100.0,
       "code_ceiling_lin_ppl": 27.38,
-      "feature_silent_word_pct": 0.8
+      "feature_silent_word_pct": 0.0
     },
     "no_ca1": {
       "tag": "Silence Hippocampal CA1 Only",
-      "top1": 19.02,
-      "top5": 36.59,
-      "lin_ppl": 137.03,
-      "kt_ppl": 74.74,
-      "zero_tgt_pct": 1.2,
-      "pron_1v1": 33.3,
-      "pron_bal": 42.6,
-      "pron_cued": 25.0,
+      "top1": 19.76,
+      "top5": 39.27,
+      "lin_ppl": 128.73,
+      "kt_ppl": 0.0,
+      "zero_tgt_pct": 1.0,
+      "pron_1v1": 36.7,
+      "pron_bal": 40.9,
+      "pron_cued": 31.2,
       "pron_uncued": 42.9,
-      "rare_xfer": 45.8,
-      "rare_margin": 0.009,
-      "name_auc": 68.8,
-      "eval_wps": 8.4
+      "rare_xfer": 50.0,
+      "rare_margin": 0.007,
+      "name_auc": 54.5,
+      "eval_wps": 7.2
     },
     "no_fef": {
       "tag": "Silence FEF Saccades Only",
       "top1": 19.51,
-      "top5": 34.63,
-      "lin_ppl": 137.98,
-      "kt_ppl": 73.45,
-      "zero_tgt_pct": 1.5,
-      "pron_1v1": 36.7,
-      "pron_bal": 44.9,
-      "pron_cued": 31.2,
-      "pron_uncued": 42.9,
-      "rare_xfer": 54.2,
+      "top5": 38.29,
+      "lin_ppl": 130.31,
+      "kt_ppl": 0.0,
+      "zero_tgt_pct": 1.2,
+      "pron_1v1": 33.3,
+      "pron_bal": 34.7,
+      "pron_cued": 18.8,
+      "pron_uncued": 50.0,
+      "rare_xfer": 50.0,
       "rare_margin": 0.012,
-      "name_auc": 67.5,
-      "eval_wps": 8.9
+      "name_auc": 48.1,
+      "eval_wps": 7.6
     },
     "random_fef": {
       "tag": "Random-Saccade Control",
-      "top1": 18.78,
-      "top5": 35.85,
-      "lin_ppl": 137.7,
-      "kt_ppl": 80.72,
-      "zero_tgt_pct": 0.7,
-      "pron_1v1": 33.3,
-      "pron_bal": 42.6,
-      "pron_cued": 25.0,
+      "top1": 19.76,
+      "top5": 40.0,
+      "lin_ppl": 129.33,
+      "kt_ppl": 0.0,
+      "zero_tgt_pct": 1.0,
+      "pron_1v1": 30.0,
+      "pron_bal": 32.4,
+      "pron_cued": 18.8,
       "pron_uncued": 42.9,
-      "rare_xfer": 45.8,
+      "rare_xfer": 54.2,
       "rare_margin": 0.01,
-      "name_auc": 66.2,
-      "eval_wps": 8.5
+      "name_auc": 54.5,
+      "eval_wps": 7.2
     },
     "no_sem_hub": {
       "tag": "Silence Br10 SemHub (ATL/WM)",
-      "top1": 19.51,
-      "top5": 34.63,
-      "lin_ppl": 139.26,
-      "kt_ppl": 86.19,
-      "zero_tgt_pct": 2.0,
-      "pron_1v1": 33.3,
-      "pron_bal": 42.6,
-      "pron_cued": 25.0,
-      "pron_uncued": 42.9,
+      "top1": 20.0,
+      "top5": 40.0,
+      "lin_ppl": 130.7,
+      "kt_ppl": 0.0,
+      "zero_tgt_pct": 1.2,
+      "pron_1v1": 40.0,
+      "pron_bal": 43.2,
+      "pron_cued": 31.2,
+      "pron_uncued": 50.0,
       "rare_xfer": 54.2,
-      "rare_margin": 0.009,
-      "name_auc": 76.6,
-      "eval_wps": 8.8
+      "rare_margin": 0.004,
+      "name_auc": 57.1,
+      "eval_wps": 8.3
     },
     "no_bac": {
       "tag": "Silence Pre-Window BAC Ca2+",
-      "top1": 19.27,
-      "top5": 36.83,
-      "lin_ppl": 137.0,
-      "kt_ppl": 75.07,
-      "zero_tgt_pct": 0.7,
-      "pron_1v1": 33.3,
-      "pron_bal": 38.6,
-      "pron_cued": 31.2,
-      "pron_uncued": 35.7,
-      "rare_xfer": 41.7,
-      "rare_margin": 0.008,
-      "name_auc": 68.8,
+      "top1": 19.76,
+      "top5": 40.0,
+      "lin_ppl": 128.33,
+      "kt_ppl": 0.0,
+      "zero_tgt_pct": 1.0,
+      "pron_1v1": 30.0,
+      "pron_bal": 32.4,
+      "pron_cued": 18.8,
+      "pron_uncued": 42.9,
+      "rare_xfer": 50.0,
+      "rare_margin": 0.006,
+      "name_auc": 54.5,
       "eval_wps": 8.4
     },
     "full_order_chk": {
       "tag": "Order-Invariance Re-Check Full",
-      "top1": 19.02,
-      "top5": 36.59,
-      "lin_ppl": 137.03,
-      "kt_ppl": 74.74,
-      "zero_tgt_pct": 1.2,
-      "pron_1v1": 33.3,
-      "pron_bal": 42.6,
-      "pron_cued": 25.0,
+      "top1": 20.0,
+      "top5": 39.27,
+      "lin_ppl": 128.44,
+      "kt_ppl": 0.0,
+      "zero_tgt_pct": 1.0,
+      "pron_1v1": 36.7,
+      "pron_bal": 40.9,
+      "pron_cued": 31.2,
       "pron_uncued": 42.9,
-      "rare_xfer": 45.8,
-      "rare_margin": 0.009,
-      "name_auc": 68.8,
-      "eval_wps": 8.4
+      "rare_xfer": 50.0,
+      "rare_margin": 0.007,
+      "name_auc": 55.8,
+      "eval_wps": 8.0
     }
   }
 }

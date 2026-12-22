@@ -55,6 +55,7 @@ _FEATURE_SOURCE = """
     const float d_rise = fprm[15];   // exp(-dt / tau_rise): input conductance rises over the word's first ms
     const float d_ou   = fprm[16];   // exp(-dt / tau_AMPA): input fluctuation (diffusion limit of Poisson input)
     const float cv_in  = fprm[17];   // its coefficient of variation
+    const int cos_drive = iprm[3];   // 1: drive = cosine(w_j, a) (bounded match); 0: N_in * (w_j . a)
     const float s_ou   = sqrt(max(0.0f, 1.0f - d_ou * d_ou));
 
     float Vs = -65.0f, Vd = -65.0f, m = 0.015f, h = 0.99f, n = 0.03f, pM = 0.005f;
@@ -85,12 +86,16 @@ _FEATURE_SOURCE = """
         float drv = 0.0f;
         float a_sum = 0.0f;
         if (isE) {
+            float ww = 0.0f, aa = 0.0f;
             for (int c = 0; c < NIN; c++) {
                 float a = a_in[w * NIN + c];
-                drv = fma(W_out[tid * NIN + c], a, drv);
+                float wv = W_out[tid * NIN + c];
+                drv = fma(wv, a, drv);
+                ww = fma(wv, wv, ww);
+                aa = fma(a, a, aa);
                 a_sum += a;
             }
-            drv *= (float)NIN;
+            drv = (cos_drive == 1) ? drv / sqrt(ww * aa + 1e-20f) : drv * (float)NIN;
         }
         // a_sum is the input layer's total activity, the same for every PV cell (feedforward inhibition)
         float a_tot = 0.0f;
@@ -173,7 +178,7 @@ _FEATURE_KERNEL = mx.fast.metal_kernel(
     header=_STM_HEADER,
 )
 
-# Chosen on the F1 check (2,000 training words; see docs/EVIDENCE.md for the configurations tried).
+# Chosen on the F1 check (2,000 words) and its stability over all 16,000 training words (docs/EVIDENCE.md).
 DEFAULT_PARAMS = dict(
     word_ms=150.0,                  # each word lasts 150 ms, as in every other area (15 x 10 ms bins)
     w_ei=0.014, w_ie=0.003,         # E -> PV and PV -> E per spike
@@ -182,7 +187,10 @@ DEFAULT_PARAMS = dict(
     g_ff=1.0, tau_rise=5.0,         # feedforward inhibition (input -> PV) and the input's rise time
     p_conn=0.03, w_sigma=1.0,       # sparse log-normal initial wiring
     eta_w=0.05, y_ref=6.0,          # instar rate; spikes per word for a full-size update
-    eta_h=0.004, target=0.5, b_min=-3.0, b_max=3.0,   # homeostasis toward 0.5 spikes per word
+    # Homeostasis toward `target` spikes per word (the sparse state F1 measures). The bias cap keeps a cell that wins
+    # nothing below rheobase: with a cap near it, starved cells drifted up together and the layer burst as one.
+    eta_h=0.004, target=0.12, b_min=-3.0, b_max=2.5, b_init=1.0,
+    cos_drive=0,                    # 1: cosine-normalised drive (tried, not used)
 )
 
 
@@ -198,7 +206,7 @@ class FeatureLayer:
         W = rng.lognormal(0.0, self.prm["w_sigma"], size=(NE_F, N_IN_F)) * (rng.random((NE_F, N_IN_F)) < self.prm["p_conn"])
         W[W.sum(axis=1) == 0, 0] = 1.0
         self.W = (W / W.sum(axis=1, keepdims=True)).astype(np.float32)
-        self.bias = np.zeros(NE_F, dtype=np.float32)
+        self.bias = np.full(NE_F, self.prm["b_init"], dtype=np.float32)
         self.reset_state()
 
     def reset_state(self):
@@ -237,7 +245,7 @@ class FeatureLayer:
         for i in range(0, len(a), per):
             ai = a[i:i + per]
             Wn = len(ai)
-            iprm = mx.array(np.array([Wn, n_steps, 1 if learn else 0], dtype=np.int32))
+            iprm = mx.array(np.array([Wn, n_steps, 1 if learn else 0, int(p["cos_drive"])], dtype=np.int32))
             st, W_new, b_new, cnt, drv = _FEATURE_KERNEL(
                 inputs=[self.lut, iprm, fprm, st, W_cur, b_cur, mx.array(ai.reshape(-1))],
                 grid=(TG_F, 1, 1), threadgroup=(TG_F, 1, 1),

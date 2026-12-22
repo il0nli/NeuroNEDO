@@ -1,0 +1,8 @@
+  2048 words | probe: active   4.5 (max  10) silent  0.0% ovl 0.012 r +0.117 self 0.624 used 248 | stream chunk active mean   5.0 max  14 | bias [-0.28, +1.82] mean +1.52
+  4096 words | probe: active   5.7 (max  19) silent  0.0% ovl 0.015 r +0.180 self 0.626 used 254 | stream chunk active mean   6.2 max  20 | bias [-0.48, +2.50] mean +1.87
+  6144 words | probe: active   6.9 (max  29) silent  0.4% ovl 0.018 r +0.304 self 0.587 used 253 | stream chunk active mean  10.0 max  43 | bias [-0.27, +2.50] mean +1.95
+  8192 words | probe: active   8.4 (max  42) silent  0.8% ovl 0.022 r +0.351 self 0.515 used 253 | stream chunk active mean  11.8 max  53 | bias [-0.03, +2.50] mean +1.86
+ 10240 words | probe: active   8.8 (max  40) silent  2.0% ovl 0.024 r +0.358 self 0.529 used 254 | stream chunk active mean  11.8 max  58 | bias [+0.07, +2.50] mean +1.76
+ 12288 words | probe: active   8.3 (max  41) silent  2.4% ovl 0.024 r +0.352 self 0.533 used 254 | stream chunk active mean  13.5 max  55 | bias [+0.05, +2.50] mean +1.62
+ 14336 words | probe: active   8.6 (max  39) silent  3.9% ovl 0.026 r +0.351 self 0.484 used 254 | stream chunk active mean  13.2 max  54 | bias [-0.02, +2.50] mean +1.53
+ 16128 words | probe: active   8.5 (max  44) silent  5.5% ovl 0.029 r +0.361 self 0.522 used 253 | stream chunk active mean  10.6 max  56 | bias [+0.04, +2.50] mean +1.47
