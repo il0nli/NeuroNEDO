@@ -35,6 +35,8 @@ from hh_cortex_lm.cortex_5area import (
 import hh_cortex_lm.cortex_5area as c5
 from hh_cortex_lm.neurons import SYN_PARAMS
 from hh_cortex_lm.checkpoint import save_modules
+
+N_OUT_CELLS = 50 * 64   # L5 minicolumns 0-49 x 64 cells: the embedding-mode output pools (embedding_codec.py)
 from experiments.exp01_stm_ltm_plasticity import load_tinystories, COMMON_NAMES
 from experiments.exp04_code_sparsity_graded import decode_reverse_cosine
 from experiments.exp08_disjoint_calibrated_hh import build_disjoint_minicolumn_code
@@ -113,6 +115,9 @@ def main():
     ap.add_argument("--n-train", type=int, help="shorten training (validation runs)")
     ap.add_argument("--n-eval", type=int, help="shorten evaluation (validation runs)")
     ap.add_argument("--out", help="results JSON path")
+    ap.add_argument("--save-ps", metavar="PATH",
+                    help="write the full arm's L5 output-pool spike counts on the evaluation split, and on a calibration "
+                         "pass over the last 2,000 training words (no learning), to this .npz (Exp 49 readouts M and A)")
     args = ap.parse_args()
 
     if args.mode == "glove":
@@ -676,8 +681,12 @@ def main():
             f"Rare={res['rare_xfer']:5.1f}% ({res['rare_margin']:+.3f}) | Nm={res['name_auc']:4.1f}% | {ev_wps:.0f}w/s"
         )
         if embed_score:
-            res.update(codec.embedding_scores(np.concatenate(all_ps, axis=0), eval_ids))
+            ps_cat = np.concatenate(all_ps, axis=0)
+            res.update(codec.embedding_scores(ps_cat, eval_ids))
+            saved_ps["eval"] = ps_cat[:, :N_OUT_CELLS].astype(np.float32)
         return res
+
+    saved_ps = {}
 
     evals = {}
     evals["full"]            = eval_arm("Full (Seg12+BAC+CA3CA1+FEF)", embed_score=True)
@@ -691,6 +700,19 @@ def main():
     dppl = abs(evals["full"]["lin_ppl"] - evals["full_order_chk"]["lin_ppl"])
     print(f"  ✓ Order-Invariance Check: |ΔT1|={dt1:.2f}pp, |ΔLinPPL|={dppl:.2f} (word_clock frozen={wc_frozen})")
     assert dt1 <= 0.30 and dppl <= 0.30, f"Order invariance drift too large: dT1={dt1}, dPPL={dppl}"
+
+    if args.save_ps:
+        # Calibration pass for the Exp 49 readouts (docs/EVIDENCE.md): the full arm's settings, no learning, over the
+        # last 2,000 training words. Run after every evaluation arm, so it cannot change any result above.
+        reset_online_state()
+        calib_ids = np.asarray(train_ids[-2000:])
+        cal = []
+        for i in range(0, len(calib_ids), chunk_size):
+            ps, _ = run_chunk_exp24(calib_ids[i:i + chunk_size], do_learn=False, words_seen=n_train, ca1_gain=args.ca1_gain)
+            cal.append(ps[:, :N_OUT_CELLS].astype(np.float32))
+        np.savez_compressed(args.save_ps, eval_ps=saved_ps["eval"], eval_ids=np.asarray(eval_ids),
+                            calib_ps=np.concatenate(cal, axis=0), calib_ids=calib_ids)
+        print(f"  Saved L5 output-pool spikes to {args.save_ps}")
 
     out = dict(
         experiment=f"Exp49_Embedding_Cortex_{args.mode}_{args.scale}",

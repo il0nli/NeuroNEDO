@@ -1053,3 +1053,41 @@ CA1 cannot contribute without Exp 24's hand-set CA1 → L5 wiring, which is off 
 Separately, the embedding-mode cortex's own limits:
 - `5.5%` of rare words lose their feature code by the end of training.
 - None of the attention, hippocampal or semantic circuits contributes yet.
+
+---
+
+## Pre-Registration — Experiment 49b: Readouts That Keep Dimensions Together (2026-12-23, recorded before any run)
+**Question:** the Exp 49 network failed C1/C2 because its readout samples each output pool independently, which turns an uncertain prediction (a superposition of candidate words' patterns) into vectors that match no word. Does a readout that draws **one coherent vector per sample** pass C1/C2? Two readouts are tested, both reading the same L5 output-pool spikes, and neither changes the network:
+- **M (mixture readout):** the way a transformer's output works. Score each candidate against the L5 pattern, turn the scores into probabilities, draw one candidate, and read its pool code.
+- **A (attractor readout):** a new spiking output area that settles into one stored pattern per word window ("neural sampling"), read per pool as in Exp 49.
+
+**R0 — Rerun.** The Exp 49 full run is rerun unchanged (same code, seed 7, 16k/2.5k), adding `--save-ps`. That option saves the full arm's L5 output-pool spike counts on the evaluation split. After every evaluation arm has finished, it also saves the same counts from a pass over the last `2,000` training words with no learning (the **calibration slice**). **R0 check:** the full arm's Top-1, LinPPL and FUSE₁ equal the Exp 49 run's (`24.76%`, `119.77`, `+0.002268`). Nothing else is expected to change. If they differ (GPU nondeterminism), that is reported, and M and A use the rerun's spikes.
+
+**Readout M** (`experiments/exp49b_mixture_readout.py`, CPU). The candidate score `s_k` is the mean L5 output firing over candidate `k`'s target pattern, as Exp 49's nearest-word decoder computes it. Each draw picks one candidate with probability `p_k`, then reads its pool pattern through the Exp 49 sampler, as the reference predictors do.
+- **M-cal (primary):** candidates are the `254` vocabulary words, and `p_k ∝ exp(β · s_k)`. The temperature `β` is the value that minimises the true next word's cross-entropy on the calibration slice, found by a scan of `81` log-spaced values in `[10⁻², 10⁴]`. It is fixed before the evaluation split is read.
+- **M-lin (secondary, no free parameter):** `p_k ∝ max(s_k, 0) + 0.015`, the same distribution Exp 49's LinPPL uses.
+- **M-code (secondary, no word identity):** candidates are `K = 64` prototype vectors. They come from online k-means (MacQueen, rate `1 / n_k`) over the stream of training target vectors `z(w_t)` for real words, in order, initialised with the first `64` distinct targets. Temperature is set as for M-cal, but the cross-entropy is that of the truth's nearest prototype.
+
+**Readout A** (`src/hh_cortex_lm/output_attractor.py`, `experiments/exp49b_attractor_readout.py`, GPU).
+- **The area.** `50` pools × `64` E cells, the cortex's standard 2-compartment HH pyramidal step (`pyr_step_mid_can`, dt `0.10` ms). Each pool has `6` Wang–Buzsáki PV cells giving that pool's feedback inhibition (E → PV → E, GABA_A at `−75` mV). Each word window lasts `150` ms, and state is never reset inside the stream.
+- **Input.** Cell `(d, c)` receives a dendritic AMPA conductance proportional to the spike count of L5 output cell `(d, c)`: one-to-one and topographic, fixed, rising over `5` ms, with Exp 49's input fluctuation (CV `0.2`).
+- **Recurrence.** E → E synapses between all pairs of cells, no autapses, each with an AMPA and an NMDA component (NMDA with the Mg²⁺ block, `τ = 100` ms), with `w ≥ 0` (Dale).
+- **Learning,** strictly local, from the training split's teaching stream alone. The area never sees the network's predictions during learning. Each training word's target pattern (Exp 49's teaching code for L5) drives the area for `150` ms. After the word, each cell `i` updates `W_ij += η · y_i · (y_j − W_ij)` (`y = min(1, spikes / y_ref)`, its own spikes and its presynaptic partner's). That bounded rule stores, for each cell, how active each other cell is when it is active, weighted by how often patterns occur. During teaching, recurrent transmission is suppressed by a diffuse acetylcholine-like gain of `0`; at recall it is `1`. That follows Hasselmo's account of cholinergic switching between encoding and retrieval.
+- **Recall.** On the evaluation split, `5` replicate copies of the area (same weights, independent noise streams) each run the whole stream. Draw seed `s` reads replicate `s`'s spike counts in the last `75` ms of each word window, through the Exp 49 per-pool sampler. A pool with no spikes gives `0`, as in Exp 49.
+- **Parameters.**
+  - The learning parameters (`η`, `y_ref`, teaching gain) are chosen so that check A0 passes.
+  - The recall parameters (input gain, AMPA/NMDA recurrent gains, E → PV and PV → E strengths, background currents) are chosen to minimise FUSE₁ on the calibration slice. FUSE₁ is computed against the calibration slice's own next words, with the same bandwidths. At most `40` configurations are tried, all logged, and A1 must pass for the configuration used.
+  - The evaluation split is then read once.
+
+**Checks for A, before the evaluation split is read** (training words only):
+- **A0 (teaching is faithful):** under teaching, the area's spike pattern has mean cosine `≥ 0.8` with the target pattern over the last `1,000` training words.
+- **A1a (completion):** for each of the `100` most frequent training words, the input is half its target pattern with a random half of the pools silenced. The readout decodes to that word (Exp 49 nearest-word decoder) for at least `70%` of them.
+- **A1b (coherence):** the input is an equal blend of two frequent words' patterns (pattern cosine below `0.5`, `100` pairs). The readout's best cosine with any single word's target pattern averages at least `0.85`. For reference, the blend itself gives about `0.7`.
+- **A1c (stability):** every pool is active in at least half the windows, and no pool's mean activity exceeds `4×` its teaching level.
+
+**Criteria (evaluation split, 5 draws, the pre-registered Exp 49 references and bandwidths):**
+- **C1M / C1A (learns something):** FUSE₁ below `unigram` (`+0.000399`) by more than `2` SD of the readout's own draw-to-draw spread.
+- **C2M / C2A (uses context):** FUSE₁ below `bigram` (`−0.000014`) by the same margin.
+- C1M/C2M are judged on M-cal. M-lin and M-code are reported with the same marks, and no verdict.
+- **Secondary, reported:** each readout's coherence on the evaluation split (mean best cosine of the read pattern with any single word's pattern), against L5's raw pattern.
+- **Validity:** R0 reported; one seed, so passes are provisional. None of this changes the Exp 49 verdicts, which stand.
