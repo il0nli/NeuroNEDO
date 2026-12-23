@@ -1,0 +1,759 @@
+{
+  "experiment": "Exp49_Embedding_Cortex_glove_16k",
+  "mode": "glove",
+  "n_train": 16000,
+  "n_eval": 2500,
+  "n_neurons": 19216,
+  "ceilings": {
+    "unigram_ppl": 111.38,
+    "bigram_top1_pct": 27.74,
+    "bigram_top5_pct": 53.76,
+    "bigram_ppl": 30.89,
+    "trigram_top1_pct": 32.93,
+    "trigram_top5_pct": 58.65,
+    "trigram_ppl": 28.18
+  },
+  "train_wps": 5.7,
+  "burst_pct": 45.59,
+  "fp_pct": 0.00648,
+  "l4_post_mat": 4096,
+  "l4_ant_mat": 854,
+  "l5_pruned_pct": 80.0,
+  "br10_surv_pct": 41.1,
+  "br11_surv_pct": 49.3,
+  "ovfl_bins": 0,
+  "ovfl_words": 0,
+  "max_act": 332,
+  "max_elig": 355,
+  "buf_act": 512,
+  "buf_elig": 512,
+  "striatal_entities": 0.591,
+  "striatal_function": 0.574,
+  "w_pulv_max_row_norm": 0.643,
+  "once_time_fix_pct": 0.0,
+  "sacc_trace": [
+    {
+      "step": 0,
+      "word": "once",
+      "eat_gain": 0.55,
+      "eaten": true,
+      "looked_back": [],
+      "ca1": "-",
+      "rank": null,
+      "top3": [
+        "once",
+        "but",
+        "even"
+      ]
+    },
+    {
+      "step": 1,
+      "word": "upon",
+      "eat_gain": 0.41,
+      "eaten": false,
+      "looked_back": [
+        "f145(0.67)"
+      ],
+      "ca1": "-",
+      "rank": 1,
+      "top3": [
+        "upon",
+        "to",
+        "the"
+      ]
+    },
+    {
+      "step": 2,
+      "word": "a",
+      "eat_gain": 0.48,
+      "eaten": true,
+      "looked_back": [],
+      "ca1": "-",
+      "rank": 1,
+      "top3": [
+        "a",
+        "the",
+        "on"
+      ]
+    },
+    {
+      "step": 3,
+      "word": "time",
+      "eat_gain": 0.53,
+      "eaten": true,
+      "looked_back": [
+        "f35(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 1,
+      "top3": [
+        "time",
+        "little",
+        "big"
+      ]
+    },
+    {
+      "step": 4,
+      "word": "there",
+      "eat_gain": 0.55,
+      "eaten": true,
+      "looked_back": [],
+      "ca1": "-",
+      "rank": 1,
+      "top3": [
+        "there",
+        "time",
+        "to"
+      ]
+    },
+    {
+      "step": 5,
+      "word": "was",
+      "eat_gain": 0.49,
+      "eaten": true,
+      "looked_back": [
+        "f102(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 1,
+      "top3": [
+        "was",
+        "to",
+        "but"
+      ]
+    },
+    {
+      "step": 6,
+      "word": "a",
+      "eat_gain": 0.46,
+      "eaten": true,
+      "looked_back": [
+        "f138(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 1,
+      "top3": [
+        "a",
+        "very",
+        "so"
+      ]
+    },
+    {
+      "step": 7,
+      "word": "little",
+      "eat_gain": 0.52,
+      "eaten": true,
+      "looked_back": [
+        "f35(0.67)"
+      ],
+      "ca1": "-",
+      "rank": 1,
+      "top3": [
+        "little",
+        "big",
+        "time"
+      ]
+    },
+    {
+      "step": 8,
+      "word": "girl",
+      "eat_gain": 0.51,
+      "eaten": true,
+      "looked_back": [
+        "f44(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 1,
+      "top3": [
+        "girl",
+        "boy",
+        "cow"
+      ]
+    },
+    {
+      "step": 9,
+      "word": "named",
+      "eat_gain": 0.49,
+      "eaten": true,
+      "looked_back": [
+        "f108(0.67)"
+      ],
+      "ca1": "-",
+      "rank": 1,
+      "top3": [
+        "named",
+        "an",
+        "a"
+      ]
+    },
+    {
+      "step": 10,
+      "word": "lily",
+      "eat_gain": 0.49,
+      "eaten": true,
+      "looked_back": [
+        "f145(0.33)",
+        "f106(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 2,
+      "top3": [
+        "mom",
+        "lily",
+        "named"
+      ]
+    },
+    {
+      "step": 11,
+      "word": "she",
+      "eat_gain": 0.47,
+      "eaten": true,
+      "looked_back": [
+        "f37(0.67)"
+      ],
+      "ca1": "-",
+      "rank": 1,
+      "top3": [
+        "she",
+        "was",
+        "s"
+      ]
+    },
+    {
+      "step": 12,
+      "word": "went",
+      "eat_gain": 0.51,
+      "eaten": true,
+      "looked_back": [],
+      "ca1": "-",
+      "rank": 23,
+      "top3": [
+        "loved",
+        "wanted",
+        "was"
+      ]
+    },
+    {
+      "step": 13,
+      "word": "to",
+      "eat_gain": 0.52,
+      "eaten": true,
+      "looked_back": [
+        "f145(0.33)",
+        "f106(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 1,
+      "top3": [
+        "to",
+        "a",
+        "loved"
+      ]
+    },
+    {
+      "step": 14,
+      "word": "the",
+      "eat_gain": 0.56,
+      "eaten": true,
+      "looked_back": [
+        "f104(0.33)",
+        "f174(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 1,
+      "top3": [
+        "the",
+        "to",
+        "play"
+      ]
+    },
+    {
+      "step": 15,
+      "word": "park",
+      "eat_gain": 0.64,
+      "eaten": true,
+      "looked_back": [
+        "f233(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 1,
+      "top3": [
+        "park",
+        "the",
+        "house"
+      ]
+    },
+    {
+      "step": 16,
+      "word": "and",
+      "eat_gain": 0.61,
+      "eaten": true,
+      "looked_back": [
+        "f47(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 1,
+      "top3": [
+        "and",
+        "to",
+        "t"
+      ]
+    },
+    {
+      "step": 17,
+      "word": "she",
+      "eat_gain": 0.47,
+      "eaten": true,
+      "looked_back": [
+        "f145(0.33)",
+        "f106(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 17,
+      "top3": [
+        "the",
+        "he",
+        "they"
+      ]
+    },
+    {
+      "step": 18,
+      "word": "saw",
+      "eat_gain": 0.48,
+      "eaten": true,
+      "looked_back": [],
+      "ca1": "-",
+      "rank": 4,
+      "top3": [
+        "loved",
+        "wanted",
+        "was"
+      ]
+    },
+    {
+      "step": 19,
+      "word": "a",
+      "eat_gain": 0.48,
+      "eaten": true,
+      "looked_back": [
+        "f96(0.33)",
+        "f175(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 1,
+      "top3": [
+        "a",
+        "to",
+        "it"
+      ]
+    },
+    {
+      "step": 20,
+      "word": "big",
+      "eat_gain": 0.45,
+      "eaten": true,
+      "looked_back": [
+        "f35(0.67)"
+      ],
+      "ca1": "-",
+      "rank": 2,
+      "top3": [
+        "little",
+        "big",
+        "time"
+      ]
+    },
+    {
+      "step": 21,
+      "word": "dog",
+      "eat_gain": 0.68,
+      "eaten": true,
+      "looked_back": [
+        "f1(0.67)",
+        "f44(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 3,
+      "top3": [
+        "girl",
+        "boy",
+        "dog"
+      ]
+    },
+    {
+      "step": 22,
+      "word": "lily",
+      "eat_gain": 0.46,
+      "eaten": true,
+      "looked_back": [
+        "f108(0.33)",
+        "f188(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 19,
+      "top3": [
+        "t",
+        "named",
+        "the"
+      ]
+    },
+    {
+      "step": 23,
+      "word": "was",
+      "eat_gain": 0.48,
+      "eaten": true,
+      "looked_back": [
+        "f235(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 2,
+      "top3": [
+        "she",
+        "was",
+        "s"
+      ]
+    },
+    {
+      "step": 24,
+      "word": "so",
+      "eat_gain": 0.54,
+      "eaten": true,
+      "looked_back": [
+        "f138(0.33)",
+        "f6(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 3,
+      "top3": [
+        "a",
+        "very",
+        "so"
+      ]
+    },
+    {
+      "step": 25,
+      "word": "happy",
+      "eat_gain": 0.47,
+      "eaten": true,
+      "looked_back": [
+        "f145(0.33)",
+        "f106(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 1,
+      "top3": [
+        "happy",
+        "to",
+        "he"
+      ]
+    },
+    {
+      "step": 26,
+      "word": "that",
+      "eat_gain": 0.56,
+      "eaten": true,
+      "looked_back": [
+        "f104(0.33)",
+        "f41(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 3,
+      "top3": [
+        "and",
+        "to",
+        "that"
+      ]
+    },
+    {
+      "step": 27,
+      "word": "she",
+      "eat_gain": 0.45,
+      "eaten": false,
+      "looked_back": [
+        "f22(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 2,
+      "top3": [
+        "it",
+        "she",
+        "he"
+      ]
+    },
+    {
+      "step": 28,
+      "word": "played",
+      "eat_gain": 0.54,
+      "eaten": true,
+      "looked_back": [
+        "f96(0.33)",
+        "f69(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 154,
+      "top3": [
+        "was",
+        "loved",
+        "wanted"
+      ]
+    },
+    {
+      "step": 29,
+      "word": "with",
+      "eat_gain": 0.55,
+      "eaten": true,
+      "looked_back": [
+        "f143(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 1,
+      "top3": [
+        "with",
+        "was",
+        "and"
+      ]
+    },
+    {
+      "step": 30,
+      "word": "the",
+      "eat_gain": 0.56,
+      "eaten": true,
+      "looked_back": [
+        "f145(0.33)",
+        "f106(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 2,
+      "top3": [
+        "her",
+        "the",
+        "day"
+      ]
+    },
+    {
+      "step": 31,
+      "word": "dog",
+      "eat_gain": 0.43,
+      "eaten": false,
+      "looked_back": [
+        "f233(0.33)",
+        "f144(0.33)"
+      ],
+      "ca1": "-",
+      "rank": 187,
+      "top3": [
+        "park",
+        "the",
+        "a"
+      ]
+    }
+  ],
+  "evals": {
+    "full": {
+      "tag": "Full (Seg12+BAC+CA3CA1+FEF)",
+      "top1": 24.76,
+      "top5": 47.25,
+      "lin_ppl": 119.77,
+      "kt_ppl": 108.65,
+      "zero_tgt_pct": 0.0,
+      "pron_1v1": 52.6,
+      "pron_bal": 53.3,
+      "pron_cued": 57.7,
+      "pron_uncued": 47.4,
+      "rare_xfer": 45.8,
+      "rare_margin": 0.034,
+      "name_auc": 79.7,
+      "eval_wps": 7.8,
+      "fuse1_mean": 0.0022683799504205175,
+      "fuse1_sd": 5.964176354275158e-05,
+      "fuse1_runs": [
+        {
+          "seed": 0,
+          "fuse1": 0.0022344049880079282,
+          "p_value": 0.0004997501249375312,
+          "mmd2": [
+            0.002921563829619736,
+            0.003083957489148359,
+            0.0018216510806277064,
+            0.0010944737756246603,
+            0.0007108487390357077,
+            0.0004944639976129928,
+            0.0003627646906352311,
+            0.00027725682504131655,
+            0.00021876572659351723,
+            0.0001770399284255486
+          ]
+        },
+        {
+          "seed": 1,
+          "fuse1": 0.0023520262774859007,
+          "p_value": 0.0004997501249375312,
+          "mmd2": [
+            0.003030292748947755,
+            0.0032136879621119663,
+            0.001910206081135346,
+            0.001153292459323163,
+            0.0007517316736735946,
+            0.0005242536531737674,
+            0.00038534337211570957,
+            0.00029492293975463824,
+            0.00023294854167454915,
+            0.00018866896265290478
+          ]
+        },
+        {
+          "seed": 2,
+          "fuse1": 0.0022932612791412704,
+          "p_value": 0.0004997501249375312,
+          "mmd2": [
+            0.002972823950261244,
+            0.0031493087526884844,
+            0.001881502738093399,
+            0.0011424711775234186,
+            0.0007481611839690316,
+            0.0005236074925722978,
+            0.0003858804985754638,
+            0.00029591537364392906,
+            0.00023408150246218007,
+            0.00018980480359376273
+          ]
+        },
+        {
+          "seed": 3,
+          "fuse1": 0.0021945015466333785,
+          "p_value": 0.0004997501249375312,
+          "mmd2": [
+            0.0028978859299944176,
+            0.0030312408484998166,
+            0.001779150328054424,
+            0.0010632555789134024,
+            0.0006878005195436465,
+            0.0004770228514658914,
+            0.0003492122168331502,
+            0.0002664697129821647,
+            0.00020999876109284443,
+            0.00016978624982844082
+          ]
+        },
+        {
+          "seed": 4,
+          "fuse1": 0.0022677056608341097,
+          "p_value": 0.0004997501249375312,
+          "mmd2": [
+            0.002957581534955331,
+            0.003117948761134137,
+            0.0018388717666009136,
+            0.0011028434886339866,
+            0.0007152170697921623,
+            0.0004969346074434888,
+            0.0003642645723347382,
+            0.0002782231985900552,
+            0.00021942001374353204,
+            0.00017750169590802223
+          ]
+        }
+      ],
+      "fuse1_positions": 1983,
+      "output_pools_live_pct": 100.0,
+      "code_ceiling_top1": 100.0,
+      "code_ceiling_lin_ppl": 27.28,
+      "feature_silent_word_pct": 0.37
+    },
+    "no_ca1": {
+      "tag": "Silence Hippocampal CA1 Only",
+      "top1": 24.91,
+      "top5": 47.0,
+      "lin_ppl": 119.72,
+      "kt_ppl": 108.29,
+      "zero_tgt_pct": 0.0,
+      "pron_1v1": 54.5,
+      "pron_bal": 55.6,
+      "pron_cued": 60.3,
+      "pron_uncued": 48.7,
+      "rare_xfer": 45.8,
+      "rare_margin": 0.034,
+      "name_auc": 78.1,
+      "eval_wps": 7.8
+    },
+    "no_fef": {
+      "tag": "Silence FEF Saccades Only",
+      "top1": 24.91,
+      "top5": 47.0,
+      "lin_ppl": 119.19,
+      "kt_ppl": 105.89,
+      "zero_tgt_pct": 0.0,
+      "pron_1v1": 51.3,
+      "pron_bal": 52.7,
+      "pron_cued": 60.3,
+      "pron_uncued": 42.3,
+      "rare_xfer": 54.2,
+      "rare_margin": 0.028,
+      "name_auc": 77.8,
+      "eval_wps": 8.1
+    },
+    "random_fef": {
+      "tag": "Random-Saccade Control",
+      "top1": 25.11,
+      "top5": 47.25,
+      "lin_ppl": 119.98,
+      "kt_ppl": 109.62,
+      "zero_tgt_pct": 0.0,
+      "pron_1v1": 53.2,
+      "pron_bal": 53.5,
+      "pron_cued": 57.7,
+      "pron_uncued": 48.7,
+      "rare_xfer": 50.0,
+      "rare_margin": 0.038,
+      "name_auc": 79.7,
+      "eval_wps": 7.8
+    },
+    "no_sem_hub": {
+      "tag": "Silence Br10 SemHub (ATL/WM)",
+      "top1": 24.81,
+      "top5": 47.6,
+      "lin_ppl": 118.74,
+      "kt_ppl": 107.58,
+      "zero_tgt_pct": 0.0,
+      "pron_1v1": 53.2,
+      "pron_bal": 53.1,
+      "pron_cued": 59.0,
+      "pron_uncued": 47.4,
+      "rare_xfer": 54.2,
+      "rare_margin": 0.023,
+      "name_auc": 74.3,
+      "eval_wps": 8.1
+    },
+    "no_bac": {
+      "tag": "Silence Pre-Window BAC Ca2+",
+      "top1": 24.81,
+      "top5": 47.0,
+      "lin_ppl": 119.82,
+      "kt_ppl": 108.77,
+      "zero_tgt_pct": 0.0,
+      "pron_1v1": 53.8,
+      "pron_bal": 55.1,
+      "pron_cued": 57.7,
+      "pron_uncued": 50.0,
+      "rare_xfer": 50.0,
+      "rare_margin": 0.028,
+      "name_auc": 77.2,
+      "eval_wps": 7.8
+    },
+    "full_order_chk": {
+      "tag": "Order-Invariance Re-Check Full",
+      "top1": 24.76,
+      "top5": 47.25,
+      "lin_ppl": 119.77,
+      "kt_ppl": 108.65,
+      "zero_tgt_pct": 0.0,
+      "pron_1v1": 52.6,
+      "pron_bal": 53.3,
+      "pron_cued": 57.7,
+      "pron_uncued": 47.4,
+      "rare_xfer": 45.8,
+      "rare_margin": 0.034,
+      "name_auc": 79.7,
+      "eval_wps": 7.8
+    }
+  }
+}

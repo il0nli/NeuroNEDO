@@ -1091,3 +1091,58 @@ Separately, the embedding-mode cortex's own limits:
 - C1M/C2M are judged on M-cal. M-lin and M-code are reported with the same marks, and no verdict.
 - **Secondary, reported:** each readout's coherence on the evaluation split (mean best cosine of the read pattern with any single word's pattern), against L5's raw pattern.
 - **Validity:** R0 reported; one seed, so passes are provisional. None of this changes the Exp 49 verdicts, which stand.
+
+### Results — Experiment 49b, R0 and Readout M (2026-12-23, laptop)
+**R0 — PASS (exact reproduction).** `results/exp49b_R0_glove_16k.json` / `.log`. Every result field of all `7` evaluation arms is identical to the Exp 49 run (timings aside): full-arm Top-1 `24.76%`, LinPPL `119.77`, FUSE₁ `+0.0022683799504205175`, bit for bit. The run is deterministic. L5 output spikes: `results/exp49b_ps_16k.npz` (`2,500` evaluation words; calibration slice `2,000` words, `1,610` scored positions).
+
+**Readout M** (`experiments/exp49b_mixture_readout.py`, `results/exp49b_mixture_readout_16k.json`; `1,983` positions, 5 draws, all swap-test p = `0.0005`):
+
+| Readout | FUSE₁ (mean ± SD) | C1 mark | C1 | C2 mark | C2 |
+| --- | ---: | ---: | --- | ---: | --- |
+| **M-cal** (primary; β = `2.99`) | **`+0.000168 ± 0.000023`** | `< +0.000352` | **PASS** | `< −0.000060` | **FAIL** |
+| M-lin (secondary) | `+0.005591 ± 0.000314` | `< −0.000229` | fail | `< −0.000642` | fail |
+| M-code (secondary; β = `1.78`) | `+0.000663 ± 0.000080` | `< +0.000239` | fail | `< −0.000174` | fail |
+
+- **Verdict: C1M PASS, C2M FAIL.** With a readout that draws one whole word per sample, the network beats the unigram predictor by about `10` of its SDs but does not reach bigram. Its score is `13×` better than Exp 49's per-pool readout (`+0.002268`).
+- **Implementation check (oracle, not pre-registered).** M fed the true next word's own pattern as its "L5 output" gives M-cal `−0.000261`, exactly the code floor. So M itself costs nothing.
+  - With the same oracle input, M-lin scores `+0.006393`: the `+0.015` floor that LinPPL uses makes its distribution nearly flat, which is harmless for a rank score but ruinous for drawing.
+  - Also with the oracle input, M-code scores `+0.000138`. That is its own ceiling, and it sits above bigram, so 64 prototypes are too coarse to pass C2 even with perfect input.
+- **Exploratory.** Under M-cal's softmax, the evaluation perplexity is `65.9` (unigram `111.4`, bigram `30.9`), consistent with FUSE₁ placing it between the two. On the calibration slice it is `42.4`; that slice is training data, so it is optimistic. L5's raw pattern has mean best cosine `0.535` with any single word's pattern (secondary coherence measure).
+
+### Results — Experiment 49b, Readout A (2026-12-23, laptop)
+**A0 — PASS.** Learning (`results/exp49b_attractor_train_16k.log`, weights `results/exp49b_attractor_W_16k.npz`):
+- `η = 0.02`, `y_ref = 6`, teaching gain `0.35`, chosen from a scan of `0.1–1.0` on the first `300` training words (`0.1` gave cosine `0.44`; `0.2` and up passed).
+- Over all `16,000` words (`25` min), the teaching patterns are reproduced with mean cosine `0.967`, at `1,193` spikes per word.
+- Learned weights average `0.034` (maximum `0.99`); each cell's incoming weights sum to `108` on average.
+
+**A1 — FAIL for every configuration tried; readout A is therefore not scored on the evaluation split, and C1A/C2A are not evaluated.**
+- `22` recall configurations were tried (`results/exp49b_attractor_checks_16k.jsonl` holds 20; the first two, run before the log existed, were a pure relay and `g_rec_A = 0.02` / `g_rec_N = 0.001`).
+- A1c also had a coding error in the first two runs: it ignored the `4×` activity limit. It was fixed before the rest.
+- A clean single word through the same readout gives coherence `0.94`, so the `0.85` mark is reachable in principle.
+
+| Regime (input gain / recurrent AMPA / PV→E) | A1a completion | A1b coherence (blend input `0.737`) | Picks A or B | Reading |
+| --- | ---: | ---: | ---: | --- |
+| Relay (`0.2` / `0` / `0.004`) | `100%` | `0.612` | `100%` | passes the blend on |
+| Weak recurrence (`0.2` / `0.001–0.008` / `0.004–0.03`) | `100%` | `0.60–0.66` | `100%` | barely changes it |
+| Balanced (`0.3` / `0.08–0.10` / `0.16–0.20`) | `83–99%` | `0.757–0.765` | `99–100%` | best that still follows its input |
+| Strong (`0.2` / `0.12` / `0.25`) | `2%` | `0.838` | `29%` | coherent, but ignores its input |
+| Runaway (`0.2` / `0.02` / `0.004`) | `6%` | `0.24` | `20%` | the whole area fires (`766` spikes per pool) |
+
+- **The reading.** There is a trade-off and no setting that escapes it. Recurrence strong enough to settle into one word-like pattern falls into a few patterns of common words whatever the input, and recurrence weak enough to follow the input does not choose between candidates.
+- **Why.** The bounded Hebbian rule stores how often cells fire together averaged over all words, frequency-weighted. Every learned weight is positive and includes the overall base rate, so the dominant basin is the average of frequent words, not one basin per word. Separating words would need weights that subtract that mean, for example inhibitory plasticity that learns it (Vogels et al. 2011). That is a different learning rule and would need its own pre-registration.
+
+**Exploratory, not pre-registered: calibration slice only (training data; the evaluation split was not read for A).** FUSE₁ on the calibration slice's `1,610` positions (`results/exp49b_attractor_calib_16k.jsonl`):
+
+| Readout | FUSE₁ (calibration slice) | Coherence |
+| --- | ---: | ---: |
+| M-cal | `+0.000481 ± 0.000128` | — |
+| L5 per-pool (Exp 49 readout) | `+0.002334 ± 0.000065` | `0.545` |
+| Area as a relay (no recurrence) | `+0.003942 ± 0.000113` | `0.487` |
+| Area, balanced attractor (`0.3` / `0.10` / `0.20`) | `+0.004276 ± 0.000102` | `0.542` |
+
+Passing L5's output through another spiking layer adds sampling noise, and the partial attractor does not recover it. Readout A is worse than reading L5 directly.
+
+**Exp 49b summary.**
+- Drawing one whole word per sample (M-cal) gives the embedding-only network **C1 PASS, C2 FAIL**: better than unigram, short of bigram.
+- The biologically motivated sampler (A) failed validation.
+- The Exp 49 verdicts stand. Of the gap to bigram, the readout explained most and the network itself the rest.

@@ -1,0 +1,17 @@
+{
+ "stage": "train",
+ "cfg": {
+  "eta": 0.02,
+  "y_ref": 6.0,
+  "g_teach": 0.35
+ },
+ "n_words": 16000,
+ "seconds": 1473.0,
+ "a0_mean_cosine": 0.9674,
+ "a0_pass": true,
+ "spikes_per_word": 1193.134033203125,
+ "w_mean": 0.03387632593512535,
+ "w_max": 0.9919437766075134,
+ "w_row_sum_mean": 108.40420532226562,
+ "overflow": 0
+}
