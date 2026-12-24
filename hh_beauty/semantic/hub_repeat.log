@@ -1,0 +1,68 @@
+sentences 1618, hidden pairs 1369 | same words for all arms; ATL-96 trained on 16k: links 0.753, neighbours 0.443
+massed x5  rate 0.5 before seed 30 | links 0.809, neighbours 0.448 | memory 0.74 | 1.25 Hz, busiest 0.14 | links after each 16k: 0.671 0.747 0.775 0.790 0.809
+massed x5  rate 8 before seed 30 | links 0.839, neighbours 0.372 | memory 0.46 | 1.25 Hz, busiest 0.09 | links after each 16k: 0.651 0.761 0.759 0.785 0.839
+massed x5  rate 2 after  seed 31 | links 0.763, neighbours 0.380 | memory 0.53 | 1.26 Hz, busiest 0.12 | links after each 16k: 0.628 0.636 0.706 0.746 0.763
+massed x5  rate 8 after  seed 30 | links 0.762, neighbours 0.325 | memory 0.48 | 1.24 Hz, busiest 0.10 | links after each 16k: 0.606 0.628 0.712 0.741 0.762
+massed x5  rate 8 before seed 31 | links 0.800, neighbours 0.399 | memory 0.45 | 1.27 Hz, busiest 0.10 | links after each 16k: 0.670 0.711 0.740 0.749 0.800
+massed x5  rate 0.5 after  seed 30 | links 0.753, neighbours 0.390 | memory 0.73 | 1.25 Hz, busiest 0.12 | links after each 16k: 0.579 0.631 0.722 0.730 0.753
+massed x5  rate 0.5 before seed 31 | links 0.817, neighbours 0.477 | memory 0.72 | 1.27 Hz, busiest 0.14 | links after each 16k: 0.651 0.735 0.751 0.782 0.817
+massed x5  rate 2 before seed 30 | links 0.816, neighbours 0.439 | memory 0.54 | 1.25 Hz, busiest 0.11 | links after each 16k: 0.702 0.746 0.762 0.772 0.816
+massed x5  rate 2 before seed 31 | links 0.835, neighbours 0.429 | memory 0.52 | 1.29 Hz, busiest 0.09 | links after each 16k: 0.738 0.791 0.784 0.798 0.835
+massed x5  rate 8 after  seed 31 | links 0.783, neighbours 0.384 | memory 0.47 | 1.26 Hz, busiest 0.08 | links after each 16k: 0.629 0.667 0.723 0.755 0.783
+massed x5  rate 2 after  seed 30 | links 0.744, neighbours 0.372 | memory 0.54 | 1.26 Hz, busiest 0.13 | links after each 16k: 0.610 0.653 0.724 0.750 0.744
+spaced x5  rate 2 before seed 31 | links 0.835, neighbours 0.494 | memory 0.62 | 1.32 Hz, busiest 0.10 | links after each 16k: 0.806 0.824 0.834 0.835 0.835
+spaced x5  rate 2 before seed 30 | links 0.831, neighbours 0.497 | memory 0.63 | 1.31 Hz, busiest 0.11 | links after each 16k: 0.793 0.820 0.827 0.829 0.831
+spaced x5  rate 8 after  seed 30 | links 0.794, neighbours 0.428 | memory 0.48 | 1.30 Hz, busiest 0.14 | links after each 16k: 0.786 0.797 0.805 0.798 0.794
+spaced x5  rate 2 after  seed 31 | links 0.808, neighbours 0.423 | memory 0.63 | 1.32 Hz, busiest 0.11 | links after each 16k: 0.792 0.807 0.810 0.810 0.808
+spaced x5  rate 8 before seed 31 | links 0.855, neighbours 0.441 | memory 0.46 | 1.33 Hz, busiest 0.12 | links after each 16k: 0.843 0.851 0.856 0.856 0.855
+spaced x5  rate 8 after  seed 31 | links 0.824, neighbours 0.448 | memory 0.47 | 1.31 Hz, busiest 0.10 | links after each 16k: 0.821 0.816 0.822 0.824 0.824
+spaced x5  rate 2 after  seed 30 | links 0.798, neighbours 0.465 | memory 0.64 | 1.30 Hz, busiest 0.14 | links after each 16k: 0.774 0.793 0.794 0.797 0.798
+spaced x5  rate 8 before seed 30 | links 0.868, neighbours 0.474 | memory 0.47 | 1.31 Hz, busiest 0.10 | links after each 16k: 0.840 0.842 0.847 0.856 0.868
+spaced x5  rate 0.5 before seed 31 | links 0.812, neighbours 0.486 | memory 0.83 | 1.32 Hz, busiest 0.14 | links after each 16k: 0.698 0.786 0.798 0.810 0.812
+spaced x5  rate 0.5 before seed 30 | links 0.794, neighbours 0.470 | memory 0.85 | 1.32 Hz, busiest 0.14 | links after each 16k: 0.678 0.756 0.769 0.780 0.794
+massed x5  rate 0.5 after  seed 31 | links 0.781, neighbours 0.397 | memory 0.71 | 1.26 Hz, busiest 0.10 | links after each 16k: 0.578 0.631 0.717 0.755 0.781
+spaced x5  rate 0.5 after  seed 30 | links 0.814, neighbours 0.426 | memory 0.85 | 1.31 Hz, busiest 0.14 | links after each 16k: 0.641 0.735 0.789 0.808 0.814
+spaced x5  rate 0.5 after  seed 31 | links 0.818, neighbours 0.441 | memory 0.84 | 1.33 Hz, busiest 0.14 | links after each 16k: 0.667 0.767 0.805 0.815 0.818
+new text   rate 2 before seed 31 | links 0.832, neighbours 0.561 | memory 0.56 | 1.27 Hz, busiest 0.16 | links after each 16k: 0.806 0.836 0.822 0.833 0.832
+new text   rate 8 before seed 30 | links 0.840, neighbours 0.468 | memory 0.38 | 1.26 Hz, busiest 0.12 | links after each 16k: 0.840 0.863 0.852 0.860 0.840
+new text   rate 2 before seed 30 | links 0.833, neighbours 0.507 | memory 0.58 | 1.27 Hz, busiest 0.15 | links after each 16k: 0.793 0.839 0.823 0.838 0.833
+new text   rate 8 after  seed 31 | links 0.851, neighbours 0.454 | memory 0.38 | 1.27 Hz, busiest 0.12 | links after each 16k: 0.821 0.832 0.838 0.827 0.851
+new text   rate 2 after  seed 30 | links 0.852, neighbours 0.514 | memory 0.57 | 1.26 Hz, busiest 0.17 | links after each 16k: 0.774 0.817 0.838 0.831 0.852
+new text   rate 8 after  seed 30 | links 0.864, neighbours 0.468 | memory 0.39 | 1.26 Hz, busiest 0.18 | links after each 16k: 0.786 0.798 0.828 0.825 0.864
+new text   rate 8 before seed 31 | links 0.831, neighbours 0.496 | memory 0.37 | 1.26 Hz, busiest 0.13 | links after each 16k: 0.843 0.827 0.822 0.836 0.831
+new text   rate 0.5 before seed 30 | links 0.841, neighbours 0.516 | memory 0.80 | 1.28 Hz, busiest 0.19 | links after each 16k: 0.678 0.764 0.801 0.831 0.841
+new text   rate 2 after  seed 31 | links 0.874, neighbours 0.522 | memory 0.58 | 1.27 Hz, busiest 0.14 | links after each 16k: 0.792 0.850 0.857 0.862 0.874
+once       rate 8 before seed 30 | links 0.840, neighbours 0.467 | memory 0.44 | 1.30 Hz, busiest 0.09 | links after each 16k: 0.840
+once       rate 8 after  seed 30 | links 0.786, neighbours 0.438 | memory 0.40 | 1.28 Hz, busiest 0.15 | links after each 16k: 0.786
+once       rate 8 before seed 31 | links 0.843, neighbours 0.477 | memory 0.42 | 1.31 Hz, busiest 0.10 | links after each 16k: 0.843
+once       rate 8 after  seed 31 | links 0.821, neighbours 0.438 | memory 0.39 | 1.30 Hz, busiest 0.11 | links after each 16k: 0.821
+once       rate 2 before seed 30 | links 0.793, neighbours 0.493 | memory 0.64 | 1.29 Hz, busiest 0.11 | links after each 16k: 0.793
+once       rate 2 after  seed 30 | links 0.774, neighbours 0.439 | memory 0.61 | 1.28 Hz, busiest 0.15 | links after each 16k: 0.774
+once       rate 2 before seed 31 | links 0.806, neighbours 0.474 | memory 0.61 | 1.30 Hz, busiest 0.12 | links after each 16k: 0.806
+once       rate 2 after  seed 31 | links 0.792, neighbours 0.439 | memory 0.60 | 1.29 Hz, busiest 0.11 | links after each 16k: 0.792
+once       rate 0.5 before seed 30 | links 0.678, neighbours 0.367 | memory 0.78 | 1.24 Hz, busiest 0.12 | links after each 16k: 0.678
+once       rate 0.5 before seed 31 | links 0.698, neighbours 0.386 | memory 0.76 | 1.27 Hz, busiest 0.12 | links after each 16k: 0.698
+once       rate 0.5 after  seed 30 | links 0.641, neighbours 0.343 | memory 0.73 | 1.26 Hz, busiest 0.13 | links after each 16k: 0.641
+once       rate 0.5 after  seed 31 | links 0.667, neighbours 0.346 | memory 0.73 | 1.28 Hz, busiest 0.13 | links after each 16k: 0.667
+new text   rate 0.5 before seed 31 | links 0.829, neighbours 0.516 | memory 0.79 | 1.28 Hz, busiest 0.14 | links after each 16k: 0.698 0.791 0.812 0.831 0.829
+new text   rate 0.5 after  seed 30 | links 0.821, neighbours 0.496 | memory 0.81 | 1.27 Hz, busiest 0.16 | links after each 16k: 0.641 0.731 0.793 0.806 0.821
+new text   rate 0.5 after  seed 31 | links 0.849, neighbours 0.493 | memory 0.80 | 1.28 Hz, busiest 0.18 | links after each 16k: 0.667 0.758 0.805 0.829 0.849
+
+SUMMARY (2 seeds)  schedule, rate | before-word hub: links, neighbours, unseen-pair gain, memory | after-word hub: links | both joined: links, neighbours, gain
+once          8 | 0.842 0.472 +0.508 0.43 | 0.803 | 0.927 0.607 +0.635
+once          2 | 0.800 0.483 +0.565 0.62 | 0.783 | 0.894 0.597 +0.677
+once        0.5 | 0.688 0.376 +0.582 0.77 | 0.654 | 0.723 0.412 +0.686
+massed x5     8 | 0.820 0.386 +0.493 0.45 | 0.773 | 0.888 0.514 +0.574
+massed x5     2 | 0.826 0.434 +0.531 0.53 | 0.753 | 0.887 0.562 +0.617
+massed x5   0.5 | 0.813 0.462 +0.557 0.73 | 0.767 | 0.888 0.556 +0.661
+spaced x5     8 | 0.861 0.457 +0.526 0.46 | 0.809 | 0.932 0.605 +0.623
+spaced x5     2 | 0.833 0.496 +0.561 0.62 | 0.803 | 0.915 0.641 +0.655
+spaced x5   0.5 | 0.803 0.478 +0.582 0.84 | 0.816 | 0.910 0.614 +0.668
+new text      8 | 0.836 0.482 +0.477 0.37 | 0.858 | 0.950 0.659 +0.656
+new text      2 | 0.832 0.534 +0.556 0.57 | 0.863 | 0.957 0.712 +0.743
+new text    0.5 | 0.835 0.516 +0.578 0.79 | 0.835 | 0.932 0.648 +0.744
+random codes: unseen-pair gain +0.397 | exact statistics +0.866
+R1 repetition helps: FAIL (best ('spaced x5', 8.0) vs once at rate 8: [0.028 0.012])
+R2 spaced beats massed: PASS (by rate {8.0: np.float64(0.042), 2.0: np.float64(0.007), 0.5: np.float64(-0.01)})
+R3 overwriting: PASS (memory on new text at rates 8, 2, 0.5: [0.37, 0.57, 0.79])
+R4 after-word hub adds: PASS (at ('spaced x5', 8.0): [0.068 0.072])

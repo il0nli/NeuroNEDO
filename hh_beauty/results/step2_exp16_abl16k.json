@@ -1,0 +1,97 @@
+{
+  "mode": "abl16k",
+  "split": "LEGACY SPLIT",
+  "ceilings": {
+    "unigram_ppl": 111.38,
+    "bigram_top1_pct": 27.74,
+    "bigram_top5_pct": 53.76,
+    "bigram_ppl": 30.89,
+    "trigram_top1_pct": 32.93,
+    "trigram_top5_pct": 58.65,
+    "trigram_ppl": 28.18
+  },
+  "arms": [
+    {
+      "name": "16A: Zero-Dict Structural Spines (2-hit mature)",
+      "structural_conj": true,
+      "top1_pct": 31.87,
+      "top1_t2_pct": 31.87,
+      "top5_pct": 53.25,
+      "mrr": 0.4223,
+      "linear_spiking_ppl": 34.61,
+      "diag_softmax_rate_ppl": 61.38,
+      "diag_log_rate_ppl": 34.08,
+      "known_tri_top1_pct": 49.06,
+      "known_tri_ppl": 16.73,
+      "pronoun_acc": 41.35,
+      "name_auc": 82.65,
+      "ltm_pre_hz": 0.86,
+      "silent_target_pct": 22.59,
+      "burst_sens_pct": 99.907,
+      "burst_fp_pct": 0.00064,
+      "overflow": "0/0",
+      "max_act_seen": 77,
+      "ltm_pruned_zero_pct": 44.75,
+      "basal_pruned_zero_pct": 94.77,
+      "tri_structural": {
+        "created": 5017,
+        "matured": 1309,
+        "pruned": 4008,
+        "active_mature": 590
+      },
+      "g4_structural": {
+        "created": 10792,
+        "matured": 411,
+        "pruned": 9406,
+        "active_mature": 240
+      },
+      "gen_samples": [
+        "once upon a time there was a little dog max loved to play with it but her mom said it was an idea let s try see into the bird was a time there made",
+        "tim was a little boy named tim went to see what s mom asked her dad smiled try ball in his friends always try more careful at them to play with his friends in her mommy",
+        "lily went to the store lucy heard around the ground and they played together in timmy had an idea he had a little boy named timmy was a time there was a little boy named max"
+      ],
+      "words_per_sec": 142.9
+    },
+    {
+      "name": "16B: Zero-Dict Structural Spines (1-shot tri + prune)",
+      "structural_conj": true,
+      "top1_pct": 31.01,
+      "top1_t2_pct": 31.01,
+      "top5_pct": 54.06,
+      "mrr": 0.4209,
+      "linear_spiking_ppl": 33.99,
+      "diag_softmax_rate_ppl": 60.27,
+      "diag_log_rate_ppl": 33.31,
+      "known_tri_top1_pct": 45.08,
+      "known_tri_ppl": 18.92,
+      "pronoun_acc": 40.06,
+      "name_auc": 85.88,
+      "ltm_pre_hz": 0.87,
+      "silent_target_pct": 22.69,
+      "burst_sens_pct": 99.894,
+      "burst_fp_pct": 0.00065,
+      "overflow": "0/0",
+      "max_act_seen": 77,
+      "ltm_pruned_zero_pct": 47.96,
+      "basal_pruned_zero_pct": 94.77,
+      "tri_structural": {
+        "created": 4313,
+        "matured": 4313,
+        "pruned": 2851,
+        "active_mature": 1462
+      },
+      "g4_structural": {
+        "created": 10792,
+        "matured": 411,
+        "pruned": 9406,
+        "active_mature": 240
+      },
+      "gen_samples": [
+        "once upon a time there was a little dog under like to share his friend lily went home with them together in the park she said to be more careful when they were going other",
+        "tim was a little boy named tim and said it s mom said it was an outside in the park the ground and went home with the help the dog she had a toy made but",
+        "lily went to the store she saw the park where like in the park she saw that timmy was happy too because it was a little dog would make a little girl named lily who before"
+      ],
+      "words_per_sec": 142.2
+    }
+  ]
+}

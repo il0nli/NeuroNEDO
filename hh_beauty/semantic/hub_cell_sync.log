@@ -1,0 +1,24 @@
+== context with the word (78,88,98,108 ms)
+bg 1.05 no calcium        :  4.8% | word strength 0.11-0.37, context 0.07-0.25 | centre word 0.287 context 0.171, margin 6 steps | spikes word 2, context 0, both 6 at 139 Hz | apical peak word -51, context -35, both -23 mV
+bg 1.05 L5 strength 0.006 :  5.2% | word strength 0.11-0.37, context 0.07-0.25 | centre word 0.273 context 0.171, margin 6 steps | spikes word 2, context 0, both 6 at 139 Hz | apical peak word -51, context -35, both -22 mV
+bg 1.05 0.1               :  8.0% | word strength 0.09-0.37, context 0.05-0.20 | centre word 0.260 context 0.117, margin 8 steps | spikes word 1, context 0, both 7 at 156 Hz | apical peak word -51, context -48, both -10 mV
+bg 1.05 0.2               : 12.2% | word strength 0.05-0.37, context 0.04-0.20 | centre word 0.213 context 0.108, margin 9 steps | spikes word 0, context 0, both 7 at 173 Hz | apical peak word -60, context -50, both 2 mV
+bg 1.05 0.4               : 15.3% | word strength 0.05-0.37, context 0.02-0.20 | centre word 0.224 context 0.093, margin 11 steps | spikes word 1, context 0, both 9 at 200 Hz | apical peak word -51, context -53, both 21 mV
+bg 1.05 0.8               : 17.7% | word strength 0.05-0.35, context 0.01-0.20 | centre word 0.202 context 0.100, margin 10 steps | spikes word 0, context 0, both 10 at 227 Hz | apical peak word -60, context -51, both 44 mV
+bg 1.05 both on basal     :  1.0% | word strength 0.25-0.37, context 0.15-0.25 | centre word 0.317 context 0.215, margin 3 steps | spikes word 3, context 0, both 5 at 103 Hz | apical peak word -51, context -60, both -51 mV
+   calcium 0.2, context 0.15: spikes for word strength 0,.02,.05,.08,.12,.18,.25,.35 -> [0, 0, 0, 5, 6, 8, 9, 10]
+   calcium 0.2, context 0.2: spikes for word strength 0,.02,.05,.08,.12,.18,.25,.35 -> [0, 3, 5, 6, 7, 8, 9, 11]
+   calcium 0.2, context 0.25: spikes for word strength 0,.02,.05,.08,.12,.18,.25,.35 -> [4, 5, 6, 6, 7, 9, 10, 11]
+   calcium 0.2, context 0.3: spikes for word strength 0,.02,.05,.08,.12,.18,.25,.35 -> [5, 5, 6, 7, 8, 9, 10, 11]
+== context 20 ms ahead (60..90 ms)
+bg 1.05 no calcium        :  4.6% | word strength 0.10-0.37, context 0.09-0.25 | centre word 0.260 context 0.185, margin 5 steps | spikes word 1, context 0, both 6 at 139 Hz | apical peak word -51, context -32, both -21 mV
+bg 1.05 L5 strength 0.006 :  4.8% | word strength 0.09-0.37, context 0.09-0.25 | centre word 0.260 context 0.185, margin 5 steps | spikes word 1, context 0, both 6 at 142 Hz | apical peak word -51, context -32, both -20 mV
+bg 1.05 0.1               :  7.5% | word strength 0.07-0.37, context 0.07-0.20 | centre word 0.247 context 0.126, margin 7 steps | spikes word 1, context 0, both 7 at 161 Hz | apical peak word -51, context -46, both -11 mV
+bg 1.05 0.2               : 10.3% | word strength 0.05-0.37, context 0.05-0.20 | centre word 0.247 context 0.117, margin 8 steps | spikes word 1, context 0, both 9 at 181 Hz | apical peak word -51, context -48, both 2 mV
+bg 1.05 0.4               : 12.5% | word strength 0.05-0.37, context 0.03-0.20 | centre word 0.224 context 0.108, margin 9 steps | spikes word 1, context 0, both 10 at 204 Hz | apical peak word -51, context -50, both 21 mV
+bg 1.05 0.8               : 15.3% | word strength 0.05-0.35, context 0.01-0.20 | centre word 0.213 context 0.108, margin 9 steps | spikes word 0, context 0, both 12 at 231 Hz | apical peak word -60, context -50, both 45 mV
+bg 1.05 both on basal     :  1.3% | word strength 0.24-0.37, context 0.14-0.25 | centre word 0.287 context 0.215, margin 3 steps | spikes word 2, context 0, both 5 at 101 Hz | apical peak word -51, context -60, both -51 mV
+   calcium 0.2, context 0.15: spikes for word strength 0,.02,.05,.08,.12,.18,.25,.35 -> [0, 0, 0, 5, 7, 8, 9, 11]
+   calcium 0.2, context 0.2: spikes for word strength 0,.02,.05,.08,.12,.18,.25,.35 -> [0, 4, 5, 6, 7, 9, 10, 11]
+   calcium 0.2, context 0.25: spikes for word strength 0,.02,.05,.08,.12,.18,.25,.35 -> [4, 5, 6, 7, 8, 9, 10, 12]
+   calcium 0.2, context 0.3: spikes for word strength 0,.02,.05,.08,.12,.18,.25,.35 -> [5, 6, 7, 7, 8, 10, 11, 12]

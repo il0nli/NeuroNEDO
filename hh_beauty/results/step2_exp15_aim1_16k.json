@@ -1,0 +1,122 @@
+{
+  "mode": "aim1_16k",
+  "ceilings": {
+    "unigram_ppl": 111.38,
+    "bigram_top1_pct": 27.74,
+    "bigram_top5_pct": 53.76,
+    "bigram_ppl": 30.89,
+    "trigram_top1_pct": 32.93,
+    "trigram_top5_pct": 58.65,
+    "trigram_ppl": 28.18
+  },
+  "arms": [
+    {
+      "name": "Aim1-16k: ZeroLeakA4(ga.04,gn.20/.19)+ApicalItem+DI",
+      "n_total_hh_neurons": 15320,
+      "n_tri_allocated": 3434,
+      "n_4g_allocated": 2153,
+      "n_train": 16000,
+      "n_eval_tokens": 1983,
+      "top1_pct": 33.08,
+      "top5_pct": 55.02,
+      "mrr": 0.4324,
+      "linear_spiking_ppl": 32.26,
+      "diag_softmax_rate_ppl": 52.61,
+      "diag_log_rate_ppl": 31.5,
+      "known_tri_top1_pct": 43.57,
+      "known_tri_ppl": 20.11,
+      "longlag_top1_pct": 28.53,
+      "longlag_ppl": 32.4,
+      "pronoun_acc": 43.27,
+      "name_auc": 85.59,
+      "ltm_pre_hz": 0.95,
+      "diagnostics": {
+        "silent_target_pct": 21.99,
+        "top1_tie_pct": 0.5,
+        "nll_silent_mean": 6.822,
+        "nll_active_mean": 2.53,
+        "burst_sens_pct": 99.877,
+        "burst_fp_pct": 0.00098,
+        "i_exc_mean": 0.058,
+        "i_exc_lo_clamp_pct": 0.0,
+        "overflow_bins": 0,
+        "overflow_elig": 0,
+        "max_act_seen": 77,
+        "max_elig_seen": 91
+      },
+      "wmax_zones": {
+        "basal": 0.52,
+        "w2": 0.07,
+        "tri": 0.68,
+        "g4": 0.68,
+        "bank256": 0.06,
+        "stm": 0.082
+      },
+      "gen_samples": [
+        "once upon a time there was a little dog under park and go for being so much fun that they were happy to go on lily knew she had a big toy that the park",
+        "tim was a little boy named tim found a time there was a little girl named lily who loved to go on the ground he went back inside your hard there was a boy from before",
+        "lily went to the store and they started to go when she saw a big cat on timmy s mom saw him and said don t want to go home now started to feel sad cow",
+        "she wanted to go home with them together s friend came over to play lily had to go home now clean lots of animals her to take it was too heavy for being so she",
+        "one day he put them all the shiny car what s mom asked her dad play in the park the rock to be an idea came the ground she had a big dog came home"
+      ],
+      "words_per_sec": 143.2,
+      "train_wps": 142.9,
+      "eval_wps": 145.0,
+      "wall_s": 129.21
+    },
+    {
+      "name": "Aim1-16k-V2: Same + Vh=-17.5 + Obl.72 + alpha.125",
+      "n_total_hh_neurons": 15320,
+      "n_tri_allocated": 3434,
+      "n_4g_allocated": 2153,
+      "n_train": 16000,
+      "n_eval_tokens": 1983,
+      "top1_pct": 33.08,
+      "top5_pct": 54.61,
+      "mrr": 0.4309,
+      "linear_spiking_ppl": 33.06,
+      "diag_softmax_rate_ppl": 53.47,
+      "diag_log_rate_ppl": 32.24,
+      "known_tri_top1_pct": 43.86,
+      "known_tri_ppl": 20.49,
+      "longlag_top1_pct": 28.67,
+      "longlag_ppl": 33.12,
+      "pronoun_acc": 42.95,
+      "name_auc": 85.0,
+      "ltm_pre_hz": 0.92,
+      "diagnostics": {
+        "silent_target_pct": 23.2,
+        "top1_tie_pct": 0.45,
+        "nll_silent_mean": 6.805,
+        "nll_active_mean": 2.499,
+        "burst_sens_pct": 99.859,
+        "burst_fp_pct": 0.00093,
+        "i_exc_mean": 0.062,
+        "i_exc_lo_clamp_pct": 0.0,
+        "overflow_bins": 0,
+        "overflow_elig": 0,
+        "max_act_seen": 77,
+        "max_elig_seen": 91
+      },
+      "wmax_zones": {
+        "basal": 0.52,
+        "w2": 0.075,
+        "tri": 0.72,
+        "g4": 0.72,
+        "bank256": 0.06,
+        "stm": 0.087
+      },
+      "gen_samples": [
+        "once upon a time there was a little dog down and said i can eat the bird was very sad because she lost her friend a time there was a little girl named lily s",
+        "tim was a little boy named tim found a little boy named timmy timmy had an idea they would try again but the bunny where he wanted his friend s house to play outside but the",
+        "lily went to the store and put some water gave like the man and asked why are you so much fun that she found him and didn t have a little girl named lily who saw",
+        "she wanted to go home with them together tim went for a while but he knew the end <eos> once upon a time there was was too fast for her to be and asked why",
+        "one day he put them all up and they started like to touch it up but then they got to help the dog saw a tall you have fun they learned that not again buzz"
+      ],
+      "words_per_sec": 143.2,
+      "train_wps": 143.0,
+      "eval_wps": 144.6,
+      "wall_s": 129.16
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+resting cell, no input, spikes: [0. 0.] | word-alone spikes over strengths: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 3, 4, 4, 4]
+context-alone spikes over strengths: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11]
+background 1.05 | intact, calcium 0.006          meets A1 on   1.7% of grid (finer 0.025 ms step   1.7%) | fastest burst with >=5 spikes 188 Hz
+background 1.05 | intact, calcium 0.02           meets A1 on   1.9% of grid (finer 0.025 ms step   1.9%) | fastest burst with >=5 spikes 188 Hz
+background 1.05 | intact, calcium 0.05           meets A1 on   1.8% of grid (finer 0.025 ms step   1.9%) | fastest burst with >=5 spikes 190 Hz
+background 1.05 | intact, calcium 0.1            meets A1 on   2.8% of grid (finer 0.025 ms step   2.8%) | fastest burst with >=5 spikes 190 Hz
+background 1.05 | intact, calcium 0.2            meets A1 on   3.0% of grid (finer 0.025 ms step   3.1%) | fastest burst with >=5 spikes 203 Hz
+background 1.05 | intact, calcium 0.4            meets A1 on   4.1% of grid (finer 0.025 ms step   4.2%) | fastest burst with >=5 spikes 225 Hz
+background 1.05 | (a) no calcium spike           meets A1 on   1.6% of grid (finer 0.025 ms step   1.6%) | fastest burst with >=5 spikes 188 Hz
+background 1.05 | (b) both on basal, no calcium  meets A1 on   0.2% of grid (finer 0.025 ms step   0.3%) | fastest burst with >=5 spikes 112 Hz
+background 0.50 | intact, calcium 0.006          meets A1 on   2.3% of grid (finer 0.025 ms step   2.3%) | fastest burst with >=5 spikes 181 Hz
+background 0.50 | intact, calcium 0.02           meets A1 on   2.4% of grid (finer 0.025 ms step   2.4%) | fastest burst with >=5 spikes 181 Hz
+background 0.50 | intact, calcium 0.05           meets A1 on   3.1% of grid (finer 0.025 ms step   3.1%) | fastest burst with >=5 spikes 182 Hz
+background 0.50 | intact, calcium 0.1            meets A1 on   3.3% of grid (finer 0.025 ms step   3.3%) | fastest burst with >=5 spikes 183 Hz
+background 0.50 | intact, calcium 0.2            meets A1 on   4.6% of grid (finer 0.025 ms step   4.6%) | fastest burst with >=5 spikes 194 Hz
+background 0.50 | intact, calcium 0.4            meets A1 on   6.6% of grid (finer 0.025 ms step   6.6%) | fastest burst with >=5 spikes 216 Hz
+background 0.50 | (a) no calcium spike           meets A1 on   2.2% of grid (finer 0.025 ms step   2.2%) | fastest burst with >=5 spikes 180 Hz
+background 0.50 | (b) both on basal, no calcium  meets A1 on   0.1% of grid (finer 0.025 ms step   0.2%) | fastest burst with >=5 spikes 100 Hz
+background 0.00 | intact, calcium 0.006          meets A1 on   2.6% of grid (finer 0.025 ms step   2.6%) | fastest burst with >=5 spikes 177 Hz
+background 0.00 | intact, calcium 0.02           meets A1 on   2.7% of grid (finer 0.025 ms step   2.7%) | fastest burst with >=5 spikes 178 Hz
+background 0.00 | intact, calcium 0.05           meets A1 on   3.3% of grid (finer 0.025 ms step   3.3%) | fastest burst with >=5 spikes 178 Hz
+background 0.00 | intact, calcium 0.1            meets A1 on   4.3% of grid (finer 0.025 ms step   4.3%) | fastest burst with >=5 spikes 178 Hz
+background 0.00 | intact, calcium 0.2            meets A1 on   5.0% of grid (finer 0.025 ms step   5.0%) | fastest burst with >=5 spikes 190 Hz
+background 0.00 | intact, calcium 0.4            meets A1 on   6.4% of grid (finer 0.025 ms step   6.4%) | fastest burst with >=5 spikes 213 Hz
+background 0.00 | (a) no calcium spike           meets A1 on   2.6% of grid (finer 0.025 ms step   2.6%) | fastest burst with >=5 spikes 178 Hz
+background 0.00 | (b) both on basal, no calcium  meets A1 on   0.0% of grid (finer 0.025 ms step   0.0%) | fastest burst with >=5 spikes 0 Hz

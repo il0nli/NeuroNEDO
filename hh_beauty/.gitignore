@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv
+data
+results/*.npz
+results/*.npy
+*.egg-info/
+.DS_Store
+plausible43/results/*.npz
+plausible43/logs_monitor.out

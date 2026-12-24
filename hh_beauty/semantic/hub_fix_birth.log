@@ -1,0 +1,29 @@
+spread 0.5 rate 2 | 16k seed 10 | links: synapses 0.724, cells fired 0.648 | dims 65 | hub 1.24 Hz, 4.0 burst, busiest 0.12
+spread 1 rate 2 | 16k seed 11 | links: synapses 0.678, cells fired 0.653 | dims 69 | hub 1.25 Hz, 4.0 burst, busiest 0.14
+spread 0.5 rate 2 | 16k seed 11 | links: synapses 0.728, cells fired 0.679 | dims 64 | hub 1.24 Hz, 4.1 burst, busiest 0.13
+spread 0.5 rate 4 | 16k seed 10 | links: synapses 0.735, cells fired 0.682 | dims 66 | hub 1.23 Hz, 4.2 burst, busiest 0.09
+spread 1 rate 4 | 16k seed 11 | links: synapses 0.685, cells fired 0.655 | dims 68 | hub 1.25 Hz, 4.3 burst, busiest 0.09
+spread 1 rate 8 | 16k seed 11 | links: synapses 0.721, cells fired 0.668 | dims 69 | hub 1.24 Hz, 4.4 burst, busiest 0.09
+spread 0.5 rate 4 | 16k seed 11 | links: synapses 0.734, cells fired 0.676 | dims 66 | hub 1.23 Hz, 4.2 burst, busiest 0.10
+spread 1 rate 2 | 16k seed 10 | links: synapses 0.687, cells fired 0.643 | dims 68 | hub 1.25 Hz, 4.0 burst, busiest 0.11
+spread 1 rate 4 | 16k seed 10 | links: synapses 0.708, cells fired 0.655 | dims 67 | hub 1.24 Hz, 4.2 burst, busiest 0.11
+spread 1 rate 8 | 16k seed 10 | links: synapses 0.704, cells fired 0.672 | dims 69 | hub 1.23 Hz, 4.3 burst, busiest 0.08
+spread 0.5 rate 8 | 16k seed 10 | links: synapses 0.735, cells fired 0.686 | dims 67 | hub 1.23 Hz, 4.4 burst, busiest 0.09
+spread 0.2 rate 2 | 16k seed 11 | links: synapses 0.740, cells fired 0.690 | dims 63 | hub 1.23 Hz, 4.0 burst, busiest 0.12
+spread 0.2 rate 4 | 16k seed 10 | links: synapses 0.730, cells fired 0.675 | dims 65 | hub 1.22 Hz, 4.2 burst, busiest 0.09
+spread 0.2 rate 4 | 16k seed 11 | links: synapses 0.745, cells fired 0.691 | dims 64 | hub 1.22 Hz, 4.2 burst, busiest 0.09
+spread 0.2 rate 2 | 16k seed 10 | links: synapses 0.725, cells fired 0.660 | dims 64 | hub 1.22 Hz, 4.0 burst, busiest 0.11
+spread 0.5 rate 8 | 16k seed 11 | links: synapses 0.757, cells fired 0.682 | dims 65 | hub 1.23 Hz, 4.3 burst, busiest 0.09
+spread 0.2 rate 8 | 16k seed 10 | links: synapses 0.758, cells fired 0.687 | dims 67 | hub 1.23 Hz, 4.3 burst, busiest 0.08
+spread 0.2 rate 8 | 16k seed 11 | links: synapses 0.764, cells fired 0.684 | dims 65 | hub 1.23 Hz, 4.3 burst, busiest 0.10
+means: {(0.2, 2.0): 0.733, (0.2, 4.0): 0.737, (0.2, 8.0): 0.761, (0.5, 2.0): 0.726, (0.5, 4.0): 0.734, (0.5, 8.0): 0.746, (1.0, 2.0): 0.683, (1.0, 4.0): 0.697, (1.0, 8.0): 0.712}
+picked spread, rate: (0.2, 8.0)
+spread 0.2 rate 8 | 16k seed 21 | links: synapses 0.745, cells fired 0.675 | dims 66 | hub 1.23 Hz, 4.4 burst, busiest 0.08
+spread 0.2 rate 8 | 16k seed 22 | links: synapses 0.746, cells fired 0.666 | dims 65 | hub 1.22 Hz, 4.3 burst, busiest 0.07
+spread 0.2 rate 8 | 16k seed 20 | links: synapses 0.749, cells fired 0.661 | dims 67 | hub 1.22 Hz, 4.3 burst, busiest 0.08
+spread 0.2 rate 8 | 80k seed 22 | links: synapses 0.759, cells fired 0.745 | dims 87 | hub 1.21 Hz, 4.0 burst, busiest 0.07
+spread 0.2 rate 8 | 80k seed 21 | links: synapses 0.775, cells fired 0.761 | dims 88 | hub 1.22 Hz, 4.1 burst, busiest 0.10
+spread 0.2 rate 8 | 80k seed 20 | links: synapses 0.775, cells fired 0.752 | dims 88 | hub 1.20 Hz, 4.0 burst, busiest 0.08
+TEST 16k new seeds: synapses 0.747+-0.002 | cells fired 0.667 | dims 66
+TEST 80k new seeds: synapses 0.769+-0.007 | cells fired 0.753 | dims 88
+B1 at 16k (>= 0.76): FAIL

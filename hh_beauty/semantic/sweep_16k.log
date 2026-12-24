@@ -1,0 +1,8 @@
+[16k] eval positions 2496 | 64-cell inhibition | branch mixing on every 5th position
+  count baseline         t+1: R@10 0.737 MRR 0.491 | t+2: R@10 0.611 MRR 0.376 | t+3: R@10 0.538 MRR 0.337
+  context cells K=1      t+1: R@10 0.755 MRR 0.468 | t+2: R@10 0.561 MRR 0.346 | t+3: R@10 0.500 MRR 0.313 | branch mixing 0.434 | cells used 256
+  context cells K=4      t+1: R@10 0.777 MRR 0.482 | t+2: R@10 0.564 MRR 0.361 | t+3: R@10 0.514 MRR 0.336 | branch mixing 0.392 | cells used 1023
+  context cells K=16     t+1: R@10 0.777 MRR 0.490 | t+2: R@10 0.562 MRR 0.361 | t+3: R@10 0.493 MRR 0.327 | branch mixing 0.410 | cells used 3531
+[16k] W1 context cells beat word-level spreading at t+2,t+3: FAIL (bootstrap p 0.4745, 0.8820)
+[16k] W2 best K=4 within 0.05 of counting: PASS (gap t+2 +0.047, t+3 +0.024)
+[16k] W3 branch mixing K=4 <= half of K=1: FAIL (0.392 vs 0.434)

@@ -1,0 +1,202 @@
+{
+  "experiment": "Exp22_Laminar_Morphogen_3Lamina_16k",
+  "n_neurons": 18536,
+  "ceilings": {
+    "unigram_ppl": 111.38,
+    "bigram_top1_pct": 27.74,
+    "bigram_top5_pct": 53.76,
+    "bigram_ppl": 30.89,
+    "trigram_top1_pct": 32.93,
+    "trigram_top5_pct": 58.65,
+    "trigram_ppl": 28.18
+  },
+  "arm_22A": {
+    "arm": "22A-Staggered3Lam",
+    "staggered": true,
+    "use_l4_morphogens": true,
+    "use_l4_to_l23": true,
+    "train_wps": 117.8,
+    "burst_pct": 99.77,
+    "fp_pct": 0.0039,
+    "l4_post_mat": 3434,
+    "l4_ant_mat": 1462,
+    "l5_pruned_pct": 63.0,
+    "ovfl_bins": 0,
+    "ovfl_words": 0,
+    "max_act": 175,
+    "l4_nov_entities": 0.516,
+    "l4_nov_function": 0.422,
+    "milestones": [
+      {
+        "words": 256,
+        "mat_l4": 0.0,
+        "mat_l23": 0.0,
+        "eta_sens_l23": 0.058,
+        "eta_pred_l5": 0.03,
+        "l4_post_mat": 200,
+        "l4_ant_mat": 11
+      },
+      {
+        "words": 4096,
+        "mat_l4": 0.96,
+        "mat_l23": 0.41,
+        "eta_sens_l23": 0.0491,
+        "eta_pred_l5": 0.03,
+        "l4_post_mat": 1557,
+        "l4_ant_mat": 514
+      },
+      {
+        "words": 8192,
+        "mat_l4": 1.0,
+        "mat_l23": 0.99,
+        "eta_sens_l23": 0.0362,
+        "eta_pred_l5": 0.03,
+        "l4_post_mat": 2430,
+        "l4_ant_mat": 916
+      },
+      {
+        "words": 16000,
+        "mat_l4": 1.0,
+        "mat_l23": 1.0,
+        "eta_sens_l23": 0.036,
+        "eta_pred_l5": 0.03,
+        "l4_post_mat": 3434,
+        "l4_ant_mat": 1462
+      }
+    ],
+    "evals": {
+      "full": {
+        "tag": "22A-Staggered3Lam-Full",
+        "top1": 33.28,
+        "top5": 56.18,
+        "lin_ppl": 29.04,
+        "kt_ppl": 18.31,
+        "pron_1v1": 53.5,
+        "pron_bal": 54.5,
+        "pron_cued": 62.2,
+        "pron_uncued": 44.9,
+        "rare_xfer": 54.2,
+        "rare_margin": 0.18,
+        "name_auc": 87.7,
+        "eval_wps": 121.3
+      },
+      "no_l5_to_l1": {
+        "tag": "22A-Staggered3Lam-NoL5toL1(Feedback)",
+        "top1": 33.99,
+        "top5": 54.87,
+        "lin_ppl": 30.45,
+        "kt_ppl": 19.57,
+        "pron_1v1": 53.5,
+        "pron_bal": 55.0,
+        "pron_cued": 64.1,
+        "pron_uncued": 42.9,
+        "rare_xfer": 56.2,
+        "rare_margin": 0.169,
+        "name_auc": 88.1,
+        "eval_wps": 121.8
+      },
+      "no_l4_to_l23": {
+        "tag": "22A-Staggered3Lam-NoL4toL23(NovGate)",
+        "top1": 33.23,
+        "top5": 55.67,
+        "lin_ppl": 29.46,
+        "kt_ppl": 18.59,
+        "pron_1v1": 49.7,
+        "pron_bal": 51.6,
+        "pron_cued": 59.0,
+        "pron_uncued": 40.4,
+        "rare_xfer": 50.0,
+        "rare_margin": 0.167,
+        "name_auc": 86.1,
+        "eval_wps": 121.1
+      },
+      "no_l23_semwm": {
+        "tag": "22A-Staggered3Lam-NoL23SemWM",
+        "top1": 32.32,
+        "top5": 56.03,
+        "lin_ppl": 29.54,
+        "kt_ppl": 18.32,
+        "pron_1v1": 51.9,
+        "pron_bal": 54.5,
+        "pron_cued": 61.5,
+        "pron_uncued": 42.3,
+        "rare_xfer": 54.2,
+        "rare_margin": 0.188,
+        "name_auc": 88.8,
+        "eval_wps": 121.5
+      }
+    }
+  },
+  "arm_22B": {
+    "arm": "22B-UniformCtrl",
+    "staggered": false,
+    "use_l4_morphogens": false,
+    "use_l4_to_l23": false,
+    "train_wps": 117.0,
+    "burst_pct": 99.78,
+    "fp_pct": 0.00388,
+    "l4_post_mat": 3329,
+    "l4_ant_mat": 1518,
+    "l5_pruned_pct": 64.3,
+    "ovfl_bins": 0,
+    "ovfl_words": 0,
+    "max_act": 176,
+    "l4_nov_entities": 0.556,
+    "l4_nov_function": 0.459,
+    "milestones": [
+      {
+        "words": 256,
+        "mat_l4": 0.0,
+        "mat_l23": 0.0,
+        "eta_sens_l23": 0.045,
+        "eta_pred_l5": 0.028,
+        "l4_post_mat": 200,
+        "l4_ant_mat": 11
+      },
+      {
+        "words": 4096,
+        "mat_l4": 0.96,
+        "mat_l23": 0.96,
+        "eta_sens_l23": 0.045,
+        "eta_pred_l5": 0.028,
+        "l4_post_mat": 1557,
+        "l4_ant_mat": 517
+      },
+      {
+        "words": 8192,
+        "mat_l4": 1.0,
+        "mat_l23": 1.0,
+        "eta_sens_l23": 0.045,
+        "eta_pred_l5": 0.028,
+        "l4_post_mat": 2430,
+        "l4_ant_mat": 945
+      },
+      {
+        "words": 16000,
+        "mat_l4": 1.0,
+        "mat_l23": 1.0,
+        "eta_sens_l23": 0.045,
+        "eta_pred_l5": 0.028,
+        "l4_post_mat": 3329,
+        "l4_ant_mat": 1518
+      }
+    ],
+    "evals": {
+      "full": {
+        "tag": "22B-UniformCtrl-Full",
+        "top1": 32.63,
+        "top5": 55.32,
+        "lin_ppl": 30.18,
+        "kt_ppl": 18.48,
+        "pron_1v1": 48.4,
+        "pron_bal": 49.9,
+        "pron_cued": 59.0,
+        "pron_uncued": 37.8,
+        "rare_xfer": 54.2,
+        "rare_margin": 0.193,
+        "name_auc": 86.9,
+        "eval_wps": 121.2
+      }
+    }
+  }
+}

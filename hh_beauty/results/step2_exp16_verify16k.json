@@ -1,0 +1,107 @@
+{
+  "mode": "verify16k",
+  "arms": [
+    {
+      "name": "16V (LEGACY SPLIT): Zero-Dict StructSpines + Prune",
+      "structural_conj": true,
+      "top1_pct": 32.63,
+      "top1_t2_pct": 32.63,
+      "top5_pct": 55.07,
+      "mrr": 0.4294,
+      "linear_spiking_ppl": 32.76,
+      "diag_softmax_rate_ppl": 54.12,
+      "diag_log_rate_ppl": 32.0,
+      "known_tri_top1_pct": 43.41,
+      "known_tri_ppl": 20.48,
+      "pronoun_acc": 42.63,
+      "name_auc": 86.18,
+      "ltm_pre_hz": 0.94,
+      "silent_target_pct": 22.34,
+      "burst_sens_pct": 99.886,
+      "burst_fp_pct": 0.00087,
+      "overflow": "0/0",
+      "max_act_seen": 77,
+      "ltm_pruned_zero_pct": 70.37,
+      "basal_pruned_zero_pct": 94.77,
+      "tri_structural": {
+        "created": 3434,
+        "matured": 3434,
+        "pruned": 238,
+        "active_mature": 3196
+      },
+      "g4_structural": {
+        "created": 7707,
+        "matured": 755,
+        "pruned": 4650,
+        "active_mature": 755
+      },
+      "gen_samples": [
+        "once upon a time there was a little dog happy he played it every day and they found a shiny didn named timmy he could but he had a big toy he was going toys",
+        "tim was a little boy named tim found a little boy named timmy timmy had learned that good at all it was an idea we can try tall decided to play with his toys but one",
+        "lily went to the store and put some water gave it a time there was so pretty said yes let s go for her mom asked him to come with them but then he saw girl"
+      ],
+      "words_per_sec": 141.2,
+      "split": "LEGACY SPLIT",
+      "ceilings": {
+        "unigram_ppl": 111.38,
+        "bigram_top1_pct": 27.74,
+        "bigram_top5_pct": 53.76,
+        "bigram_ppl": 30.89,
+        "trigram_top1_pct": 32.93,
+        "trigram_top5_pct": 58.65,
+        "trigram_ppl": 28.18
+      }
+    },
+    {
+      "name": "16V (STRICT TRAIN-ONLY VOCAB): Zero-Dict StructSpines + Prune",
+      "structural_conj": true,
+      "top1_pct": 32.58,
+      "top1_t2_pct": 32.58,
+      "top5_pct": 54.97,
+      "mrr": 0.4295,
+      "linear_spiking_ppl": 32.68,
+      "diag_softmax_rate_ppl": 54.08,
+      "diag_log_rate_ppl": 31.93,
+      "known_tri_top1_pct": 43.41,
+      "known_tri_ppl": 20.38,
+      "pronoun_acc": 42.63,
+      "name_auc": 86.18,
+      "ltm_pre_hz": 0.94,
+      "silent_target_pct": 22.19,
+      "burst_sens_pct": 99.886,
+      "burst_fp_pct": 0.00087,
+      "overflow": "0/0",
+      "max_act_seen": 77,
+      "ltm_pruned_zero_pct": 70.37,
+      "basal_pruned_zero_pct": 94.77,
+      "tri_structural": {
+        "created": 3434,
+        "matured": 3434,
+        "pruned": 238,
+        "active_mature": 3196
+      },
+      "g4_structural": {
+        "created": 7707,
+        "matured": 755,
+        "pruned": 4650,
+        "active_mature": 755
+      },
+      "gen_samples": [
+        "once upon a time there was a little dog happy he played it every day and they found a shiny didn on timmy always loved how to be more careful when playing with his friend",
+        "tim was a little boy named tim found a little boy named timmy timmy had learned that good at all it was an idea we can try tall decided to play with his toys but it",
+        "lily went to the store and put some water gave it a time there was so pretty said yes let s go for her mom asked him they were happy to see the little bird do"
+      ],
+      "words_per_sec": 141.1,
+      "split": "STRICT TRAIN-ONLY VOCAB",
+      "ceilings": {
+        "unigram_ppl": 111.38,
+        "bigram_top1_pct": 27.74,
+        "bigram_top5_pct": 53.76,
+        "bigram_ppl": 30.89,
+        "trigram_top1_pct": 32.93,
+        "trigram_top5_pct": 58.65,
+        "trigram_ppl": 28.18
+      }
+    }
+  ]
+}

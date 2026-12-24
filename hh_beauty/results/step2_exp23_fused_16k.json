@@ -1,0 +1,580 @@
+{
+  "experiment": "Exp23_Fused_Laminar_Attention_16k",
+  "n_neurons": 18576,
+  "ceilings": {
+    "unigram_ppl": 111.38,
+    "bigram_top1_pct": 27.74,
+    "bigram_top5_pct": 53.76,
+    "bigram_ppl": 30.89,
+    "trigram_top1_pct": 32.93,
+    "trigram_top5_pct": 58.65,
+    "trigram_ppl": 28.18
+  },
+  "train_wps": 115.9,
+  "burst_pct": 99.75,
+  "fp_pct": 0.00334,
+  "l4_post_mat": 3434,
+  "l4_ant_mat": 1462,
+  "l5_pruned_pct": 63.8,
+  "ovfl_bins": 1,
+  "ovfl_words": 0,
+  "max_act": 213,
+  "striatal_entities": 0.697,
+  "striatal_function": 0.58,
+  "sacc_trace": [
+    {
+      "step": 0,
+      "word": "once",
+      "eat_gain": 0.43,
+      "eaten": false,
+      "looked_back": [],
+      "rank": null,
+      "top3": [
+        "once",
+        "one",
+        "around"
+      ]
+    },
+    {
+      "step": 1,
+      "word": "upon",
+      "eat_gain": 0.32,
+      "eaten": false,
+      "looked_back": [],
+      "rank": 1,
+      "top3": [
+        "upon",
+        "see",
+        "continued"
+      ]
+    },
+    {
+      "step": 2,
+      "word": "a",
+      "eat_gain": 0.22,
+      "eaten": false,
+      "looked_back": [],
+      "rank": 1,
+      "top3": [
+        "a",
+        "did",
+        "sue"
+      ]
+    },
+    {
+      "step": 3,
+      "word": "time",
+      "eat_gain": 0.37,
+      "eaten": false,
+      "looked_back": [],
+      "rank": 1,
+      "top3": [
+        "time",
+        "little",
+        "big"
+      ]
+    },
+    {
+      "step": 4,
+      "word": "there",
+      "eat_gain": 0.36,
+      "eaten": false,
+      "looked_back": [],
+      "rank": 1,
+      "top3": [
+        "there",
+        "to",
+        "time"
+      ]
+    },
+    {
+      "step": 5,
+      "word": "was",
+      "eat_gain": 0.37,
+      "eaten": false,
+      "looked_back": [],
+      "rank": 1,
+      "top3": [
+        "was",
+        "there",
+        "sure"
+      ]
+    },
+    {
+      "step": 6,
+      "word": "a",
+      "eat_gain": 0.19,
+      "eaten": false,
+      "looked_back": [],
+      "rank": 1,
+      "top3": [
+        "a",
+        "happy",
+        "very"
+      ]
+    },
+    {
+      "step": 7,
+      "word": "little",
+      "eat_gain": 0.44,
+      "eaten": false,
+      "looked_back": [],
+      "rank": 1,
+      "top3": [
+        "little",
+        "time",
+        "big"
+      ]
+    },
+    {
+      "step": 8,
+      "word": "girl",
+      "eat_gain": 0.53,
+      "eaten": true,
+      "looked_back": [],
+      "rank": 1,
+      "top3": [
+        "girl",
+        "boy",
+        "bird"
+      ]
+    },
+    {
+      "step": 9,
+      "word": "named",
+      "eat_gain": 0.47,
+      "eaten": true,
+      "looked_back": [
+        "girl(0.50)"
+      ],
+      "rank": 1,
+      "top3": [
+        "named",
+        "came",
+        "day"
+      ]
+    },
+    {
+      "step": 10,
+      "word": "lily",
+      "eat_gain": 0.51,
+      "eaten": true,
+      "looked_back": [
+        "girl(0.50)"
+      ],
+      "rank": 1,
+      "top3": [
+        "lily",
+        "timmy",
+        "named"
+      ]
+    },
+    {
+      "step": 11,
+      "word": "she",
+      "eat_gain": 0.51,
+      "eaten": true,
+      "looked_back": [
+        "girl(0.25)",
+        "lily(0.25)"
+      ],
+      "rank": 1,
+      "top3": [
+        "she",
+        "who",
+        "wanted"
+      ]
+    },
+    {
+      "step": 12,
+      "word": "went",
+      "eat_gain": 0.75,
+      "eaten": true,
+      "looked_back": [
+        "girl(0.50)"
+      ],
+      "rank": 8,
+      "top3": [
+        "loved",
+        "had",
+        "liked"
+      ]
+    },
+    {
+      "step": 13,
+      "word": "to",
+      "eat_gain": 0.37,
+      "eaten": false,
+      "looked_back": [
+        "girl(0.25)",
+        "named(0.25)"
+      ],
+      "rank": 1,
+      "top3": [
+        "to",
+        "on",
+        "inside"
+      ]
+    },
+    {
+      "step": 14,
+      "word": "the",
+      "eat_gain": 0.34,
+      "eaten": false,
+      "looked_back": [
+        "went(0.50)",
+        "she(0.25)"
+      ],
+      "rank": 2,
+      "top3": [
+        "play",
+        "the",
+        "his"
+      ]
+    },
+    {
+      "step": 15,
+      "word": "park",
+      "eat_gain": 0.67,
+      "eaten": true,
+      "looked_back": [
+        "girl(0.75)"
+      ],
+      "rank": 1,
+      "top3": [
+        "park",
+        "store",
+        "cat"
+      ]
+    },
+    {
+      "step": 16,
+      "word": "and",
+      "eat_gain": 0.41,
+      "eaten": false,
+      "looked_back": [
+        "park(1.00)"
+      ],
+      "rank": 2,
+      "top3": [
+        "to",
+        "and",
+        "timmy"
+      ]
+    },
+    {
+      "step": 17,
+      "word": "she",
+      "eat_gain": 0.42,
+      "eaten": false,
+      "looked_back": [
+        "park(1.00)"
+      ],
+      "rank": 12,
+      "top3": [
+        "went",
+        "go",
+        "he"
+      ]
+    },
+    {
+      "step": 18,
+      "word": "saw",
+      "eat_gain": 0.53,
+      "eaten": true,
+      "looked_back": [
+        "park(1.00)"
+      ],
+      "rank": 8,
+      "top3": [
+        "would",
+        "loved",
+        "wanted"
+      ]
+    },
+    {
+      "step": 19,
+      "word": "a",
+      "eat_gain": 0.21,
+      "eaten": false,
+      "looked_back": [
+        "girl(1.00)"
+      ],
+      "rank": 1,
+      "top3": [
+        "a",
+        "that",
+        "the"
+      ]
+    },
+    {
+      "step": 20,
+      "word": "big",
+      "eat_gain": 0.6,
+      "eaten": true,
+      "looked_back": [
+        "park(0.75)",
+        "named(0.25)"
+      ],
+      "rank": 1,
+      "top3": [
+        "big",
+        "little",
+        "time"
+      ]
+    },
+    {
+      "step": 21,
+      "word": "dog",
+      "eat_gain": 0.77,
+      "eaten": true,
+      "looked_back": [
+        "girl(0.75)",
+        "big(0.25)"
+      ],
+      "rank": 2,
+      "top3": [
+        "tree",
+        "dog",
+        "cat"
+      ]
+    },
+    {
+      "step": 22,
+      "word": "lily",
+      "eat_gain": 0.47,
+      "eaten": true,
+      "looked_back": [
+        "park(0.75)",
+        "dog(0.75)"
+      ],
+      "rank": 9,
+      "top3": [
+        "named",
+        "that",
+        "he"
+      ]
+    },
+    {
+      "step": 23,
+      "word": "was",
+      "eat_gain": 0.37,
+      "eaten": false,
+      "looked_back": [
+        "park(0.75)",
+        "dog(0.75)"
+      ],
+      "rank": 1,
+      "top3": [
+        "was",
+        "she",
+        "s"
+      ]
+    },
+    {
+      "step": 24,
+      "word": "so",
+      "eat_gain": 0.62,
+      "eaten": true,
+      "looked_back": [
+        "girl(0.75)",
+        "park(0.25)"
+      ],
+      "rank": 1,
+      "top3": [
+        "so",
+        "a",
+        "very"
+      ]
+    },
+    {
+      "step": 25,
+      "word": "happy",
+      "eat_gain": 0.55,
+      "eaten": true,
+      "looked_back": [
+        "park(0.75)",
+        "dog(0.75)"
+      ],
+      "rank": 1,
+      "top3": [
+        "happy",
+        "pretty",
+        "he"
+      ]
+    },
+    {
+      "step": 26,
+      "word": "that",
+      "eat_gain": 0.53,
+      "eaten": true,
+      "looked_back": [
+        "park(0.75)",
+        "dog(0.75)"
+      ],
+      "rank": 3,
+      "top3": [
+        "and",
+        "to",
+        "that"
+      ]
+    },
+    {
+      "step": 27,
+      "word": "she",
+      "eat_gain": 0.37,
+      "eaten": false,
+      "looked_back": [
+        "park(0.75)",
+        "dog(0.75)"
+      ],
+      "rank": 1,
+      "top3": [
+        "she",
+        "they",
+        "he"
+      ]
+    },
+    {
+      "step": 28,
+      "word": "played",
+      "eat_gain": 0.89,
+      "eaten": true,
+      "looked_back": [
+        "went(0.75)",
+        "happy(0.50)"
+      ],
+      "rank": 33,
+      "top3": [
+        "could",
+        "had",
+        "wanted"
+      ]
+    },
+    {
+      "step": 29,
+      "word": "with",
+      "eat_gain": 0.73,
+      "eaten": true,
+      "looked_back": [
+        "played(1.00)",
+        "park(0.25)"
+      ],
+      "rank": 2,
+      "top3": [
+        "together",
+        "with",
+        "on"
+      ]
+    },
+    {
+      "step": 30,
+      "word": "the",
+      "eat_gain": 0.36,
+      "eaten": false,
+      "looked_back": [
+        "played(0.50)",
+        "park(0.50)"
+      ],
+      "rank": 2,
+      "top3": [
+        "his",
+        "the",
+        "her"
+      ]
+    },
+    {
+      "step": 31,
+      "word": "dog",
+      "eat_gain": 0.53,
+      "eaten": true,
+      "looked_back": [
+        "dog(0.75)",
+        "girl(0.50)"
+      ],
+      "rank": 5,
+      "top3": [
+        "car",
+        "park",
+        "cat"
+      ]
+    }
+  ],
+  "evals": {
+    "full": {
+      "tag": "Full (3Lam+Striatal+FEF)",
+      "top1": 32.88,
+      "top5": 56.53,
+      "lin_ppl": 28.18,
+      "kt_ppl": 18.07,
+      "pron_1v1": 50.6,
+      "pron_bal": 51.6,
+      "pron_cued": 59.6,
+      "pron_uncued": 41.7,
+      "rare_xfer": 58.3,
+      "rare_margin": 0.167,
+      "name_auc": 89.3,
+      "eval_wps": 120.0
+    },
+    "no_saccades": {
+      "tag": "Silence FEF Saccades Only",
+      "top1": 33.13,
+      "top5": 55.93,
+      "lin_ppl": 28.76,
+      "kt_ppl": 17.92,
+      "pron_1v1": 52.9,
+      "pron_bal": 53.8,
+      "pron_cued": 60.9,
+      "pron_uncued": 44.9,
+      "rare_xfer": 54.2,
+      "rare_margin": 0.156,
+      "name_auc": 89.2,
+      "eval_wps": 120.7
+    },
+    "random_saccades": {
+      "tag": "Random-Saccade Control",
+      "top1": 33.33,
+      "top5": 56.48,
+      "lin_ppl": 28.45,
+      "kt_ppl": 17.66,
+      "pron_1v1": 50.3,
+      "pron_bal": 51.2,
+      "pron_cued": 58.3,
+      "pron_uncued": 42.3,
+      "rare_xfer": 58.3,
+      "rare_margin": 0.143,
+      "name_auc": 88.7,
+      "eval_wps": 120.4
+    },
+    "no_l4_to_l23": {
+      "tag": "Silence L4->L2/3 NovGate",
+      "top1": 32.98,
+      "top5": 56.13,
+      "lin_ppl": 28.16,
+      "kt_ppl": 17.78,
+      "pron_1v1": 52.2,
+      "pron_bal": 53.3,
+      "pron_cued": 58.3,
+      "pron_uncued": 46.2,
+      "rare_xfer": 54.2,
+      "rare_margin": 0.133,
+      "name_auc": 90.7,
+      "eval_wps": 119.9
+    },
+    "no_l5_to_l1": {
+      "tag": "Silence L5-Ant->L1 Feedback",
+      "top1": 33.69,
+      "top5": 56.48,
+      "lin_ppl": 28.78,
+      "kt_ppl": 18.26,
+      "pron_1v1": 51.0,
+      "pron_bal": 52.4,
+      "pron_cued": 60.9,
+      "pron_uncued": 41.0,
+      "rare_xfer": 54.2,
+      "rare_margin": 0.18,
+      "name_auc": 89.1,
+      "eval_wps": 120.3
+    }
+  }
+}

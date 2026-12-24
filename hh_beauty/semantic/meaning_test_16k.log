@@ -1,0 +1,46 @@
+[16k] probe positions, scoring half: 6955 of 99999 | word arm alone PPL 34.08, on probe logP -8.313
+  exact train statistics     T2 0.956 (fired 0.867) | dims   83.5 | busiest cell 0.23 | mix L 0.45 | probe gain +2.416 nats | PPL 24.69
+  true similarity (cheat)    T2 1.000 (fired 0.998) | dims   73.9 | busiest cell 0.17 | mix L 0.45 | probe gain +2.692 nats | PPL 23.96
+  random codes               T2 0.525 (fired 0.481) | dims  121.4 | busiest cell 0.14 | mix L 0.40 | probe gain +2.061 nats | PPL 25.48
+  ATL-96 (Exp 24)            T2 0.743 (fired 0.655) | dims   48.4 | busiest cell 0.12 | mix L 0.40 | probe gain +2.020 nats | PPL 26.16
+  F seed 0                   T2 0.891 (fired 0.752) | dims  108.1 | busiest cell 0.12 | mix L 0.40 | probe gain +2.193 nats | PPL 25.03
+  F seed 1                   T2 0.878 (fired 0.721) | dims  108.3 | busiest cell 0.13 | mix L 0.40 | probe gain +2.226 nats | PPL 24.88
+  F seed 2                   T2 0.904 (fired 0.739) | dims  108.5 | busiest cell 0.12 | mix L 0.40 | probe gain +2.208 nats | PPL 25.05
+  F seed 3                   T2 0.891 (fired 0.703) | dims  107.6 | busiest cell 0.12 | mix L 0.40 | probe gain +2.185 nats | PPL 25.07
+  F seed 4                   T2 0.900 (fired 0.707) | dims  108.6 | busiest cell 0.12 | mix L 0.40 | probe gain +2.191 nats | PPL 25.01
+  S seed 0                   T2 0.809 (fired 0.681) | dims   55.1 | busiest cell 0.33 | mix L 0.35 | probe gain +2.071 nats | PPL 25.39
+  S seed 1                   T2 0.806 (fired 0.658) | dims   56.0 | busiest cell 0.31 | mix L 0.35 | probe gain +2.060 nats | PPL 25.47
+  S seed 2                   T2 0.816 (fired 0.682) | dims   52.7 | busiest cell 0.32 | mix L 0.35 | probe gain +2.074 nats | PPL 25.38
+  S seed 3                   T2 0.791 (fired 0.710) | dims   52.1 | busiest cell 0.30 | mix L 0.35 | probe gain +2.072 nats | PPL 25.42
+  S seed 4                   T2 0.820 (fired 0.684) | dims   53.7 | busiest cell 0.36 | mix L 0.35 | probe gain +2.054 nats | PPL 25.45
+  J seed 0                   T2 0.803 (fired 0.678) | dims   95.9 | busiest cell 0.23 | mix L 0.40 | probe gain +2.150 nats | PPL 25.32
+  J seed 1                   T2 0.788 (fired 0.691) | dims   89.7 | busiest cell 0.25 | mix L 0.40 | probe gain +2.152 nats | PPL 25.25
+  J seed 2                   T2 0.806 (fired 0.639) | dims   96.5 | busiest cell 0.22 | mix L 0.40 | probe gain +2.148 nats | PPL 25.27
+  J seed 3                   T2 0.787 (fired 0.681) | dims   96.8 | busiest cell 0.21 | mix L 0.40 | probe gain +2.135 nats | PPL 25.25
+  J seed 4                   T2 0.791 (fired 0.689) | dims   96.5 | busiest cell 0.22 | mix L 0.40 | probe gain +2.138 nats | PPL 25.32
+  N seed 0                   T2 0.525 (fired 0.505) | dims    1.7 | busiest cell 1.00 | mix L 0.30 | probe gain +1.944 nats | PPL 25.89
+  N seed 1                   T2 0.580 (fired 0.514) | dims    1.5 | busiest cell 1.00 | mix L 0.30 | probe gain +1.950 nats | PPL 25.92
+  N seed 2                   T2 0.567 (fired 0.475) | dims    1.3 | busiest cell 1.00 | mix L 0.30 | probe gain +1.946 nats | PPL 25.95
+  N seed 3                   T2 0.601 (fired 0.534) | dims    1.8 | busiest cell 1.00 | mix L 0.30 | probe gain +1.942 nats | PPL 25.86
+  N seed 4                   T2 0.563 (fired 0.548) | dims    1.6 | busiest cell 1.00 | mix L 0.30 | probe gain +1.948 nats | PPL 25.87
+  F left-only seed 0         T2 0.841 (fired 0.751) | dims   94.4 | busiest cell 0.12 | mix L 0.40 | probe gain +2.185 nats | PPL 25.09
+  F left-only seed 1         T2 0.848 (fired 0.762) | dims   94.3 | busiest cell 0.13 | mix L 0.40 | probe gain +2.187 nats | PPL 25.12
+  F left-only seed 2         T2 0.848 (fired 0.740) | dims   96.0 | busiest cell 0.12 | mix L 0.40 | probe gain +2.163 nats | PPL 25.21
+  F left-only seed 3         T2 0.843 (fired 0.751) | dims   94.7 | busiest cell 0.12 | mix L 0.40 | probe gain +2.157 nats | PPL 25.17
+  F left-only seed 4         T2 0.850 (fired 0.744) | dims   95.8 | busiest cell 0.12 | mix L 0.40 | probe gain +2.176 nats | PPL 25.15
+  J left-only seed 0         T2 0.796 (fired 0.717) | dims   96.7 | busiest cell 0.23 | mix L 0.40 | probe gain +2.087 nats | PPL 25.44
+  J left-only seed 1         T2 0.811 (fired 0.689) | dims   98.9 | busiest cell 0.22 | mix L 0.40 | probe gain +2.118 nats | PPL 25.37
+  J left-only seed 2         T2 0.786 (fired 0.643) | dims   98.3 | busiest cell 0.21 | mix L 0.40 | probe gain +2.107 nats | PPL 25.42
+  J left-only seed 3         T2 0.804 (fired 0.726) | dims   98.1 | busiest cell 0.22 | mix L 0.40 | probe gain +2.115 nats | PPL 25.41
+  J left-only seed 4         T2 0.781 (fired 0.700) | dims   99.1 | busiest cell 0.20 | mix L 0.40 | probe gain +2.136 nats | PPL 25.38
+MEANS
+  F            t2 0.893+-0.009 | t2_fired 0.725+-0.019 | pr 108.228+-0.366 | maxshare 0.122+-0.005 | probe_gain 2.201+-0.015 | ppl 25.011+-0.066
+  S            t2 0.808+-0.010 | t2_fired 0.683+-0.017 | pr 53.928+-1.467 | maxshare 0.326+-0.020 | probe_gain 2.066+-0.008 | ppl 25.421+-0.035
+  J            t2 0.795+-0.008 | t2_fired 0.676+-0.019 | pr 95.090+-2.691 | maxshare 0.228+-0.015 | probe_gain 2.145+-0.007 | ppl 25.284+-0.033
+  N            t2 0.567+-0.025 | t2_fired 0.515+-0.025 | pr 1.565+-0.162 | maxshare 1.000+-0.000 | probe_gain 1.946+-0.003 | ppl 25.899+-0.032
+  F left-only  t2 0.846+-0.003 | t2_fired 0.750+-0.007 | pr 95.046+-0.730 | maxshare 0.120+-0.006 | probe_gain 2.173+-0.012 | ppl 25.146+-0.043
+  J left-only  t2 0.795+-0.011 | t2_fired 0.695+-0.029 | pr 98.240+-0.853 | maxshare 0.217+-0.010 | probe_gain 2.112+-0.016 | ppl 25.403+-0.025
+M1 no collapse: PASS (dims J 95.1 vs F 108.2)
+M2 links: FAIL (J-F -0.098; per seed [-0.088, -0.09, -0.098, -0.104, -0.109])
+M3 payoff: FAIL (J-F -0.0559 nats, p 1.0000) | vs word arm: F +2.201 (p 0.0000), J +2.145 (p 0.0000)
+M4 no harm: F PASS, J PASS (word arm 34.08)

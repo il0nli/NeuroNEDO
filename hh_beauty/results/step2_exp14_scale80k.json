@@ -1,0 +1,71 @@
+{
+  "mode": "scale80k",
+  "ceilings": {
+    "unigram_ppl": 113.99,
+    "bigram_top1_pct": 22.4,
+    "bigram_top5_pct": 46.77,
+    "bigram_ppl": 38.84,
+    "trigram_top1_pct": 26.12,
+    "trigram_top5_pct": 51.07,
+    "trigram_ppl": 35.0
+  },
+  "arms": [
+    {
+      "name": "14S-Flagship: 80k HighSNR(30ms)+DI+Consol",
+      "n_total_hh_neurons": 9560,
+      "n_tri_allocated": 2048,
+      "n_4g_allocated": 512,
+      "n_train": 80000,
+      "n_eval_tokens": 1781,
+      "top1_pct": 22.8,
+      "top5_pct": 44.36,
+      "mrr": 0.3323,
+      "linear_spiking_ppl": 67.86,
+      "diag_softmax_rate_ppl": 88.4,
+      "sm_rate_beta": 4.0,
+      "diag_log_rate_ppl": 67.25,
+      "tri_ctx_top1_pct": 21.84,
+      "tri_ctx_ppl": 71.1,
+      "n_tri_ctx": 1438,
+      "notri_ctx_top1_pct": 26.82,
+      "notri_ctx_ppl": 55.81,
+      "pronoun_acc": 45.28,
+      "name_auc": 69.55,
+      "ltm_pre_hz": 0.7,
+      "plateaus_per_cell": 0.014,
+      "diagnostics": {
+        "silent_target_pct": 29.76,
+        "top1_tie_pct": 1.85,
+        "burst_sens_pct": 100.0,
+        "burst_fp_pct": 0.0002,
+        "i_exc_mean": 0.148,
+        "i_exc_lo_clamp_pct": 4.38,
+        "i_exc_hi_clamp_pct": 0.86,
+        "w_basal_sat_pct": 0.0015,
+        "w_tri_sat_pct": 0.0001,
+        "overflow_bins": 0,
+        "overflow_elig": 0,
+        "max_act_seen": 44,
+        "max_elig_seen": 49
+      },
+      "wmax_zones": {
+        "basal": 0.55,
+        "w2": 0.244,
+        "tri2048": 0.5,
+        "g4_512": 0.407,
+        "stm": 0.012
+      },
+      "gen_samples": [
+        "once upon a big all of a big can bird toys and said she got back she could always made sure s a hugged her to see the m going to eat and they had",
+        "tim was a little boy named tim she was still away from the end of his i have a time there was very favorite were happy one can we have a always inside he couldn where",
+        "lily went to the named lily s mommy and important this if she could always around and he could make a big anna hugged the saw his mom asked her to be kind nice wanted for",
+        "she wanted to help him the came to help the find it was a after that the park to make a girl wanted to do car his told her to the park together the something",
+        "one day he decided to be a time them and i can we can make a great time there was a time there was a ben will friend a time there was a small learned"
+      ],
+      "words_per_sec": 166.1,
+      "train_wps": 165.8,
+      "eval_wps": 176.4,
+      "wall_s": 496.76
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "mode": "smash_final16k",
+  "ceilings": {
+    "unigram_ppl": 111.38,
+    "bigram_top1_pct": 27.74,
+    "bigram_top5_pct": 53.76,
+    "bigram_ppl": 30.89,
+    "trigram_top1_pct": 32.93,
+    "trigram_top5_pct": 58.65,
+    "trigram_ppl": 28.18
+  },
+  "arms": [
+    {
+      "name": "15X-1: 64mc+3072-4G+Iteach13.8+Obl.72+DI.034",
+      "n_total_hh_neurons": 15320,
+      "n_tri_allocated": 3434,
+      "n_4g_allocated": 2153,
+      "n_train": 16000,
+      "n_eval_tokens": 1983,
+      "top1_pct": 32.27,
+      "top5_pct": 54.82,
+      "mrr": 0.4288,
+      "linear_spiking_ppl": 33.49,
+      "diag_softmax_rate_ppl": 42.61,
+      "diag_log_rate_ppl": 32.88,
+      "known_tri_top1_pct": 43.38,
+      "known_tri_ppl": 22.2,
+      "longlag_top1_pct": 27.54,
+      "longlag_ppl": 32.89,
+      "pronoun_acc": 43.27,
+      "name_auc": 85.29,
+      "ltm_pre_hz": 0.87,
+      "diagnostics": {
+        "silent_target_pct": 20.78,
+        "top1_tie_pct": 0.71,
+        "nll_silent_mean": 6.802,
+        "nll_active_mean": 2.648,
+        "burst_sens_pct": 99.366,
+        "burst_fp_pct": 0.00041,
+        "i_exc_mean": 0.059,
+        "i_exc_lo_clamp_pct": 0.0,
+        "overflow_bins": 0,
+        "overflow_elig": 0,
+        "max_act_seen": 77,
+        "max_elig_seen": 91
+      },
+      "wmax_zones": {
+        "basal": 0.494,
+        "w2": 0.075,
+        "tri": 0.72,
+        "g4": 0.578,
+        "bank256": 0.059,
+        "stm": 0.08
+      },
+      "gen_samples": [
+        "once upon a a time there was a new little bird named timmy timmy was so he could play with his toys could came to play billy tall that day on lily knew she said",
+        "tim was a little bird said thank you for it after tall that she could help her and make a big dog in the end <eos> over tall see the little girl named named timmy was",
+        "lily went to the cat named timmy had a time there there was a a boy named named timmy timmy had a new toy friend s friend s mom told her mom said she loved girl",
+        "she wanted to go for helping him they saw on his favorite pretty she could try sam was happy because they were going to the best friend a little boy named timmy loved timmy didn",
+        "one day he was very strong one day on the back home it s mom asked yes her mom asked her her to take pictures anymore didn t want to play outside one day her"
+      ],
+      "words_per_sec": 142.2,
+      "train_wps": 142.0,
+      "eval_wps": 143.5,
+      "wall_s": 130.1
+    }
+  ]
+}

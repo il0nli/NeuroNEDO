@@ -1,0 +1,246 @@
+{
+  "mode": "80k",
+  "n_total_hh_neurons": 22376,
+  "ceilings": {
+    "unigram_ppl": 113.99,
+    "bigram_top1_pct": 22.4,
+    "bigram_top5_pct": 46.77,
+    "bigram_ppl": 38.84,
+    "trigram_top1_pct": 26.12,
+    "trigram_top5_pct": 51.07,
+    "trigram_ppl": 35.0
+  },
+  "geometry_and_concept_pred": {
+    "active_atl_cells": 96,
+    "mean_atl_k": 2.4,
+    "active_pred_cells": 96,
+    "mean_pred_k": 7.42,
+    "next_concept_cos": 0.159,
+    "next_concept_shuf_cos": 0.056,
+    "next_concept_top5_hit_pct": 34.1,
+    "groups": {
+      "female": {
+        "within": 0.01,
+        "between": 0.03,
+        "delta": -0.02
+      },
+      "male": {
+        "within": 0.025,
+        "between": 0.016,
+        "delta": 0.008
+      },
+      "animals": {
+        "within": 0.267,
+        "between": 0.049,
+        "delta": 0.218
+      },
+      "places": {
+        "within": 0.173,
+        "between": 0.055,
+        "delta": 0.118
+      },
+      "function": {
+        "within": 0.005,
+        "between": 0.005,
+        "delta": -0.0
+      }
+    },
+    "female_vs_male_cross": 0.035,
+    "nearest_neighbors": {
+      "lily": [
+        [
+          "timmy",
+          0.54
+        ],
+        [
+          "max",
+          0.18
+        ],
+        [
+          "mia",
+          0.14
+        ],
+        [
+          "was",
+          0.0
+        ]
+      ],
+      "mia": [
+        [
+          "lily",
+          0.14
+        ],
+        [
+          "was",
+          0.0
+        ],
+        [
+          "tom",
+          0.0
+        ],
+        [
+          "to",
+          0.0
+        ]
+      ],
+      "timmy": [
+        [
+          "lily",
+          0.54
+        ],
+        [
+          "max",
+          0.25
+        ],
+        [
+          "in",
+          0.18
+        ],
+        [
+          "his",
+          0.09
+        ]
+      ],
+      "sam": [
+        [
+          "of",
+          0.11
+        ],
+        [
+          "was",
+          0.0
+        ],
+        [
+          "tom",
+          0.0
+        ],
+        [
+          "to",
+          0.0
+        ]
+      ],
+      "dog": [
+        [
+          "cat",
+          0.83
+        ],
+        [
+          "park",
+          0.71
+        ],
+        [
+          "house",
+          0.66
+        ],
+        [
+          "bird",
+          0.51
+        ]
+      ],
+      "park": [
+        [
+          "dog",
+          0.71
+        ],
+        [
+          "house",
+          0.64
+        ],
+        [
+          "cat",
+          0.44
+        ],
+        [
+          "bird",
+          0.34
+        ]
+      ]
+    }
+  },
+  "evals": [
+    {
+      "tag": "Full (SemWM + ATL-Pred)",
+      "top1_pct": 25.6,
+      "top5_pct": 48.51,
+      "mrr": 0.368,
+      "linear_spiking_ppl": 42.78,
+      "diag_log_rate_ppl": 43.36,
+      "known_tri_top1_pct": 31.68,
+      "known_tri_ppl": 27.78,
+      "pronoun_pair_acc": 60.38,
+      "pronoun_balanced_acc": 60.72,
+      "pronoun_cued_acc": 69.48,
+      "pronoun_uncued_acc": 51.83,
+      "rare_transfer_acc": 70.0,
+      "rare_transfer_margin": 0.1187,
+      "name_auc": 63.22,
+      "overflow": "0/0",
+      "max_act": 186,
+      "train_wps": 106.0,
+      "eval_wps": 109.8
+    },
+    {
+      "tag": "Silence ATL-Pred Only",
+      "top1_pct": 25.1,
+      "top5_pct": 48.34,
+      "mrr": 0.3656,
+      "linear_spiking_ppl": 44.01,
+      "diag_log_rate_ppl": 44.57,
+      "known_tri_top1_pct": 31.98,
+      "known_tri_ppl": 28.66,
+      "pronoun_pair_acc": 61.95,
+      "pronoun_balanced_acc": 61.7,
+      "pronoun_cued_acc": 68.18,
+      "pronoun_uncued_acc": 56.1,
+      "rare_transfer_acc": 60.0,
+      "rare_transfer_margin": 0.1375,
+      "name_auc": 58.26,
+      "overflow": "0/0",
+      "max_act": 186,
+      "train_wps": 106.0,
+      "eval_wps": 109.3
+    },
+    {
+      "tag": "Silence SemWM Only",
+      "top1_pct": 25.21,
+      "top5_pct": 48.29,
+      "mrr": 0.3651,
+      "linear_spiking_ppl": 43.19,
+      "diag_log_rate_ppl": 43.79,
+      "known_tri_top1_pct": 32.43,
+      "known_tri_ppl": 27.42,
+      "pronoun_pair_acc": 60.38,
+      "pronoun_balanced_acc": 60.5,
+      "pronoun_cued_acc": 66.23,
+      "pronoun_uncued_acc": 54.88,
+      "rare_transfer_acc": 50.0,
+      "rare_transfer_margin": 0.1313,
+      "name_auc": 64.46,
+      "overflow": "0/0",
+      "max_act": 186,
+      "train_wps": 106.0,
+      "eval_wps": 110.4
+    },
+    {
+      "tag": "Silence Both SemWM & Pred",
+      "top1_pct": 25.15,
+      "top5_pct": 48.74,
+      "mrr": 0.3652,
+      "linear_spiking_ppl": 44.62,
+      "diag_log_rate_ppl": 44.95,
+      "known_tri_top1_pct": 32.73,
+      "known_tri_ppl": 28.54,
+      "pronoun_pair_acc": 57.55,
+      "pronoun_balanced_acc": 55.98,
+      "pronoun_cued_acc": 65.58,
+      "pronoun_uncued_acc": 50.0,
+      "rare_transfer_acc": 60.0,
+      "rare_transfer_margin": 0.0938,
+      "name_auc": 68.18,
+      "overflow": "0/0",
+      "max_act": 186,
+      "train_wps": 106.0,
+      "eval_wps": 110.9
+    }
+  ]
+}

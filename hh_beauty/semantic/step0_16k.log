@@ -1,0 +1,9 @@
+[16k] reference text 3,702,075 tokens | eligible words 138 | eligible pairs 9,453, hidden (never within 5 tokens) 3,733 | payoff probe set: 174 eval positions (267 unseen bigrams in eval)
+  A direct statistics (ceiling)          T1 rho +0.639 | T2 cross-context AUC 0.956 | T3 top-5 in true top-10 0.754
+  B raw Hebbian surrogate d=96           T1 rho +0.433 | T2 cross-context AUC 0.819 | T3 top-5 in true top-10 0.559
+  C covariance Hebbian surrogate d=96    T1 rho +0.248 | T2 cross-context AUC 0.739 | T3 top-5 in true top-10 0.441
+  B raw Hebbian surrogate d=1024         T1 rho +0.479 | T2 cross-context AUC 0.847 | T3 top-5 in true top-10 0.593
+  C covariance Hebbian surrogate d=1024  T1 rho +0.450 | T2 cross-context AUC 0.898 | T3 top-5 in true top-10 0.651
+  D ATL-96 (Exp 24, trained)             T1 rho +0.219 | T2 cross-context AUC 0.744 | T3 top-5 in true top-10 0.443
+  E random codes (floor)                 T1 rho -0.013 | T2 cross-context AUC 0.506 | T3 top-5 in true top-10 0.072
+[16k] best surrogate T2 AUC 0.898 -> hub can work on this data: YES | ATL-96 0.744: upgrade justified

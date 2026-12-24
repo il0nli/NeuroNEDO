@@ -1,0 +1,7 @@
+================================================================================================================================================
+EXP 24 (16K): LATERAL ATTENTION + SEGREGATED 12-BR APICAL + BAC Ca2+ + CA3-CA1 HIPPOCAMPUS (19,216 HH/PV/DI)
+================================================================================================================================================
+  Corpus: 16,000 train + 2,500 eval | Bigram: T1=27.74% PPL=30.89 | Trigram: T1=32.93% PPL=28.18 | g_ca_bac=0.006 ca1_init=0.065
+
+  Training done: 16,000 words in 238.4s (67.1 w/s) | Burst=99.67%/FP=0.00214% | L4=3434Post/1462Ant | L5 Pruned=63.6% (Br10 Sem survive=42.1%, Br11 Attn/CA1 survive=12.6%) | Ovfl=0/0 maxAct=195
+  saved ATL-96 word codes to /Users/al-moghrabi/hh-beauty/semantic/atl96_16k.npz

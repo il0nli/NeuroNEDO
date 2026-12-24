@@ -1,0 +1,9 @@
+  2000 words | hub 0.98 Hz | 3.0 cells burst | PV 22.5 Hz | busiest cell active in 0.12 of words | 32 s
+  4000 words | hub 1.10 Hz | 3.3 cells burst | PV 24.7 Hz | busiest cell active in 0.12 of words | 63 s
+  6000 words | hub 1.17 Hz | 3.6 cells burst | PV 25.7 Hz | busiest cell active in 0.12 of words | 93 s
+  8000 words | hub 1.20 Hz | 3.7 cells burst | PV 26.2 Hz | busiest cell active in 0.11 of words | 121 s
+ 10000 words | hub 1.23 Hz | 3.8 cells burst | PV 26.7 Hz | busiest cell active in 0.14 of words | 147 s
+ 12000 words | hub 1.23 Hz | 3.8 cells burst | PV 26.8 Hz | busiest cell active in 0.11 of words | 172 s
+ 14000 words | hub 1.24 Hz | 3.9 cells burst | PV 26.8 Hz | busiest cell active in 0.12 of words | 198 s
+ 16000 words | hub 1.25 Hz | 4.0 cells burst | PV 26.9 Hz | busiest cell active in 0.11 of words | 223 s
+saved

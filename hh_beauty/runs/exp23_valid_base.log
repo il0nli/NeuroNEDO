@@ -1,0 +1,35 @@
+============================================================================================================================================
+EXP 23 (80K): FUSED 3-LAMINA MORPHOGEN CORTEX + ACTIVE 'WORD-EATING' ATTENTION (22,416 HH/PV/DI)
+============================================================================================================================================
+  Corpus: 80,058 train + 10,077 eval | Bigram: T1=22.61% PPL=37.34 | Trigram: T1=26.57% PPL=33.8
+
+    ... 20,480/80,058 words (109.8 w/s) | L4=3686/2037 | Ovfl=0/0
+    ... 40,960/80,058 words (107.6 w/s) | L4=4954/3002 | Ovfl=7/1
+    ... 61,440/80,058 words (107.0 w/s) | L4=4990/3403 | Ovfl=7/1
+  Training done: 80,058 words in 750.6s (106.7 w/s) | Burst=99.63%/FP=0.01039% | L4=4836Post/3522Ant | L5 Pruned=85.9% | Ovfl=7/1 maxAct=230
+
+  --- Test 1: Convergent Striatal D1/D2 + ACh Gate Selectivity (Zero Word Labels!) ---
+    Mean Gate Drive: Entities = 0.699  vs  Function = 0.620  (Selectivity Δ = +0.079)
+
+  --- Test 2: Live Fused 'Word-Eating' & Covert Regressive Saccade Trace ---
+     0 once    [    g=0.38] FEF-LookBack=[]                           | rk=None top3=['once', 'one', 'tim']
+     7 little  [    g=0.44] FEF-LookBack=['was(0.50)']                | rk=  1 top3=['little', 'girl', 'time']
+     8 girl    [EAT g=0.55] FEF-LookBack=['was(0.50)']                | rk=  1 top3=['girl', 'boy', 'bird']
+    10 lily    [EAT g=0.68] FEF-LookBack=['girl(0.50)']               | rk=  1 top3=['lily', 'sarah', 'timmy']
+    11 she     [EAT g=0.71] FEF-LookBack=['was(0.50)']                | rk=  1 top3=['she', 'one', 'loved']
+    15 park    [EAT g=0.62] FEF-LookBack=['to(1.00)']                 | rk=  1 top3=['park', 'old', 'end']
+    17 she     [EAT g=0.47] FEF-LookBack=['the(1.00)']                | rk=  8 top3=['the', 'gave', 'saw']
+    21 dog     [EAT g=0.78] FEF-LookBack=['girl(0.75)', 'park(0.75)'] | rk=  6 top3=['red', 'boy', 'and']
+    22 lily    [EAT g=0.52] FEF-LookBack=['was(0.50)', 'lily(0.50)']  | rk= 11 top3=['the', 'who', 'in']
+    27 she     [    g=0.37] FEF-LookBack=['lily(0.75)', 'she(0.75)']  | rk=  1 top3=['she', 'he', 'they']
+    29 with    [EAT g=0.74] FEF-LookBack=['to(1.00)', 'girl(0.50)']   | rk=  3 top3=['the', 'outside', 'with']
+    31 dog     [EAT g=0.53] FEF-LookBack=['dog(0.75)', 'park(0.75)']  | rk=  8 top3=['little', 'toys', 'park']
+
+  --- Test 3: End-to-End 80K/2.5k Benchmark & Causal Ablations ---
+  [Full (3Lam+Striatal+FEF)      ] T1=26.43% T5=50.62% LinPPL=38.41 KT_PPL=24.64 | Pron1v1= 54.5% Bal= 53.7% (Cued= 54.4% Uncued= 54.5%) | RareXfer= 60.4% (m=+0.122) | Name= 57.5% | 111w/s
+  [Silence FEF Saccades Only     ] T1=26.43% T5=50.07% LinPPL=39.91 KT_PPL=25.30 | Pron1v1= 54.8% Bal= 53.9% (Cued= 55.8% Uncued= 54.0%) | RareXfer= 56.2% (m=+0.120) | Name= 55.7% | 112w/s
+  [Random-Saccade Control        ] T1=26.30% T5=50.35% LinPPL=38.95 KT_PPL=24.98 | Pron1v1= 55.3% Bal= 54.6% (Cued= 55.1% Uncued= 55.4%) | RareXfer= 54.2% (m=+0.115) | Name= 56.2% | 112w/s
+  [Silence L4->L2/3 NovGate      ] T1=26.16% T5=50.35% LinPPL=38.19 KT_PPL=24.66 | Pron1v1= 55.5% Bal= 55.9% (Cued= 59.3% Uncued= 52.5%) | RareXfer= 58.3% (m=+0.180) | Name= 54.5% | 112w/s
+  [Silence L5-Ant->L1 Feedback   ] T1=26.33% T5=50.39% LinPPL=40.30 KT_PPL=26.43 | Pron1v1= 55.7% Bal= 54.6% (Cued= 57.8% Uncued= 54.0%) | RareXfer= 68.8% (m=+0.214) | Name= 60.0% | 112w/s
+
+Saved runs/exp23_valid_base.json

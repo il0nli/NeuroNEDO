@@ -1,0 +1,52 @@
+(1) triplet rule, 5 word spikes at 100 Hz; weight change (% of baseline) by hub-cell spikes in the slot
+   hub spikes at 100 Hz: 0: +0.00 | 1: -1.66 | 2: -2.38 | 3: -1.87 | 4: -0.02 | 5: +3.28
+   one stray hub spike 10 ms before the word: -1.59 | hub burst one word later (150 ms): +0.003
+(2)+(3) cross-context links T2 (graded weights / fired code), mean of 3 seeds
+   N=1024 cov      16k left only  g=0.5 leak=0.003: 0.846 / 0.751
+   N=1024 cov      16k both sides g=0.5 leak=0.003: 0.891 / 0.738
+   N=1024 cov      80k left only  g=0.5 leak=0.003: 0.872 / 0.756
+   N=1024 cov      80k both sides g=0.5 leak=0.003: 0.923 / 0.736
+   N= 256 cov      16k left only  g=0.5 leak=0.003: 0.751 / 0.664
+   N= 256 cov      16k both sides g=0.5 leak=0.003: 0.695 / 0.624
+   N= 256 cov      80k left only  g=0.5 leak=0.003: 0.736 / 0.661
+   N= 256 cov      80k both sides g=0.5 leak=0.003: 0.728 / 0.620
+   N= 256 tri      16k left only  g=0.5 leak=0.0: 0.762 / 0.661
+   N= 256 tri      16k left only  g=0.5 leak=0.003: 0.755 / 0.651
+   N= 256 tri      16k left only  g=0.5 leak=0.01: 0.740 / 0.662
+   N= 256 tri      16k left only  g=2.0 leak=0.0: 0.807 / 0.650
+   N= 256 tri      16k left only  g=2.0 leak=0.003: 0.805 / 0.643
+   N= 256 tri      16k left only  g=2.0 leak=0.01: 0.802 / 0.636
+   N= 256 tri      16k left only  g=8.0 leak=0.0: 0.807 / 0.650
+   N= 256 tri      16k left only  g=8.0 leak=0.003: 0.805 / 0.649
+   N= 256 tri      16k left only  g=8.0 leak=0.01: 0.802 / 0.636
+   N= 256 tri      80k left only  g=0.5 leak=0.0: 0.645 / 0.596
+   N= 256 tri      80k left only  g=0.5 leak=0.003: 0.632 / 0.578
+   N= 256 tri      80k left only  g=0.5 leak=0.01: 0.627 / 0.566
+   N= 256 tri      80k left only  g=2.0 leak=0.0: 0.783 / 0.635
+   N= 256 tri      80k left only  g=2.0 leak=0.003: 0.780 / 0.625
+   N= 256 tri      80k left only  g=2.0 leak=0.01: 0.776 / 0.606
+   N= 256 tri      80k left only  g=8.0 leak=0.0: 0.775 / 0.613
+   N= 256 tri      80k left only  g=8.0 leak=0.003: 0.775 / 0.620
+   N= 256 tri      80k left only  g=8.0 leak=0.01: 0.772 / 0.613
+   N= 256 tri_inh  16k left only  g=0.5 leak=0.0: 0.540 / 0.576
+   N= 256 tri_inh  16k left only  g=0.5 leak=0.003: 0.550 / 0.581
+   N= 256 tri_inh  16k left only  g=0.5 leak=0.01: 0.542 / 0.563
+   N= 256 tri_inh  16k left only  g=2.0 leak=0.0: 0.817 / 0.659
+   N= 256 tri_inh  16k left only  g=2.0 leak=0.003: 0.817 / 0.655
+   N= 256 tri_inh  16k left only  g=2.0 leak=0.01: 0.813 / 0.652
+   N= 256 tri_inh  16k left only  g=8.0 leak=0.0: 0.809 / 0.731
+   N= 256 tri_inh  16k left only  g=8.0 leak=0.003: 0.808 / 0.720
+   N= 256 tri_inh  16k left only  g=8.0 leak=0.01: 0.806 / 0.706
+   N= 256 tri_inh  80k left only  g=0.5 leak=0.0: 0.516 / 0.543
+   N= 256 tri_inh  80k left only  g=0.5 leak=0.003: 0.518 / 0.547
+   N= 256 tri_inh  80k left only  g=0.5 leak=0.01: 0.534 / 0.548
+   N= 256 tri_inh  80k left only  g=2.0 leak=0.0: 0.782 / 0.650
+   N= 256 tri_inh  80k left only  g=2.0 leak=0.003: 0.779 / 0.649
+   N= 256 tri_inh  80k left only  g=2.0 leak=0.01: 0.782 / 0.618
+   N= 256 tri_inh  80k left only  g=8.0 leak=0.0: 0.777 / 0.675
+   N= 256 tri_inh  80k left only  g=8.0 leak=0.003: 0.773 / 0.672
+   N= 256 tri_inh  80k left only  g=8.0 leak=0.01: 0.774 / 0.658
+   N= 512 cov      16k left only  g=0.5 leak=0.003: 0.837 / 0.705
+   N= 512 cov      16k both sides g=0.5 leak=0.003: 0.857 / 0.658
+   N= 512 cov      80k left only  g=0.5 leak=0.003: 0.834 / 0.693
+   N= 512 cov      80k both sides g=0.5 leak=0.003: 0.874 / 0.670

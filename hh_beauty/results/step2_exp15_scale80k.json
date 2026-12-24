@@ -1,0 +1,68 @@
+{
+  "mode": "scale80k",
+  "ceilings": {
+    "unigram_ppl": 113.99,
+    "bigram_top1_pct": 22.4,
+    "bigram_top5_pct": 46.77,
+    "bigram_ppl": 38.84,
+    "trigram_top1_pct": 26.12,
+    "trigram_top5_pct": 51.07,
+    "trigram_ppl": 35.0
+  },
+  "arms": [
+    {
+      "name": "Aim1-80k: ZeroLeakA4(tau25)+64mc+4096Tri+2048-4G+GraceRec",
+      "n_total_hh_neurons": 14040,
+      "n_tri_allocated": 4096,
+      "n_4g_allocated": 2048,
+      "n_train": 80000,
+      "n_eval_tokens": 1781,
+      "top1_pct": 25.15,
+      "top5_pct": 48.18,
+      "mrr": 0.3624,
+      "linear_spiking_ppl": 46.15,
+      "diag_softmax_rate_ppl": 71.73,
+      "diag_log_rate_ppl": 45.9,
+      "known_tri_top1_pct": 31.52,
+      "known_tri_ppl": 31.15,
+      "longlag_top1_pct": 27.87,
+      "longlag_ppl": 36.09,
+      "pronoun_acc": 48.11,
+      "name_auc": 66.82,
+      "ltm_pre_hz": 1.24,
+      "diagnostics": {
+        "silent_target_pct": 22.12,
+        "top1_tie_pct": 0.51,
+        "nll_silent_mean": 7.051,
+        "nll_active_mean": 2.918,
+        "burst_sens_pct": 99.791,
+        "burst_fp_pct": 0.00379,
+        "i_exc_mean": 0.053,
+        "i_exc_lo_clamp_pct": 2.22,
+        "overflow_bins": 0,
+        "overflow_elig": 0,
+        "max_act_seen": 100,
+        "max_elig_seen": 116
+      },
+      "wmax_zones": {
+        "basal": 0.52,
+        "w2": 0.049,
+        "tri": 0.68,
+        "g4": 0.68,
+        "bank256": 0.123,
+        "stm": 0.047
+      },
+      "gen_samples": [
+        "once upon a time there were some of animals like the man was a time there were little girl was safe and made sure to always want more jam she was very excited because it",
+        "tim was a little boy named tim was very proud and she was very happy because it had a great time at the end <eos> once re small too hard and the little boy put them",
+        "lily went to the old man and ben are happy to play with her friends she could take a time there was an old man and started to play with it again and saw something was",
+        "she wanted to do so happy he ate the old man was so excited that was so excited to find a time there lived in and they both had a big box let the animals",
+        "one day he found in his mommy and they both said she could always said that it s important to keep playing in her garden one the sky and could make her happy he hugged"
+      ],
+      "words_per_sec": 145.1,
+      "train_wps": 145.0,
+      "eval_wps": 149.3,
+      "wall_s": 568.39
+    }
+  ]
+}

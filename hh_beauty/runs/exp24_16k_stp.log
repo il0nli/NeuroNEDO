@@ -1,0 +1,38 @@
+================================================================================================================================================
+EXP 24 (16K): LATERAL ATTENTION + SEGREGATED 12-BR APICAL + BAC Ca2+ + CA3-CA1 HIPPOCAMPUS (19,216 HH/PV/DI)
+================================================================================================================================================
+  Corpus: 16,000 train + 2,500 eval | Bigram: T1=27.74% PPL=30.89 | Trigram: T1=32.93% PPL=28.18 | g_ca_bac=0.006 ca1_init=0.065
+
+  [E->PV learned synapse] U=0.615 tauD=44 ms tauF=36 ms | first chunk: 61330 L5 E spikes, mean efficacy 0.362 -> drive scale c=2.762
+  Training done: 16,000 words in 253.8s (63.0 w/s) | Burst=99.12%/FP=0.00650% | L4=3434Post/1462Ant | L5 Pruned=63.6% (Br10 Sem survive=39.8%, Br11 Attn/CA1 survive=12.8%) | Ovfl=0/0 maxAct=212
+
+  --- Test 1: Homeostatic Striatal + Pulvinar Stability (Zero Word Labels!) ---
+    Gate Drive: Entities=0.678 vs Function=0.536 (Δ=+0.142) | max ||W_pulv row||_2=0.635 (cap=0.850)
+
+  --- Test 2: Live Lateral FEF+IOR & Hippocampal CA1 Trace ---
+     0 once    [    g=0.42] FEF=[]                         CA1=-              | rk=None top3=['once', 'help', 'one']
+     7 little  [    g=0.38] FEF=[]                         CA1=time(17Hz)     | rk=  1 top3=['little', 'big', 'boy']
+     8 girl    [EAT g=0.51] FEF=[]                         CA1=-              | rk=  1 top3=['girl', 'boy', 'bird']
+    10 lily    [    g=0.35] FEF=[]                         CA1=-              | rk=  1 top3=['lily', 'timmy', 'tim']
+    11 she     [    g=0.35] FEF=['girl(0.33)']             CA1=-              | rk=  1 top3=['she', 'who', 'told']
+    15 park    [EAT g=0.57] FEF=[]                         CA1=-              | rk=  1 top3=['park', 'store', 'cat']
+    17 she     [    g=0.29] FEF=[]                         CA1=-              | rk= 12 top3=['go', 'went', 'he']
+    21 dog     [EAT g=0.70] FEF=['big(0.67)']              CA1=-              | rk=  1 top3=['dog', 'tree', 'cat']
+    22 lily    [    g=0.33] FEF=['dog(0.33)']              CA1=-              | rk= 14 top3=['that', 'named', 'came']
+    27 she     [    g=0.26] FEF=['girl(0.33)']             CA1=-              | rk=  1 top3=['she', 'they', 'he']
+    29 with    [EAT g=0.64] FEF=['played(0.67)']           CA1=-              | rk=  2 top3=['together', 'with', 'on']
+    31 dog     [    g=0.43] FEF=['went(0.33)', 'played(0.33)'] CA1=park(50Hz)     | rk=  5 top3=['park', 'car', 'cat']
+    Fixation hygiene: 'once'/'time' = 0/20 (0.0%, Exp 23b was 66.7%!)
+
+  --- Test 3: 100% Order-Invariant 16K/2.5k Benchmark & Causal Ablations ---
+  [Full (Seg12+BAC+CA3CA1+FEF)   ] T1=34.19% T5=56.83% LinPPL=27.76 KT=17.32 Z0=20.3% | Pron= 52.2% Bal= 54.9% (Cu=60.3% Un=44.2%) | Rare= 54.2% (+0.107) | Nm=88.5% | 61w/s
+  [Silence Hippocampal CA1 Only  ] T1=33.94% T5=56.18% LinPPL=28.94 KT=18.16 Z0=21.9% | Pron= 49.4% Bal= 51.0% (Cu=58.3% Un=40.4%) | Rare= 58.3% (+0.122) | Nm=89.1% | 63w/s
+  [Silence FEF Saccades Only     ] T1=33.89% T5=55.57% LinPPL=29.09 KT=17.97 Z0=22.5% | Pron= 52.2% Bal= 54.6% (Cu=62.2% Un=42.3%) | Rare= 56.2% (+0.115) | Nm=86.6% | 63w/s
+  [Random-Saccade Control        ] T1=34.64% T5=56.28% LinPPL=28.59 KT=17.94 Z0=21.9% | Pron= 51.3% Bal= 53.8% (Cu=62.8% Un=39.7%) | Rare= 58.3% (+0.109) | Nm=86.7% | 63w/s
+  [Silence Br10 SemHub (ATL/WM)  ] T1=33.64% T5=55.17% LinPPL=31.24 KT=19.54 Z0=26.1% | Pron= 51.9% Bal= 53.2% (Cu=60.3% Un=43.6%) | Rare= 56.2% (+0.042) | Nm=80.9% | 65w/s
+  [Silence Pre-Window BAC Ca2+   ] T1=33.99% T5=55.98% LinPPL=27.90 KT=17.54 Z0=20.9% | Pron= 50.3% Bal= 52.7% (Cu=59.0% Un=41.7%) | Rare= 58.3% (+0.120) | Nm=86.3% | 64w/s
+  [Order-Invariance Re-Check Full] T1=34.24% T5=56.33% LinPPL=27.97 KT=17.65 Z0=21.0% | Pron= 51.3% Bal= 53.2% (Cu=60.3% Un=42.3%) | Rare= 58.3% (+0.120) | Nm=86.0% | 62w/s
+  ✓ Order-Invariance Check: |ΔT1|=0.05pp, |ΔLinPPL|=0.21 (word_clock frozen=16000)
+  [E->PV learned synapse] whole run: 1461 L5 E spikes, mean efficacy 0.445, c=2.762
+
+Saved results/step2_exp24_lateral_seg_16k_stp.json

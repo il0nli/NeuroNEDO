@@ -1,0 +1,12 @@
+earlier cells at 20 Hz for 60 ms, silent   0 ms before the next word: forward +0.49 | backward -1.68
+earlier cells at 40 Hz for 60 ms, silent   0 ms before the next word: forward +0.60 | backward -2.33
+earlier cells at 80 Hz for 60 ms, silent   0 ms before the next word: forward +0.87 | backward -3.73
+earlier cells at 20 Hz for 60 ms, silent  20 ms before the next word: forward +0.15 | backward -0.93
+earlier cells at 40 Hz for 60 ms, silent  20 ms before the next word: forward +0.18 | backward -1.29
+earlier cells at 80 Hz for 60 ms, silent  20 ms before the next word: forward +0.26 | backward -2.06
+earlier cells at 20 Hz for 60 ms, silent  50 ms before the next word: forward +0.03 | backward -0.38
+earlier cells at 40 Hz for 60 ms, silent  50 ms before the next word: forward +0.03 | backward -0.53
+earlier cells at 80 Hz for 60 ms, silent  50 ms before the next word: forward +0.04 | backward -0.85
+earlier cells at 20 Hz for 60 ms, silent 100 ms before the next word: forward +0.00 | backward -0.09
+earlier cells at 40 Hz for 60 ms, silent 100 ms before the next word: forward +0.00 | backward -0.12
+earlier cells at 80 Hz for 60 ms, silent 100 ms before the next word: forward +0.00 | backward -0.19

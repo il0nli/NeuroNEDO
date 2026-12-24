@@ -1,0 +1,44 @@
+budget=10 lr=2 wie=0.0005                    seed 0 | 1.29 Hz,  4.2 burst, 11.1 weak, PV 27.9 Hz, busiest 0.10, dims 31.1 | AUC at 2k,4k,8k,12k,16k: 0.785 0.866 0.929 0.949 0.966
+budget=10 lr=2 wie=0.0002                    seed 0 | 1.29 Hz,  4.2 burst, 10.9 weak, PV 27.8 Hz, busiest 0.08, dims 31.2 | AUC at 2k,4k,8k,12k,16k: 0.796 0.876 0.932 0.955 0.964
+budget=10 lr=4 wie=0.0002                    seed 0 | 1.29 Hz,  4.5 burst,  9.2 weak, PV 27.9 Hz, busiest 0.08, dims 32.0 | AUC at 2k,4k,8k,12k,16k: 0.825 0.882 0.934 0.944 0.952
+budget=10 lr=4 wie=0.0005                    seed 0 | 1.28 Hz,  4.4 burst,  9.1 weak, PV 27.8 Hz, busiest 0.07, dims 31.6 | AUC at 2k,4k,8k,12k,16k: 0.816 0.883 0.930 0.937 0.951
+budget=5 lr=1 wie=0.0002                     seed 0 | 1.07 Hz,  3.2 burst,  8.6 weak, PV 24.5 Hz, busiest 0.10, dims 36.2 | AUC at 2k,4k,8k,12k,16k: 0.759 0.848 0.910 0.930 0.944
+budget=5 lr=1 wie=0.0005                     seed 0 | 1.07 Hz,  3.1 burst,  8.5 weak, PV 24.3 Hz, busiest 0.09, dims 36.4 | AUC at 2k,4k,8k,12k,16k: 0.751 0.841 0.906 0.928 0.942
+budget=10 lr=1 wie=0.0002                    seed 0 | 1.30 Hz,  3.8 burst, 13.4 weak, PV 27.8 Hz, busiest 0.10, dims 34.5 | AUC at 2k,4k,8k,12k,16k: 0.705 0.829 0.909 0.931 0.941
+budget=10 lr=1 wie=0.0005                    seed 0 | 1.30 Hz,  3.8 burst, 13.6 weak, PV 27.9 Hz, busiest 0.10, dims 34.7 | AUC at 2k,4k,8k,12k,16k: 0.699 0.829 0.905 0.926 0.939
+budget=5 lr=2 wie=0.0002                     seed 0 | 1.06 Hz,  3.2 burst,  8.2 weak, PV 24.2 Hz, busiest 0.08, dims 39.8 | AUC at 2k,4k,8k,12k,16k: 0.787 0.849 0.883 0.882 0.892
+budget=5 lr=2 wie=0.0005                     seed 0 | 1.07 Hz,  3.2 burst,  8.2 weak, PV 24.3 Hz, busiest 0.09, dims 39.5 | AUC at 2k,4k,8k,12k,16k: 0.791 0.850 0.883 0.882 0.890
+budget=5 lr=4 wie=0.0005                     seed 0 | 1.06 Hz,  3.2 burst,  8.2 weak, PV 24.0 Hz, busiest 0.08, dims 41.4 | AUC at 2k,4k,8k,12k,16k: 0.787 0.811 0.827 0.819 0.839
+budget=5 lr=4 wie=0.0002                     seed 0 | 1.06 Hz,  3.2 burst,  8.3 weak, PV 24.0 Hz, busiest 0.09, dims 41.9 | AUC at 2k,4k,8k,12k,16k: 0.787 0.807 0.826 0.810 0.833
+picked {'budget': 10.0, 'wa1': 0.24, 'wa2': 0.12, 'ntag': 10, 'lr': 2.0, 'wie': 0.0005}
+intact                                       seed 1 | 1.28 Hz,  4.0 burst, 11.4 weak, PV 27.7 Hz, busiest 0.09, dims 32.7 | AUC at 2k,4k,8k,12k,16k: 0.769 0.870 0.947 0.959 0.964
+intact                                       seed 2 | 1.27 Hz,  4.1 burst, 11.1 weak, PV 27.5 Hz, busiest 0.09, dims 32.5 | AUC at 2k,4k,8k,12k,16k: 0.777 0.866 0.937 0.950 0.960
+intact                                       seed 3 | 1.28 Hz,  4.0 burst, 11.3 weak, PV 27.9 Hz, busiest 0.09, dims 34.3 | AUC at 2k,4k,8k,12k,16k: 0.777 0.863 0.928 0.952 0.965
+intact                                       seed 4 | 1.28 Hz,  4.1 burst, 11.0 weak, PV 27.7 Hz, busiest 0.09, dims 31.9 | AUC at 2k,4k,8k,12k,16k: 0.766 0.873 0.938 0.965 0.969
+intact                                       seed 5 | 1.26 Hz,  4.0 burst, 11.1 weak, PV 27.4 Hz, busiest 0.09, dims 32.4 | AUC at 2k,4k,8k,12k,16k: 0.779 0.855 0.920 0.946 0.956
+   MEAN intact: AUC 0.963 (min 0.956), hub 1.28 Hz
+no calcium spike                             seed 1 | 1.22 Hz,  1.8 burst, 19.7 weak, PV 25.9 Hz, busiest 0.11, dims 58.9 | AUC at 2k,4k,8k,12k,16k: 0.506 0.566 0.626 0.660 0.683
+no calcium spike                             seed 2 | 1.20 Hz,  1.9 burst, 18.9 weak, PV 25.7 Hz, busiest 0.12, dims 58.0 | AUC at 2k,4k,8k,12k,16k: 0.521 0.562 0.633 0.662 0.697
+no calcium spike                             seed 3 | 1.22 Hz,  1.9 burst, 19.2 weak, PV 26.0 Hz, busiest 0.12, dims 58.0 | AUC at 2k,4k,8k,12k,16k: 0.559 0.593 0.638 0.677 0.698
+no calcium spike                             seed 4 | 1.21 Hz,  1.9 burst, 19.1 weak, PV 26.0 Hz, busiest 0.11, dims 58.8 | AUC at 2k,4k,8k,12k,16k: 0.517 0.558 0.630 0.662 0.685
+no calcium spike                             seed 5 | 1.20 Hz,  1.7 burst, 19.4 weak, PV 25.8 Hz, busiest 0.13, dims 58.5 | AUC at 2k,4k,8k,12k,16k: 0.540 0.565 0.612 0.640 0.660
+   MEAN no calcium spike: AUC 0.685 (min 0.660), hub 1.21 Hz
+L5-strength calcium spike                    seed 1 | 1.22 Hz,  1.9 burst, 19.5 weak, PV 26.1 Hz, busiest 0.11, dims 58.3 | AUC at 2k,4k,8k,12k,16k: 0.509 0.573 0.655 0.685 0.718
+L5-strength calcium spike                    seed 2 | 1.21 Hz,  2.0 burst, 18.7 weak, PV 25.8 Hz, busiest 0.11, dims 57.5 | AUC at 2k,4k,8k,12k,16k: 0.528 0.581 0.658 0.691 0.724
+L5-strength calcium spike                    seed 3 | 1.22 Hz,  2.0 burst, 18.8 weak, PV 26.1 Hz, busiest 0.11, dims 57.8 | AUC at 2k,4k,8k,12k,16k: 0.560 0.590 0.654 0.691 0.716
+L5-strength calcium spike                    seed 4 | 1.21 Hz,  2.0 burst, 18.8 weak, PV 26.0 Hz, busiest 0.12, dims 57.6 | AUC at 2k,4k,8k,12k,16k: 0.530 0.585 0.653 0.693 0.717
+L5-strength calcium spike                    seed 5 | 1.20 Hz,  1.9 burst, 18.9 weak, PV 25.8 Hz, busiest 0.12, dims 57.5 | AUC at 2k,4k,8k,12k,16k: 0.544 0.572 0.632 0.672 0.705
+   MEAN L5-strength calcium spike: AUC 0.716 (min 0.705), hub 1.21 Hz
+no context                                   seed 1 | 0.30 Hz,  0.0 burst,  7.5 weak, PV  9.5 Hz, busiest 0.09, dims 59.3 | AUC at 2k,4k,8k,12k,16k: 0.515 0.523 0.548 0.569 0.591
+no context                                   seed 2 | 0.28 Hz,  0.0 burst,  7.0 weak, PV  8.9 Hz, busiest 0.07, dims 59.4 | AUC at 2k,4k,8k,12k,16k: 0.490 0.496 0.521 0.551 0.577
+no context                                   seed 3 | 0.27 Hz,  0.0 burst,  6.6 weak, PV  8.7 Hz, busiest 0.09, dims 59.1 | AUC at 2k,4k,8k,12k,16k: 0.512 0.520 0.543 0.568 0.590
+no context                                   seed 4 | 0.26 Hz,  0.0 burst,  7.1 weak, PV  8.3 Hz, busiest 0.08, dims 59.0 | AUC at 2k,4k,8k,12k,16k: 0.484 0.494 0.525 0.559 0.587
+no context                                   seed 5 | 0.31 Hz,  0.0 burst,  7.4 weak, PV  9.8 Hz, busiest 0.07, dims 59.1 | AUC at 2k,4k,8k,12k,16k: 0.510 0.523 0.552 0.583 0.613
+   MEAN no context: AUC 0.592 (min 0.577), hub 0.28 Hz
+no inhibitory learning                       seed 1 | 1.59 Hz,  4.6 burst, 12.9 weak, PV 32.2 Hz, busiest 0.14, dims 28.4 | AUC at 2k,4k,8k,12k,16k: 0.782 0.876 0.941 0.957 0.960
+no inhibitory learning                       seed 2 | 1.61 Hz,  4.7 burst, 12.7 weak, PV 32.5 Hz, busiest 0.15, dims 25.8 | AUC at 2k,4k,8k,12k,16k: 0.785 0.884 0.940 0.956 0.971
+no inhibitory learning                       seed 3 | 1.61 Hz,  4.8 burst, 12.8 weak, PV 32.5 Hz, busiest 0.15, dims 27.2 | AUC at 2k,4k,8k,12k,16k: 0.786 0.877 0.946 0.967 0.970
+no inhibitory learning                       seed 4 | 1.62 Hz,  4.9 burst, 12.3 weak, PV 32.7 Hz, busiest 0.14, dims 26.9 | AUC at 2k,4k,8k,12k,16k: 0.763 0.873 0.934 0.961 0.967
+no inhibitory learning                       seed 5 | 1.59 Hz,  4.7 burst, 12.4 weak, PV 32.2 Hz, busiest 0.15, dims 27.2 | AUC at 2k,4k,8k,12k,16k: 0.792 0.862 0.931 0.953 0.964
+   MEAN no inhibitory learning: AUC 0.967 (min 0.960), hub 1.61 Hz
+A3 stability: PASS | A4 toy AUC >= 0.90 on average: PASS

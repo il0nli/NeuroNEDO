@@ -1,0 +1,91 @@
+{
+  "rk4_and_logic_probe": {
+    "spike_match": true,
+    "max_vd_peak_err_mv": 0.1309,
+    "rk4_spikes": [
+      0,
+      0,
+      0,
+      0,
+      1,
+      12
+    ],
+    "metal_spikes": [
+      0,
+      0,
+      0,
+      0,
+      1,
+      12
+    ],
+    "clustered_vd_pk_mv": -31.82,
+    "distributed_vd_pk_mv": -54.09,
+    "plateau_supralinearity_mv": 22.26,
+    "br_iso_quiet_ca": 0.0,
+    "br_iso_nmda_ca": 0.1319,
+    "br_iso_bap_ca": 3.4506
+  },
+  "kwargs": {
+    "I_bg_e": 2.95,
+    "w_max": 0.18,
+    "th_d": 0.12,
+    "th_p": 0.95,
+    "gamma_p": 1.2,
+    "gamma_d": 0.6,
+    "eta_distal": 0.45,
+    "ampa_gain": 0.7,
+    "nmda_gain": 1.35
+  },
+  "arms": [
+    {
+      "name": "Arm MB-STM (10-br + STM)",
+      "n_branches": 10,
+      "use_stm": true,
+      "n_eval_tokens": 1983,
+      "top1_pct": 3.88,
+      "top5_pct": 20.42,
+      "mrr": 0.1187,
+      "spiking_ppl": 237.54,
+      "pronoun_acc": 36.54,
+      "n_pronouns": 156,
+      "name_auc": 50.29,
+      "n_long_names": 17,
+      "ltm_pre_hz": 3.0,
+      "plateaus_per_cell": 1.581,
+      "stm_ctx_hz": 5.22,
+      "stm_item_hz": 6.21,
+      "w_pinned_pct": 0.0,
+      "w_basal_mean": 0.02228,
+      "w_oblique_mean": 0.00796,
+      "w_apical_mean": 0.00474,
+      "words_per_sec": 75.4,
+      "x_real_time": 15.1,
+      "wall_s": 245.47
+    },
+    {
+      "name": "Arm MB-NoSTM (10-br Ctrl)",
+      "n_branches": 10,
+      "use_stm": false,
+      "n_eval_tokens": 1983,
+      "top1_pct": 9.58,
+      "top5_pct": 16.09,
+      "mrr": 0.1401,
+      "spiking_ppl": 250.9,
+      "pronoun_acc": 40.71,
+      "n_pronouns": 156,
+      "name_auc": 52.65,
+      "n_long_names": 17,
+      "ltm_pre_hz": 0.76,
+      "plateaus_per_cell": 0.162,
+      "stm_ctx_hz": 5.22,
+      "stm_item_hz": 6.21,
+      "w_pinned_pct": 0.0,
+      "w_basal_mean": 0.01838,
+      "w_oblique_mean": 0.01096,
+      "w_apical_mean": 0.004,
+      "words_per_sec": 83.0,
+      "x_real_time": 16.6,
+      "wall_s": 222.91
+    }
+  ]
+}

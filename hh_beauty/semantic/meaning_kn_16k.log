@@ -1,0 +1,21 @@
+[16k] Kneser-Ney word arm alone: PPL 25.836, probe logP -6.585 (6955 probe positions)
+ readout: binary
+  exact statistics           L 0.32 | probe gain +0.757 | PPL 24.093
+  true similarity (cheat)    L 0.37 | probe gain +1.045 | PPL 23.515
+  ATL-96                     L 0.24 | probe gain +0.492 | PPL 24.672
+  random codes               L 0.25 | probe gain +0.481 | PPL 24.699
+  F                          L 0.29 | probe gain +0.630 | PPL 24.381
+  J                          L 0.26 | probe gain +0.551 | PPL 24.571
+  plain bigram, no sharing   L 0.24 | probe gain -0.274 | PPL 25.244
+ readout: graded
+  exact statistics           L 0.36 | probe gain +0.865 | PPL 23.818
+  true similarity (cheat)    L 0.39 | probe gain +1.104 | PPL 23.309
+  ATL-96                     L 0.26 | probe gain +0.528 | PPL 24.600
+  random codes               L 0.25 | probe gain +0.481 | PPL 24.700
+  F                          L 0.30 | probe gain +0.639 | PPL 24.349
+  J                          L 0.27 | probe gain +0.563 | PPL 24.536
+  plain bigram, no sharing   L 0.24 | probe gain -0.274 | PPL 25.244
+H1 F > word arm on probe: PASS (+0.6385 nats, p 0.0000)
+H2 F > random codes on probe: PASS (+0.1578 nats, p 0.0000)
+H3 F > word arm overall: PASS (+0.0593 nats, p 0.0000)
+reported: J > F on probe: FAIL (-0.0756 nats, p 1.0000) | J > F overall: FAIL (-0.0076 nats, p 1.0000) | F > random overall: PASS (+0.0143 nats, p 0.0000)

@@ -1,0 +1,20 @@
+ 256 cells, 10 contacts per context word, gain 2, 16k: synapses 0.807, fired 0.650
+ 256 cells, 10 contacts per context word, gain 2, 80k: synapses 0.783, fired 0.635
+ 256 cells, 10 contacts per context word, gain 8, 16k: synapses 0.807, fired 0.650
+ 256 cells, 10 contacts per context word, gain 8, 80k: synapses 0.775, fired 0.613
+ 512 cells, 20 contacts per context word, gain 2, 16k: synapses 0.810, fired 0.690
+ 512 cells, 20 contacts per context word, gain 2, 80k: synapses 0.771, fired 0.646
+ 512 cells, 20 contacts per context word, gain 8, 16k: synapses 0.810, fired 0.688
+ 512 cells, 20 contacts per context word, gain 8, 80k: synapses 0.773, fired 0.645
+1024 cells, 10 contacts per context word, gain 2, 16k: synapses 0.583, fired 0.555
+1024 cells, 10 contacts per context word, gain 2, 80k: synapses 0.669, fired 0.544
+1024 cells, 10 contacts per context word, gain 8, 16k: synapses 0.583, fired 0.541
+1024 cells, 10 contacts per context word, gain 8, 80k: synapses 0.680, fired 0.545
+1024 cells, 20 contacts per context word, gain 2, 16k: synapses 0.668, fired 0.566
+1024 cells, 20 contacts per context word, gain 2, 80k: synapses 0.741, fired 0.537
+1024 cells, 20 contacts per context word, gain 8, 16k: synapses 0.669, fired 0.565
+1024 cells, 20 contacts per context word, gain 8, 80k: synapses 0.747, fired 0.531
+1024 cells, 40 contacts per context word, gain 2, 16k: synapses 0.814, fired 0.719
+1024 cells, 40 contacts per context word, gain 2, 80k: synapses 0.777, fired 0.674
+1024 cells, 40 contacts per context word, gain 8, 16k: synapses 0.814, fired 0.717
+1024 cells, 40 contacts per context word, gain 8, 80k: synapses 0.782, fired 0.688

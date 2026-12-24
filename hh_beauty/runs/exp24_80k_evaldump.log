@@ -1,0 +1,32 @@
+================================================================================================================================================
+EXP 24 (80K): LATERAL ATTENTION + SEGREGATED 12-BR APICAL + BAC Ca2+ + CA3-CA1 HIPPOCAMPUS (23,056 HH/PV/DI)
+================================================================================================================================================
+  Corpus: 80,000 train + 2,500 eval | Bigram: T1=22.4% PPL=38.84 | Trigram: T1=26.12% PPL=35.0 | g_ca_bac=0.006 ca1_init=0.065
+
+    ... 20,480/80,000 words (60.5 w/s) | L4=3673/2038 | Ovfl=0/0 maxAct=165
+    ... 40,960/80,000 words (71.0 w/s) | L4=4944/3002 | Ovfl=0/0 maxAct=204
+    ... 61,440/80,000 words (75.8 w/s) | L4=5001/3396 | Ovfl=0/0 maxAct=211
+  Training done: 80,000 words in 1015.8s (78.8 w/s) | Burst=99.53%/FP=0.00711% | L4=4826Post/3512Ant | L5 Pruned=84.4% (Br10 Sem survive=41.3%, Br11 Attn/CA1 survive=29.6%) | Ovfl=0/0 maxAct=211
+
+  --- Test 1: Homeostatic Striatal + Pulvinar Stability (Zero Word Labels!) ---
+    Gate Drive: Entities=0.702 vs Function=0.446 (Δ=+0.257) | max ||W_pulv row||_2=0.634 (cap=0.850)
+
+  --- Test 2: Live Lateral FEF+IOR & Hippocampal CA1 Trace ---
+     0 once    [EAT g=0.49] FEF=[]                         CA1=-              | rk=None top3=['once', 'one', 'all']
+     7 little  [EAT g=0.64] FEF=[]                         CA1=time(33Hz)     | rk=  1 top3=['little', 'girl', 'big']
+     8 girl    [EAT g=0.59] FEF=['little(0.33)']           CA1=-              | rk=  1 top3=['girl', 'boy', 'so']
+    10 lily    [EAT g=0.68] FEF=['named(0.67)']            CA1=-              | rk=  1 top3=['lily', 'sarah', 'timmy']
+    11 she     [EAT g=0.70] FEF=['lily(0.33)']             CA1=-              | rk=  1 top3=['she', 'one', 'and']
+    15 park    [EAT g=0.61] FEF=['girl(0.33)', 'she(0.33)'] CA1=-              | rk=  1 top3=['park', 'old', 'man']
+    17 she     [    g=0.42] FEF=[]                         CA1=-              | rk=  6 top3=['gave', 'saw', 'play']
+    21 dog     [EAT g=0.78] FEF=['big(0.67)']              CA1=-              | rk= 31 top3=['red', 'clean', 'and']
+    22 lily    [EAT g=0.46] FEF=['dog(0.67)', 'little(0.33)'] CA1=-              | rk= 13 top3=['the', 'who', 'in']
+    27 she     [    g=0.30] FEF=['girl(0.33)', 'park(0.33)'] CA1=-              | rk=  1 top3=['she', 'he', 'they']
+    29 with    [EAT g=0.59] FEF=['played(0.33)']           CA1=-              | rk=  4 top3=['the', 'outside', 'together']
+    31 dog     [EAT g=0.47] FEF=['she(0.67)', 'happy(0.33)'] CA1=park(50Hz)     | rk= 20 top3=['little', 'man', 'toys']
+    Fixation hygiene: 'once'/'time' = 7/36 (19.4%, Exp 23b was 66.7%!)
+
+  --- Test 3: 100% Order-Invariant 80K/2.5k Benchmark & Causal Ablations ---
+  [Full (Seg12+BAC+CA3CA1+FEF)   ] T1=26.95% T5=49.35% LinPPL=40.16 KT=25.62 Z0=19.1% | Pron= 51.3% Bal= 51.0% (Cu=49.4% Un=53.0%) | Rare= 60.4% (+0.102) | Nm=59.1% | 95w/s
+  [Silence Br10 SemHub (ATL/WM)  ] T1=26.56% T5=49.52% LinPPL=43.49 KT=27.40 Z0=24.2% | Pron= 49.1% Bal= 49.1% (Cu=51.3% Un=47.0%) | Rare= 50.0% (+0.065) | Nm=60.3% | 97w/s
+saved eval scores; stopping early

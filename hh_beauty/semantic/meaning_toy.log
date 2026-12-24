@@ -1,0 +1,4 @@
+  toy F: same-class AUC 0.998 | dims 59.6
+  toy S: same-class AUC 0.980 | dims 26.5
+  toy J: same-class AUC 0.979 | dims 53.0
+  toy N: same-class AUC 0.539 | dims 1.0

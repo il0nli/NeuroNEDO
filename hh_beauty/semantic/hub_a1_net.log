@@ -1,0 +1,11 @@
+context strength | toy AUC | cells/word with >=5 spikes: both, word alone, context alone | most spikes by any cell (99th pct of words): word alone, context alone | share of words where context alone gives any cell >1 spike; word alone any cell >3
+0.14 seed 11 | 0.660 | 2.27, 0.00, 0.00 | 4, 4 | 0.11; 0.71
+0.14 seed 12 | 0.661 | 2.18, 0.00, 0.00 | 4, 4 | 0.10; 0.78
+0.16 seed 11 | 0.705 | 2.70, 0.00, 0.04 | 4, 5 | 0.26; 0.71
+0.16 seed 12 | 0.685 | 2.59, 0.00, 0.03 | 4, 5 | 0.25; 0.75
+0.18 seed 11 | 0.788 | 3.16, 0.00, 0.12 | 4, 5 | 0.37; 0.57
+0.18 seed 12 | 0.788 | 3.03, 0.00, 0.13 | 4, 5 | 0.40; 0.54
+0.20 seed 11 | 0.885 | 3.62, 0.00, 0.14 | 4, 5 | 0.59; 0.28
+0.20 seed 12 | 0.878 | 3.41, 0.00, 0.14 | 4, 5 | 0.60; 0.39
+0.24 seed 11 | 0.957 | 4.15, 0.00, 0.17 | 4, 5 | 0.82; 0.08
+0.24 seed 12 | 0.956 | 3.97, 0.00, 0.15 | 4, 5 | 0.84; 0.18

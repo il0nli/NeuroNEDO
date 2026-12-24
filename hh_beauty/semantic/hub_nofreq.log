@@ -1,0 +1,8 @@
+16k seed 20: synapses 0.814, fired 0.740, dims 51, 1.30 Hz, 5.0 burst, busiest 0.12
+16k seed 22: synapses 0.839, fired 0.755, dims 51, 1.30 Hz, 5.0 burst, busiest 0.09
+16k seed 21: synapses 0.831, fired 0.741, dims 48, 1.31 Hz, 5.1 burst, busiest 0.11
+80k seed 21: synapses 0.835, fired 0.811, dims 63, 1.27 Hz, 4.6 burst, busiest 0.14
+80k seed 20: synapses 0.829, fired 0.808, dims 63, 1.27 Hz, 4.5 burst, busiest 0.13
+80k seed 22: synapses 0.825, fired 0.807, dims 64, 1.26 Hz, 4.5 burst, busiest 0.11
+MEAN 16k: synapses 0.828+-0.010, fired 0.745  (with weakening: 0.747 / 0.667)
+MEAN 80k: synapses 0.830+-0.004, fired 0.809  (with weakening: 0.769 / 0.753)

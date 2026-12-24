@@ -1,0 +1,29 @@
+b_16k_s0.npz busiest cell 0.11
+b_16k_s1.npz busiest cell 0.12
+b_16k_s2.npz busiest cell 0.11
+[16k] PART 1 | Kneser-Ney alone PPL 25.84
+  codes                            links T2 | dims | gain on unseen pairs | PPL
+  SPIKING HUB 256 (synapses)       0.678+-0.010 |  83.4 | +0.465 | 24.76
+  SPIKING HUB 256 (cells fired)    0.633+-0.015 |  68.2 | +0.506 | 24.71
+  rate hub 256, left context       0.807+-0.007 |  62.4 | +0.503 | 24.69
+  rate hub 1024, both sides        0.891+-0.011 | 108.3 | +0.646 | 24.33
+  random codes 256                 0.499+-0.009 |  89.6 | +0.432 | 24.79
+  ATL-96 (Exp 24)                  0.743+-0.000 |  48.4 | +0.541 | 24.48
+  exact statistics                 0.956+-0.000 |  87.8 | +0.865 | 23.82
+[16k] PART 2 | Exp 24's evaluation words, its own scoring
+  Exp 24 full                    alone                               T1 33.99% T5 56.58% PPL 27.11
+  Exp 24 full                    + SPIKING HUB 256 (synapses)        T1 34.01% T5 57.52% PPL 26.04 (mix 0.15)
+  Exp 24 full                    + SPIKING HUB 256 (cells fired)     T1 34.16% T5 57.51% PPL 26.32 (mix 0.12)
+  Exp 24 full                    + rate hub 1024, both sides         T1 33.94% T5 57.77% PPL 25.59 (mix 0.21)
+  Exp 24 full                    + ATL-96 (Exp 24)                   T1 34.04% T5 57.94% PPL 25.78 (mix 0.17)
+  Exp 24 full                    + random codes 256                  T1 34.01% T5 57.61% PPL 26.13 (mix 0.14)
+  Exp 24 full                    + plain bigram                      T1 33.13% T5 57.94% PPL 23.80 (mix 0.39)
+  Exp 24 full                    + exact statistics                  T1 33.99% T5 58.04% PPL 24.97 (mix 0.26)
+  Exp 24 without its old hub     alone                               T1 33.54% T5 55.62% PPL 30.24
+  Exp 24 without its old hub     + SPIKING HUB 256 (synapses)        T1 34.01% T5 56.61% PPL 27.91 (mix 0.23)
+  Exp 24 without its old hub     + SPIKING HUB 256 (cells fired)     T1 33.97% T5 56.77% PPL 28.44 (mix 0.19)
+  Exp 24 without its old hub     + rate hub 1024, both sides         T1 33.82% T5 57.14% PPL 27.13 (mix 0.30)
+  Exp 24 without its old hub     + ATL-96 (Exp 24)                   T1 34.29% T5 57.19% PPL 27.52 (mix 0.26)
+  Exp 24 without its old hub     + random codes 256                  T1 33.92% T5 56.50% PPL 28.06 (mix 0.22)
+  Exp 24 without its old hub     + plain bigram                      T1 32.68% T5 57.94% PPL 24.36 (mix 0.46)
+  Exp 24 without its old hub     + exact statistics                  T1 33.64% T5 57.49% PPL 26.22 (mix 0.35)
