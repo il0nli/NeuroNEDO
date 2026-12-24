@@ -1,0 +1,121 @@
+{
+ "args": {
+  "tag": "K_wired_c0.5",
+  "n_train": 300000,
+  "n_val": 20000,
+  "readers": 32,
+  "hidden": 512,
+  "feat": 128,
+  "epochs": 1,
+  "vleak": 350000.0,
+  "lr_mult": 1.0,
+  "eps_pv": 0.04,
+  "fb_mode": "kp",
+  "fb_scale": 0.0,
+  "fb_rate_sd": 0.0,
+  "fb_noise": 0.0,
+  "sleep_every": 0,
+  "sleep_n": 32,
+  "sleep_sig": 0.3,
+  "sleep_eta": 0.0,
+  "sleep_lam": 0.0,
+  "sleep_up": 0.0,
+  "cf": false,
+  "cf_amp": 3.0,
+  "cf_frac": 0.15,
+  "freeze_e": false,
+  "save": false,
+  "seed": 32,
+  "bw_mode": "kp",
+  "const_init": 0.5,
+  "const_wired": true,
+  "birth": false,
+  "bw_scale_b": 0.05,
+  "bw_scale_a": 0.043,
+  "bw_rate_sd": 0.0,
+  "bw_noise": 0.0,
+  "bw_sleep_every": 0,
+  "bw_sleep_n": 64,
+  "bw_sleep_sig": 0.1,
+  "bw_sleep_eta_b": 0.0,
+  "bw_sleep_eta_a": 0.0,
+  "bw_sleep_lam": 0.0,
+  "fb_seed": -1
+ },
+ "total_s": 541.0,
+ "epochs": [
+  {
+   "epoch": 1,
+   "ep_s": 523.7,
+   "wps": 573.1,
+   "p2": {
+    "n_scored": 18626,
+    "n_stories": 125,
+    "top1": 40.1,
+    "top5": 66.52,
+    "nll": 2.8527,
+    "ppl": 17.34,
+    "z0_pct": 5.48,
+    "active_ppl": 11.96,
+    "silent_nll": 9.254,
+    "known_t1": 41.49,
+    "known_ppl": 15.95,
+    "unk_t1": 31.51,
+    "unk_ppl": 28.93,
+    "pron_1v1": 92.1,
+    "pron_bal": 92.1,
+    "pron_cued": 93.1,
+    "pron_uncued": 89.4,
+    "n_pron": 1161,
+    "name_auc": 94.4,
+    "n_name": 539
+   },
+   "align": {
+    "cos_all": 0.9505,
+    "cos_row_mean": 0.9339,
+    "q_rms": 0.06547,
+    "b_rms": 0.07033,
+    "cos_Wb": 0.9486,
+    "cos_Wa": 0.9327
+   }
+  }
+ ],
+ "align_log": [
+  {
+   "cos_all": 0.8938,
+   "cos_row_mean": 0.8173,
+   "q_rms": 0.04254,
+   "b_rms": 0.04875,
+   "cos_Wb": 0.876,
+   "cos_Wa": 0.5322,
+   "step": 2000
+  },
+  {
+   "cos_all": 0.9235,
+   "cos_row_mean": 0.8862,
+   "q_rms": 0.05144,
+   "b_rms": 0.05697,
+   "cos_Wb": 0.916,
+   "cos_Wa": 0.7927,
+   "step": 4000
+  },
+  {
+   "cos_all": 0.9385,
+   "cos_row_mean": 0.913,
+   "q_rms": 0.05816,
+   "b_rms": 0.06329,
+   "cos_Wb": 0.9344,
+   "cos_Wa": 0.8869,
+   "step": 6000
+  },
+  {
+   "cos_all": 0.9467,
+   "cos_row_mean": 0.9276,
+   "q_rms": 0.06288,
+   "b_rms": 0.0678,
+   "cos_Wb": 0.9436,
+   "cos_Wa": 0.9203,
+   "step": 8000
+  }
+ ]
+}

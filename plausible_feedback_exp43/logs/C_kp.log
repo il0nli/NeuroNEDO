@@ -1,0 +1,11 @@
+RUN43P C_kp: {'tag': 'C_kp', 'n_train': 300000, 'n_val': 20000, 'readers': 32, 'hidden': 512, 'feat': 128, 'epochs': 1, 'vleak': 350000.0, 'lr_mult': 1.0, 'eps_pv': 0.04, 'fb_mode': 'kp', 'fb_scale': 0.065, 'fb_rate_sd': 0.0, 'fb_noise': 0.0, 'sleep_every': 0, 'sleep_n': 32, 'sleep_sig': 0.3, 'sleep_eta': 0.0, 'sleep_lam': 0.0, 'sleep_up': 0.0, 'cf': False, 'cf_amp': 3.0, 'cf_frac': 0.15, 'freeze_e': False, 'save': False}
+  start alignment: {'cos_all': 0.0, 'cos_row_mean': 0.0, 'q_rms': 0.0, 'b_rms': 0.06489}
+    [align] step 2000: {'cos_all': 0.5844, 'cos_row_mean': 0.5145, 'q_rms': 0.04462, 'b_rms': 0.07992, 'step': 2000}
+    [BAC-Q6-HH] 64,000/303,936 words (1,712 w/s, 37.4s)
+    [align] step 4000: {'cos_all': 0.6526, 'cos_row_mean': 0.6018, 'q_rms': 0.05289, 'b_rms': 0.08555, 'step': 4000}
+    [BAC-Q6-HH] 128,000/303,936 words (1,742 w/s, 73.5s)
+    [align] step 6000: {'cos_all': 0.6936, 'cos_row_mean': 0.6488, 'q_rms': 0.05885, 'b_rms': 0.08994, 'step': 6000}
+    [BAC-Q6-HH] 192,000/303,936 words (1,756 w/s, 109.3s)
+    [align] step 8000: {'cos_all': 0.7192, 'cos_row_mean': 0.6799, 'q_rms': 0.0629, 'b_rms': 0.0932, 'step': 8000}
+    [BAC-Q6-HH] 256,000/303,936 words (1,769 w/s, 144.7s)
+  [ep 1] 1,757 w/s | P2 PPL=17.04 T1=40.35% Pron=91.9 Name=94.2 | align {'cos_all': 0.7323, 'cos_row_mean': 0.6947, 'q_rms': 0.06509, 'b_rms': 0.09506}

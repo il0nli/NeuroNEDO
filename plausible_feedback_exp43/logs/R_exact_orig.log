@@ -1,0 +1,19 @@
+=====================================================================================================================================================================
+EXP 43: LARKUM BAC-FIRING 2-COMP HH + HEBBIAN INDUCTION + 64-CELL Q6 L5 (V=1024, H=512, 300,000 x 1ep -> Val 20,000)
+=====================================================================================================================================================================
+  MKN-3       : T1=36.74% T5=63.00% PPL=20.15 | Pron= 58.3% Name=79.1%
+  MKN-3+Cache : T1=37.28% T5=64.37% PPL=18.30 | Pron= 67.7% Name=93.6%
+  GPT-2 refs  : 6L-384d (1ep=12.76, 5ep=7.20) | 4L-256d (1ep=10.50, 6ep=6.36)
+
+  Training BACQ6HHCortex (69,632 literal continuous dt=0.10 ms HH neurons/reader, P=32)...
+    [BAC-Q6-HH] 64,000/303,936 words (1,813 w/s, 35.3s)
+    [BAC-Q6-HH] 128,000/303,936 words (1,809 w/s, 70.8s)
+    [BAC-Q6-HH] 192,000/303,936 words (1,808 w/s, 106.2s)
+    [BAC-Q6-HH] 256,000/303,936 words (1,814 w/s, 141.1s)
+
+  [Epoch 1/1 | 1,795 w/s (167.2s) | inv={'max_q_bq_diff': 0.0, 'min_synapse': 0.0}]
+    P2_HH ALONE        : T1=39.45% T5=66.29% PPL=17.67 (act=11.82 Z0= 6.0% sil=9.21) | Pron= 91.8% Name=93.7% | ΔCache=-0.0353 p=0.997
+    Two-Pool (al=0.65) : T1=41.29% T5=68.42% PPL=15.41 | Pron= 90.7% Name=93.3% | ΔMKN3=-0.2686 p=1.000 | ΔCache=-0.1722 p=1.000
+    Prec-2P  (K=180.0) : T1=40.93% T5=68.40% PPL=15.38 | Pron= 90.9% Name=93.6% | ΔCache=-0.1737 p=1.000
+
+Saved checkpoint -> results/exp43_bac_q6_R_exact_orig.npz and results -> results/exp43_bac_q6_R_exact_orig.json

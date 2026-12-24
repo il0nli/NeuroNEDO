@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calcium plasticity rules</title>
+<meta name="claude:search" content="A reference page that explains a calcium-controlled synaptic plasticity model rule by rule and parameter by parameter. It shows where each firing order lands on a calcium scale with depression and potentiation bands, a flow diagram from glutamate and NMDA factor to calcium, enzymes and weight, and tables of every constant. It also covers the network version of the rule and lab-protocol test results. Similar to a model methods section or parameter sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#e9ecee);--panel:light-dark(#d5dbe0,#22272b);--mute:light-dark(#4f5a63,#a5afb7);--line:light-dark(#b9c2c9,#3a4248);--red:#e8251a;--dep:light-dark(#3f4c57,#8fa1ae);--none:light-dark(#eef1f3,#1d2125)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3vw,32px);margin-top:.2em}h3{font-size:19px;margin-top:1.4em}
+p{max-width:70ch;margin:.4em 0 .8em}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.panel{background:var(--panel)}
+.lead{font-size:18px;max-width:62ch}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px;white-space:nowrap}
+nav a{color:var(--ink);text-decoration:none;border-bottom:2px solid transparent;padding:6px 0}nav a:hover,nav a:focus-visible{border-color:var(--red);outline:none}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:.92em}
+.eq{display:block;font-family:"Inter Tight",Inter,sans-serif;font-size:17px;background:var(--none);border-left:3px solid var(--red);padding:10px 14px;margin:.6em 0 1em;max-width:70ch;overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin:.6em 0 1.4em;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td.v{font-weight:600;white-space:nowrap}
+.src{font-size:13px;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:10px;background:var(--none);border:1px solid var(--line)}
+.tag.cal{border-color:var(--red)}
+figure{margin:0}figcaption{font-size:14px;color:var(--mute);margin-top:6px;max-width:80ch}
+svg{display:block;width:100%;height:auto}
+svg text{fill:currentColor;font-family:Inter,sans-serif}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.res{display:grid;gap:6px;margin:.6em 0 1.2em}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:15px}
+.bar{height:16px;background:var(--none);position:relative}.bar i{position:absolute;top:0;bottom:0}
+.ok{color:var(--ink)}.no{color:var(--red);font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.row{grid-template-columns:minmax(0,1fr) 4.5em}.row .bar{grid-column:1/-1;order:3}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band panel">
+<div class="wrap">
+<h1>Calcium plasticity rules</h1>
+<p class="lead">How calcium decides whether a synapse strengthens or weakens. The timing logic is built from physical parts, never set by hand: glutamate stays bound for about 70 ms, while the voltage-driven NMDA factor relaxes in about 15 ms. Pre-then-post therefore lands high (potentiation), post-then-pre lands in the middle (depression), and either alone lands low (no change).</p>
+<figure>
+<svg id="ladder" viewBox="0 0 960 250" role="img" aria-label="Calcium axis from 0 to 0.5 with three bands: no change below 0.173, depression from 0.173 to 0.352, potentiation above 0.352. Measured peaks: post alone 0.084, pre alone 0.157, post then pre 0.304, pre then post 0.400.">
+<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="var(--panel)"/><line x1="0" y1="0" x2="0" y2="8" stroke="var(--dep)" stroke-width="3"/></pattern></defs>
+<g id="lad"></g>
+</svg>
+<figcaption>Peak calcium in the single-synapse model for each firing order (measured, no thresholds involved), and the two thresholds placed relative to those levels. Higher up the axis means more calcium.</figcaption>
+</figure>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#flow">The chain</a><a href="#syn">Single synapse</a><a href="#tbl">Every parameter</a><a href="#net">Network version</a><a href="#res">Results and audit</a><a href="#open">Open choices</a>
+</nav>
+
+<section class="band" id="flow">
+<div class="wrap">
+<h2>The chain, from a spike to a weight change</h2>
+<p>Each box is a quantity the synapse or cell actually holds. Each arrow is one rule from the tables below.</p>
+<figure class="scroll">
+<svg viewBox="0 0 1100 300" role="img" aria-label="Flow: presynaptic spike releases glutamate; postsynaptic voltage sets the NMDA factor; calcium influx equals glutamate times NMDA factor; calcium drives a fast high-threshold kinase and a slow low-threshold phosphatase; both saturate and slowly inactivate; their balance changes the weight." style="min-width:760px">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>
+<g font-size="13">
+<rect x="10" y="30" width="170" height="70" rx="6" fill="var(--panel)"/><text x="95" y="58" text-anchor="middle" font-weight="600">Presynaptic spike</text><text x="95" y="80" text-anchor="middle">releases transmitter</text>
+<rect x="10" y="190" width="170" height="70" rx="6" fill="var(--panel)"/><text x="95" y="218" text-anchor="middle" font-weight="600">Postsynaptic voltage</text><text x="95" y="240" text-anchor="middle">its compartment's Vm</text>
+<rect x="250" y="30" width="180" height="70" rx="6" fill="var(--none)" stroke="var(--line)"/><text x="340" y="58" text-anchor="middle" font-weight="600">Glutamate bound  g</text><text x="340" y="80" text-anchor="middle">unbinds over ~70 ms</text>
+<rect x="250" y="190" width="180" height="70" rx="6" fill="var(--none)" stroke="var(--line)"/><text x="340" y="218" text-anchor="middle" font-weight="600">NMDA factor  N</text><text x="340" y="240" text-anchor="middle">rise 1 ms, relax 15 ms</text>
+<rect x="500" y="105" width="170" height="80" rx="6" fill="var(--red)"/><text x="585" y="138" text-anchor="middle" font-weight="600" fill="#fff" style="fill:#fff">Calcium  Ca</text><text x="585" y="160" text-anchor="middle" style="fill:#fff">influx g × N, drains 25 ms</text>
+<rect x="740" y="30" width="170" height="70" rx="6" fill="var(--none)" stroke="var(--line)"/><text x="825" y="58" text-anchor="middle" font-weight="600">Kinase  K</text><text x="825" y="80" text-anchor="middle">high Ca, fast</text>
+<rect x="740" y="190" width="170" height="70" rx="6" fill="var(--none)" stroke="var(--line)"/><text x="825" y="218" text-anchor="middle" font-weight="600">Phosphatase  C</text><text x="825" y="240" text-anchor="middle">middle Ca, slow</text>
+<rect x="970" y="105" width="120" height="80" rx="6" fill="var(--panel)"/><text x="1030" y="138" text-anchor="middle" font-weight="600">Weight  w</text><text x="1030" y="160" text-anchor="middle">2K − g_d·C</text>
+<g stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#ar)">
+<line x1="180" y1="65" x2="248" y2="65"/><line x1="180" y1="225" x2="248" y2="225"/>
+<path d="M430 65 C470 65 470 130 498 135"/><path d="M430 225 C470 225 470 160 498 155"/>
+<path d="M670 130 C705 120 705 65 738 65"/><path d="M670 160 C705 170 705 225 738 225"/>
+<path d="M910 65 C945 65 945 130 968 135"/><path d="M910 225 C945 225 945 160 968 155"/>
+<path d="M340 190 C340 150 120 140 95 100" stroke-dasharray="4 4"/>
+</g>
+<text x="214" y="55" text-anchor="middle">binds</text><text x="214" y="215" text-anchor="middle">unblocks</text>
+<text x="470" y="98" text-anchor="middle">×</text>
+<text x="705" y="88" text-anchor="middle">above θp</text><text x="705" y="212" text-anchor="middle">above θd</text>
+<text x="945" y="88" text-anchor="middle">+</text><text x="945" y="212" text-anchor="middle">−</text>
+<text x="210" y="150" text-anchor="middle" font-size="12">NMDA current also depolarises</text>
+</g>
+</svg>
+</figure>
+<p>In the single-synapse model this chain is a synapse's own. In the network version, glutamate is per input, the NMDA factor is per compartment, and calcium is <strong>one value per cell, shared by all of its synapses</strong>. There, a synapse's own contribution is the only per-synapse quantity.</p>
+</div>
+</section>
+
+<section class="band panel" id="syn">
+<div class="wrap">
+<h2>Single synapse: the rules in order</h2>
+<div class="grid2">
+<div>
+<h3>1. Glutamate, set by presynaptic spikes</h3>
+<span class="eq">on each pre spike: g ← g + r·(1 − g),  r = 0.5·(1 + 1.5·P)<br>every step: g ← g·e<sup>−dt/70 ms</sup></span>
+<p>The (1 − g) factor means receptors fill up: increases diminish as they saturate. P is residual presynaptic calcium (rule 7, PTP).</p>
+<h3>2. NMDA factor, set by the compartment's voltage</h3>
+<span class="eq">target B(V) = 1 / (1 + (1/3.57)·e<sup>−0.062·V</sup>)   (Mg²⁺ block, 1 mM)<br>N moves toward B with τ = 1 ms if rising, 15 ms if falling</span>
+<p>At rest (−70 mV) B ≈ 0.044. During a spike (+30 mV) B ≈ 0.85. The slow fall is what lets a spike's influence linger for about 15 ms.</p>
+<h3>3. Calcium</h3>
+<span class="eq">influx = 0.25·g·N + 0.002·max(0, V + 20)<br>Ca ← Ca + dt·influx·(1 − Ca) − dt·Ca / 25 ms</span>
+<p>NMDA calcium needs glutamate and unblock at once. A small extra amount enters through voltage-gated channels during spikes, about half the synaptic amount. Calcium drains with a 25 ms time constant, and (1 − Ca) makes each increase smaller as it fills.</p>
+</div>
+<div>
+<h3>4. Two thresholds, one pair</h3>
+<span class="eq">θd = 0.173   (1.1 × the highest lone-input calcium)<br>θp = 0.352   (midway between post→pre and pre→post)</span>
+<p>Below θd nothing happens. Between θd and θp only the depressing enzyme is switched on. Above θp both are on, and the potentiating one wins (2 : 1).</p>
+<h3>5. Enzymes: saturate, then slowly fade</h3>
+<span class="eq">dK/dt = 0.1/ms·[Ca &gt; θp]·(1 − K) − K / 60 s<br>dC/dt = 0.004/ms·[Ca &gt; θd]·(1 − C) − C / 60 s<br>effect: K·(1 − X<sub>K</sub>), C·(1 − X<sub>C</sub>);  dX/dt = (enzyme − X) / 120 s</span>
+<p>The kinase switches on 25× faster than the phosphatase. A brief pass through the middle band barely moves C, while a short high-calcium burst switches K on strongly. Each saturates at 1. X is slow inactivation: an enzyme kept on loses its effect over minutes.</p>
+<h3>6. Weight</h3>
+<span class="eq">current: dw/dt = 2·10⁻⁶·(2·K<sub>eff</sub>·(3 − w) − C<sub>eff</sub>·(w − 0))<br>being changed to: dw/dt = 4·10⁻⁶·(2·K<sub>eff</sub> − g<sub>d</sub>·C<sub>eff</sub>), w clipped to [0, 3]</span>
+<p>The audit showed the first form drags any synapse toward w ≈ 2 whenever there is calcium activity at all. The second, additive form stops at hard limits. g<sub>d</sub> is set so random firing depresses slowly (see Open choices).</p>
+<h3>7. PTP, presynaptic and separate</h3>
+<span class="eq">each pre spike: P ← P + 0.02·(1 − P);  P decays over 20 s;  release × (1 + 1.5·P)</span>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="tbl">
+<div class="wrap">
+<h2>Every parameter, single-synapse model</h2>
+<p><span class="tag">set</span> chosen value · <span class="tag">lit</span> from a measurement or published model · <span class="tag cal">fit</span> placed from this model's own measured calcium</p>
+<div id="ptable"></div>
+</div>
+</section>
+
+<section class="band panel" id="net">
+<div class="wrap">
+<h2>Network version: what lives where</h2>
+<p>The network runs each word as two 30 ms windows of the same ongoing HH cells: prediction, then feedback after the real next word arrives. The calcium rule replaces learning only on the input → hidden synapses. The readout, word features, recurrence and story synapses keep the echo rule. Calcium is computed in time bins of 2 ms, or one bin per window, and glutamate, NMDA factor and calcium carry over from word to word.</p>
+<div id="ntable"></div>
+<h3>The network rule in four lines</h3>
+<span class="eq">g<sub>k</sub> (per input):  g ← g·e<sup>−dt/70</sup> + (1 − e<sup>−0.5·|u<sub>k</sub>|·dt</sup>)·(1 − g·e<sup>−dt/70</sup>)<br>
+N<sub>c</sub> (per compartment):  B = 0.05 + 0.95·min(1, spikes in bin / (units·dt·0.15));  N ← max(N·e<sup>−dt/15</sup>, B)<br>
+Ca<sub>i</sub> (per cell):  influx = κ·[N<sub>b</sub>·Σ<sub>k</sub>(|Wb<sub>ik</sub>|+0.01)g<sub>k</sub> + N<sub>a</sub>·Σ<sub>k</sub>(|Wa<sub>ik</sub>|+0.01)g<sub>k</sub> + 10·N<sub>site</sub>·Σ<sub>j</sub>|B<sub>ji</sub>|·f<sub>i</sub>];  Ca ← Ca·e<sup>−dt/25</sup> + (1 − Ca·e<sup>−dt/25</sup>)(1 − e<sup>−influx·dt</sup>)<br>
+Δw<sub>ik</sub> (per synapse):  η·dt·(|w<sub>ik</sub>|+0.01)·Σ<sub>t</sub> Ω(Ca<sub>i</sub>)·N<sub>c</sub>·g<sub>k</sub>·sign(u<sub>k</sub>)</span>
+<div class="grid2">
+<figure><svg id="omega" viewBox="0 0 460 220" role="img" aria-label="Network Omega: zero below the depression threshold, a negative dip between the thresholds, rising positive above the potentiation threshold, capped at 2."></svg>
+<figcaption>Network Ω (graded, BCM-shaped): zero below θd, negative between θd and θp (deepest in the middle), positive above θp, capped at +2. Both thresholds are the same fixed pair for every cell.</figcaption></figure>
+<div>
+<h3>Where feedback lands (the arms)</h3>
+<table class="stack"><thead><tr><th>Arm</th><th>Feedback current goes to</th><th>Feedback calcium uses N of</th></tr></thead><tbody id="arms"></tbody></table>
+<p class="src">Feedback synapses are ordinary synapses with a 10× higher maximum NMDA factor. They are driven by the output neurons' actual firing: in window 1 the predicted probability p, and in window 2 p + err after the real word arrives, which is about 1 for that word and 0 for the rest. No neuron carries "error"; it is only the change between windows.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="res">
+<div class="wrap">
+<h2>Results so far</h2>
+<h3>Single synapse: lab protocols (current soft-bound version)</h3>
+<div class="res" id="prot"></div>
+<p class="src">LTD needs the cell held mildly depolarised (+0.3 µA/cm²). Plain 1 Hz stimulation gives 0%, because a single pulse either stays below the cell's firing threshold or fires it, and so skips the middle band.</p>
+<h3>Audit</h3>
+<table class="stack"><thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead><tbody id="audit"></tbody></table>
+<h3>Network calcium rule, 16k-word smoke tests</h3>
+<table class="stack"><thead><tr><th>Version</th><th>Lines up with error</th><th>Lines up with Hebbian</th><th>Perplexity</th></tr></thead><tbody id="smoke"></tbody></table>
+<p class="src">"Lines up with" is the cosine between the calcium rule's weight change and (a) the error-gradient direction or (b) the plain Hebbian direction (cell activity × input). For scale, the echo rule reaches about 50 perplexity at 20k words. 300k-word runs for the soma, compartment and apical arms are in progress.</p>
+</div>
+</section>
+
+<section class="band panel" id="open">
+<div class="wrap">
+<h2>Open choices, each yours to change</h2>
+<div id="open-list"></div>
+</div>
+</section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---- calcium ladder ---- */
+{const g=document.getElementById('lad'),W=960,L=40,R=920,max=0.5,x=v=>L+(R-L)*v/max,td=0.173,tp=0.352;
+let s=`<rect x="${L}" y="70" width="${x(td)-L}" height="60" fill="var(--none)" stroke="var(--line)"/>
+<rect x="${x(td)}" y="70" width="${x(tp)-x(td)}" height="60" fill="url(#hatch)"/>
+<rect x="${x(tp)}" y="70" width="${R-x(tp)}" height="60" fill="var(--red)" opacity=".9"/>
+<text x="${(L+x(td))/2}" y="105" text-anchor="middle" font-size="15" font-weight="600">no change</text>
+<text x="${(x(td)+x(tp))/2}" y="105" text-anchor="middle" font-size="15" font-weight="600" style="paint-order:stroke;stroke:var(--panel);stroke-width:4px">depression</text>
+<text x="${(x(tp)+R)/2}" y="105" text-anchor="middle" font-size="15" font-weight="600" style="fill:#fff">potentiation</text>`;
+for(const [v,l] of [[td,'θd 0.173'],[tp,'θp 0.352']])s+=`<line x1="${x(v)}" x2="${x(v)}" y1="60" y2="140" stroke="currentColor" stroke-width="2"/><text x="${x(v)}" y="54" text-anchor="middle" font-size="13" font-weight="600">${l}</text>`;
+const pts=[[0.084,'post alone',0],[0.157,'pre alone',1],[0.304,'post then pre (−10 ms)',0],[0.400,'pre then post (+10 ms)',1]];
+for(const [v,l,k] of pts){const y=k?205:180;s+=`<line x1="${x(v)}" x2="${x(v)}" y1="130" y2="${y-14}" stroke="currentColor" stroke-dasharray="3 3"/><circle cx="${x(v)}" cy="130" r="6" fill="currentColor"/><text x="${x(v)}" y="${y}" text-anchor="middle" font-size="13">${esc(l)}  ${v.toFixed(3)}</text>`}
+for(const v of [0,0.1,0.2,0.3,0.4,0.5])s+=`<text x="${x(v)}" y="243" text-anchor="middle" font-size="12" style="fill:var(--mute)">${v}</text>`;
+s+=`<text x="${L}" y="22" font-size="13" style="fill:var(--mute)">peak calcium (0 = none, 1 = saturated)</text>`;
+g.innerHTML=s;}
+/* ---- parameter table ---- */
+const P=[
+['Hodgkin-Huxley cell','gNa 50, gK 5, gM 0.07, gL 0.10 mS/cm²; ENa +50, EK −90, EL −70 mV; VT −55 mV; C 1 µF/cm²','The postsynaptic compartment, the model\'s own pyramidal cell','lit'],
+['Time step','0.025 ms (fast part), 0.25 ms (enzymes)','Halving it changes calcium peaks by < 0.001','set'],
+['Glutamate release per spike','0.5 × (1 + 1.5·P)','How much glutamate binds per pre spike, boosted by residual presynaptic calcium P','set'],
+['Glutamate unbinding','τ = 70 ms','How long a pre spike keeps NMDA receptors primed. It is the reason pre-then-post wins','lit'],
+['AMPA current','0.25 × stim × w × release, τ = 5 ms','Fast depolarising EPSP. w (the synaptic weight) scales it','set'],
+['NMDA current','0.05 × stim × g × N × (0 − V)','NMDA channels also depolarise the cell (positive feedback)','set'],
+['Mg²⁺ block','B(V) = 1 / (1 + e^(−0.062V) / 3.57), Mg 1 mM','Fraction of NMDA channels unblocked at voltage V (Jahr & Stevens 1990)','lit'],
+['NMDA factor rise / relax','1 ms / 15 ms','N follows B fast upward and slowly downward; its 15 ms tail is shorter than glutamate\'s 70 ms','set'],
+['NMDA calcium influx','0.25 × g × N per ms','The synaptic calcium source; needs both glutamate and unblock','set'],
+['Spike calcium (VGCC)','0.002 × max(0, V + 20) per ms','Calcium through voltage-gated channels during spikes, about half the synaptic amount (Koester & Sakmann 1998)','lit'],
+['Calcium saturation','increase × (1 − Ca)','Each increase gets smaller as calcium fills (buffers, self-inactivation)','set'],
+['Calcium drain','τ = 25 ms','Pumps and buffers clear calcium','lit'],
+['Depression threshold θd','0.173','1.1 × the highest lone-input calcium (pre alone 0.157)','fit'],
+['Potentiation threshold θp','0.352','Midway between post→pre (0.304) and pre→post (0.400)','fit'],
+['Threshold sharpness','width 0.005 × θd, with Ω(0) set to exactly 0','Effectively on/off steps','set'],
+['Kinase on-rate / memory','0.1 per ms above θp / τ 60 s','Fast, high-threshold, potentiating (CaMKII-like; ~1 min activity: Lee et al. 2009)','lit'],
+['Phosphatase on-rate / memory','0.004 per ms above θd / τ 60 s','Slow, lower-threshold, depressing (calcineurin-like), active at high calcium too','set'],
+['Enzyme saturation','activity ≤ 1 via (1 − K), (1 − C)','A process cannot exceed full activation','set'],
+['Slow inactivation','τ 120 s; effect = activity × (1 − X)','An enzyme kept on fades over minutes: saturate, then diminish','set'],
+['Potentiation : depression','2 : 1','Kinase twice as strong as phosphatase (Graupner & Brunel 2012 use about 2.2)','lit'],
+['Weight limits','0 to 3 (starts at 1)','Floor and ceiling','set'],
+['Learning rate','2·10⁻⁶ per ms (soft-bound form)','Size of weight change per unit enzyme effect','set'],
+['Depression strength g_d (additive form)','pending: balance × 1.2','Set so random, uncorrelated firing depresses slowly; calibration running','fit'],
+['Residual presynaptic calcium (PTP)','+0.02 × (1 − P) per spike, τ 20 s, gain 1.5','Short-lived release boost after a tetanus, separate from LTP','set'],
+['Stimulation strength','1.0 (one fibre); LTD pairing hold +0.3 µA/cm²','Protocol settings, as in slice experiments','set']];
+document.getElementById('ptable').innerHTML=`<table class="stack"><thead><tr><th>Parameter</th><th>Value</th><th>What it does</th><th>Origin</th></tr></thead><tbody>${P.map(r=>`<tr><td>${esc(r[0])}</td><td class="v">${esc(r[1])}</td><td>${esc(r[2])}</td><td><span class="tag ${r[3]==='fit'?'cal':''}">${r[3]}</span></td></tr>`).join('')}</tbody></table>`;
+/* ---- network table ---- */
+const N=[
+['Time resolution','2 ms bins (20 HH steps) or one bin per 30 ms window','Two windows per word (prediction, feedback)','per word'],
+['Glutamate g','bind ∝ |input activity| × dt, unbind τ 70 ms','Shared by all synapses from that input','per input'],
+['NMDA factor N','from the compartment\'s spikes in each bin; floor 0.05; relax 15 ms','Basal uses its "on" units, apical its 4 units; full unblock at ~150 Hz','per compartment'],
+['Calcium Ca','one value, fed by every synapse\'s contribution; drain 25 ms; (1 − Ca) saturation','Shared by all synapses of the cell','per cell'],
+['Synapse contribution','(|w| + 0.01) × g × N','Stronger synapses carry more receptors; 0.01 lets silent synapses still count','per synapse'],
+['Influx scale κ','0.001','At 0.05 calcium saturated near 1 in every cell','set'],
+['Feedback synapses','ordinary synapses, max NMDA factor × 10','Driven by output-neuron firing through the feedback weights B; spontaneous release 0.6','set'],
+['Feedback drive scaling','each cell\'s running RMS → 0.45','Keeps feedback in the same range as the echo','set'],
+['Thresholds θd, θp','2nd percentile and median of calcium over the first 200 words (this rule\'s learning paused)','One fixed pair for every cell; zero-error calcium sits at θp','fit'],
+['Ω (network)','0 below θd; (Ca−θd)(Ca−θp)/(θp−θd)² above, capped +2','Graded, so the size of the deviation matters','set'],
+['Weight change','η 2·10⁻³ × dt × contribution × Ω(Ca) × sign(input)','Sign picks which half of the excitatory/inhibitory pair is active','set'],
+['Not yet in the network','enzymes, inactivation, additive balance','Ω acts on the weight directly here','—']];
+document.getElementById('ntable').innerHTML=`<table class="stack"><thead><tr><th>Quantity</th><th>Rule / value</th><th>Note</th><th>Lives</th></tr></thead><tbody>${N.map(r=>`<tr><td>${esc(r[0])}</td><td class="v" style="white-space:normal">${esc(r[1])}</td><td>${esc(r[2])}</td><td><span class="tag">${esc(r[3])}</span></td></tr>`).join('')}</tbody></table>`;
+document.getElementById('arms').innerHTML=[['Soma','both compartments, ungated','the larger of basal and apical N'],['Each compartment','basal gated by apical activity, apical gated by basal','basal N'],['Apical only','apical tuft, gated by basal activity','apical N']].map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+/* ---- omega chart ---- */
+{const svg=document.getElementById('omega'),L=40,R=440,T=20,B=190,td=0.4,tp=0.7,x=v=>L+(R-L)*v,y=o=>T+(B-T)*(1-(o+1)/3);
+let d='';for(let i=0;i<=200;i++){const c=i/200,o=c<=td?0:Math.min(2,(c-td)*(c-tp)/((tp-td)**2));d+=(i?'L':'M')+x(c).toFixed(1)+' '+y(o).toFixed(1)}
+let s=`<line x1="${L}" x2="${R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/><path d="${d}" fill="none" stroke="var(--red)" stroke-width="3"/>`;
+for(const [v,l] of [[td,'θd'],[tp,'θp']])s+=`<line x1="${x(v)}" x2="${x(v)}" y1="${T}" y2="${B}" stroke="currentColor" stroke-dasharray="3 3"/><text x="${x(v)}" y="${B+20}" text-anchor="middle" font-size="13" font-weight="600">${l}</text>`;
+s+=`<text x="${L-6}" y="${y(0)+4}" text-anchor="end" font-size="12">0</text><text x="${L-6}" y="${y(2)+4}" text-anchor="end" font-size="12">+2</text><text x="${L-6}" y="${y(-1)+4}" text-anchor="end" font-size="12">−1</text><text x="${R}" y="${B+20}" text-anchor="end" font-size="12" style="fill:var(--mute)">cell calcium →</text>`;
+svg.innerHTML=s;}
+/* ---- protocol results ---- */
+const PR=[['STDP pre→post (+5…+30 ms)',34,'✓'],['STDP post→pre (−10/−20 ms)',-12,'✓'],['STDP controls (pre or post alone)',0,'✓'],['LTP, 100 Hz × 1 s',18,'✓'],['LTP with NMDA blocked',-5,'✓'],['LTD, 1 Hz × 900, mild depolarisation',-37,'✓'],['LTD, plain 1 Hz × 900',0,'✗'],['PTP at 5 s (NMDA blocked)',96,'✓']];
+document.getElementById('prot').innerHTML=PR.map(([l,v,ok])=>{const w=Math.min(50,Math.abs(v)/2);return `<div class="row"><span>${esc(l)}</span><div class="bar"><i style="left:${v<0?50-w:50}%;width:${w}%;background:${v<0?'var(--dep)':'var(--red)'}"></i><i style="left:50%;width:1px;background:var(--ink)"></i></div><span class="${ok==='✓'?'ok':'no'}">${v>0?'+':''}${v}% ${ok}</span></div>`}).join('');
+document.getElementById('audit').innerHTML=[['Time step halved','calcium peaks identical to 3 decimals','fine'],['Runaway (300 pairings)','settles near 2, no explosion','fine'],['Silent synapse (w = 0)','pairing raises it to 0.66','fine'],['Enzyme recovery after 10 min','returns to 0.59, LTP works again','fine'],['Thresholds ±15%','STDP signs flip','fragile'],['5 min random firing (2–10 Hz)','weight +48% at every rate','fixing'],['Postsynaptic rate dependence','none','fixing']].map(r=>`<tr>${r.map((c,i)=>`<td${i===2&&c!=='fine'?' class="no"':''}>${esc(c)}</td>`).join('')}</tr>`).join('');
+document.getElementById('smoke').innerHTML=[['Feedback only nudges voltage','≈ 0.00','0.12','116–126'],['High-NMDA feedback, soma','+0.32','0.43','129'],['High-NMDA feedback, each compartment','+0.31','0.49','131'],['High-NMDA feedback, apical only','+0.11','0.49','130']].map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+/* ---- open choices ---- */
+document.getElementById('open-list').innerHTML=[
+['Where the thresholds sit','Placed relative to this model\'s own calcium levels (lone input, post→pre, pre→post in the single synapse; calibration quantiles in the network). The firing-order ordering comes from the mechanism, but the cut-points are placed, and ±15% flips STDP signs.'],
+['Random firing should depress','Depression strength set to 1.2× the zero-drift balance, so uncorrelated inputs fade and correlated ones survive (competition, as in Song, Miller & Abbott 2000). The calibration is running.'],
+['Additive vs soft-bound weight change','Soft bounds pulled every active synapse toward w ≈ 2. The additive form with hard limits is being tested.'],
+['Network calcium is near saturation','Mean around 0.94, so the potentiation band is thin. A lower influx scale would give error more room.'],
+['Enzymes not yet in the network','The network applies Ω directly. Adding the two enzymes with saturation and inactivation per synapse is the next step once the 300k runs show which feedback site works best.'],
+['Sign of inhibitory inputs','Inputs are signed rates; the sign picks which half of each excitatory/inhibitory pair changes. A fully spiking input layer would replace this.']].map(([h,t])=>`<h3>${esc(h)}</h3><p>${esc(t)}</p>`).join('');
+}
+</script>
+</body>
+</html>

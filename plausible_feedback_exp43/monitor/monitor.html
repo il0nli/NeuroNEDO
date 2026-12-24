@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>plausible43 · training monitor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- WHAT THIS IS, IN PLAIN WORDS
+     A live view of every run of "Exp 43 with plausible feedback". One card per run: how far along it is, its speed and
+     time left, the validation score after each epoch next to the exact-copy reference, the per-word online score
+     (each word scored before the model learns from it), and how well the feedback synapses line up with the forward
+     ones. Refreshes every 10 s. Read-only. -->
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f6f6f4; --surface-1: #ffffff; --border: #e3e3e0; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --text-tertiary: #8d8d8d;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --good: #0aac23; --bad: #dc3c3d; --warn: #b77b00;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111; --surface-1: #191919; --border: #2c2c2c; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --text-tertiary: #767676;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+.viz-root { background: var(--surface-0); color: var(--text-primary); min-height: 100vh; padding: 18px 22px 40px; }
+header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }
+h1 { font-size: 18px; font-weight: 600; margin: 0; }
+h2 { font-size: 12px; font-weight: 600; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); }
+.muted { color: var(--text-secondary); } .tiny { font-size: 11px; color: var(--text-tertiary); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 12px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px 10px; }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.name { font-weight: 600; font-size: 14px; }
+.nums { display: flex; gap: 18px; margin: 8px 0 4px; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+.nums div { font-size: 11px; color: var(--text-secondary); } .nums b { display: block; font-size: 18px; color: var(--text-primary); font-weight: 600; }
+.prog { height: 6px; background: var(--grid); border-radius: 3px; overflow: hidden; margin: 6px 0 8px; } .prog i { display: block; height: 100%; background: var(--s1); border-radius: 3px; transition: width .6s; }
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ct { font-size: 11px; color: var(--text-secondary); margin-bottom: 2px; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--text-tertiary); font-size: 9px; font-variant-numeric: tabular-nums; }
+svg text.lab { font-size: 10px; fill: var(--text-secondary); }
+.badge { font-size: 11px; display: inline-flex; gap: 5px; align-items: center; font-weight: 600; } .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.running { color: var(--s1); } .done { color: var(--good); } .failed { color: var(--bad); } .stopped { color: var(--warn); }
+.pass { color: var(--good); } .fail { color: var(--bad); }
+table { border-collapse: collapse; width: 100%; background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+th, td { padding: 5px 10px; text-align: right; font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { color: var(--text-secondary); font-size: 11px; font-weight: 600; } td.l, th.l { text-align: left; }
+.empty { padding: 22px; text-align: center; color: var(--text-secondary); background: var(--surface-1); border: 1px dashed var(--border); border-radius: 10px; }
+#tip { position: fixed; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 11px; display: none; font-variant-numeric: tabular-nums; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <header><h1>Training monitor</h1><span class="muted">Exp 43 with plausible feedback</span><span class="tiny" id="sync"></span></header>
+  <div class="tiny">Online perplexity = each training word scored before the model learns from it (lower is better; tracks learning, not the same as validation).
+    Validation = score on the held-out 20k words after each epoch (orange dots; dashed = pass bar). Alignment = how closely the feedback synapses point the same way as the forward ones (1 = exact copy).</div>
+  <h2>Running and recent</h2>
+  <div class="grid" id="cards"></div>
+  <h2>All runs</h2>
+  <div id="table"></div>
+</div>
+<div id="tip"></div>
+<script>
+const $ = s => document.querySelector(s);
+const fmtMin = m => m >= 60 ? `${Math.floor(m / 60)}h ${String(Math.round(m % 60)).padStart(2, "0")}m` : `${Math.round(m)}m`;
+const fmtW = w => w >= 1e6 ? (w / 1e6).toFixed(2) + "M" : w >= 1e3 ? Math.round(w / 1e3) + "k" : String(w);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function chart({ w = 250, h = 130, xMax, yLog = false, yMin, yMax, series, dots = [], hline, yTicks, xLabel }) {
+  const L = 34, R = 46, T = 8, B = 18, W = w - L - R, H = h - T - B;
+  const ty = yLog ? v => Math.log(v) : v => v;
+  const y0 = ty(yMin), y1 = ty(yMax);
+  const X = x => L + (xMax > 0 ? x / xMax : 0) * W;
+  const Y = v => T + H - (ty(Math.min(Math.max(v, yMin), yMax)) - y0) / (y1 - y0 || 1) * H;
+  let s = `<svg viewBox="0 0 ${w} ${h}" role="img">`;
+  for (const t of yTicks) s += `<line x1="${L}" x2="${L + W}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${L - 4}" y="${Y(t) + 3}" text-anchor="end">${t}</text>`;
+  s += `<line x1="${L}" x2="${L + W}" y1="${T + H}" y2="${T + H}" stroke="var(--border)"/>`;
+  s += `<text x="${L}" y="${h - 4}">0</text><text x="${L + W}" y="${h - 4}" text-anchor="end">${fmtW(xMax)} ${xLabel}</text>`;
+  if (hline) s += `<line x1="${L}" x2="${L + W}" y1="${Y(hline.v)}" y2="${Y(hline.v)}" stroke="var(--text-tertiary)" stroke-dasharray="3 3"/><text class="lab" x="${L + W + 4}" y="${Y(hline.v) + 3}">${hline.label}</text>`;
+  const ends = [];
+  for (const se of series) {
+    const pts = se.pts.filter(p => p[1] != null);
+    if (!pts.length) continue;
+    s += `<polyline fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p => X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join(" ")}"/>`;
+    for (const p of pts) s += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="6" fill="transparent" data-tip="${esc(se.name)}: ${se.fmt(p[1])} at ${fmtW(p[0])} ${xLabel}"/>`;
+    const last = pts[pts.length - 1];
+    ends.push({ y: Y(last[1]), text: `${se.short} ${se.fmt(last[1])}`, color: se.color, x: X(last[0]) });
+  }
+  for (const d of dots) s += `<circle cx="${X(d[0])}" cy="${Y(d[1])}" r="4" fill="var(--s2)" stroke="var(--surface-1)" stroke-width="2" data-tip="validation after epoch: ${d[1].toFixed(2)}"/>`;
+  ends.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 11) ends[i].y = ends[i - 1].y + 11;
+  for (const e of ends) s += `<circle cx="${e.x}" cy="${e.y}" r="0"/><text class="lab" x="${L + W + 4}" y="${e.y + 3}">${esc(e.text)}</text>`;
+  return s + "</svg>";
+}
+
+function card(r) {
+  const best = r.epochRes.length ? Math.min(...r.epochRes.map(e => e.ppl)) : null;
+  const pass = best != null ? (best <= r.ref.bar ? `<span class="pass">pass</span>` : `<span class="fail">above bar</span>`) : "";
+  const lastOn = r.online.length ? r.online[r.online.length - 1] : null;
+  const lastAl = r.align.length ? r.align[r.align.length - 1] : null;
+  const xMax = Math.max(r.epochs * (r.epochWords || 1), 1);
+  const ys = [...r.online.map(o => o[1]), ...r.epochRes.map(e => e.ppl), r.ref.bar];
+  const yMin = Math.max(1, Math.min(...ys) * 0.9), yMax = Math.max(...ys, yMin * 2) * 1.05;
+  const ticks = [5, 10, 20, 50, 100, 200, 500].filter(t => t >= yMin && t <= yMax);
+  const pplChart = (r.online.length || r.epochRes.length) ? chart({
+    xMax, yLog: true, yMin, yMax, yTicks: ticks.length ? ticks : [Math.round(yMin), Math.round(yMax)], xLabel: "words",
+    series: [{ name: "online perplexity", short: "online", color: "var(--s1)", fmt: v => v.toFixed(1), pts: r.online.map(o => [o[0], o[1]]) }],
+    dots: r.epochRes.map(e => [e.words, e.ppl]), hline: { v: r.ref.bar, label: `bar ${r.ref.bar}` },
+  }) : `<div class="empty">No per-word scores in this run's log (started before online scoring was added). Validation arrives after each epoch.</div>`;
+  const alChart = r.align.length ? chart({
+    xMax: Math.max(...r.align.map(a => a[0]), 1), yMin: 0, yMax: 1, yTicks: [0, 0.5, 1], xLabel: "steps",
+    series: [
+      { name: "readout feedback", short: "readout", color: "var(--s1)", fmt: v => v.toFixed(2), pts: r.align.map(a => [a[0], a[1]]) },
+      { name: "basal feedback", short: "basal", color: "var(--s2)", fmt: v => v.toFixed(2), pts: r.align.map(a => [a[0], a[2]]) },
+      { name: "apical feedback", short: "apical", color: "var(--s3)", fmt: v => v.toFixed(2), pts: r.align.map(a => [a[0], a[3]]) },
+    ],
+  }) : `<div class="empty">No alignment log.</div>`;
+  return `<div class="card">
+    <div class="top"><span class="name">${esc(r.tag)}</span><span class="badge ${r.status}">${r.status}</span></div>
+    <div class="nums">
+      <div><b>${Math.min(r.epochsDone + (r.status === "running" ? 1 : 0), r.epochs)}/${r.epochs}</b>epoch</div>
+      <div><b>${Math.round(r.frac * 100)}%</b>of all epochs · ${fmtW(r.done)}/${fmtW(r.total)} words this epoch</div>
+      <div><b>${r.wps.toLocaleString()}</b>words/s</div>
+      ${r.status === "running" ? `<div><b>~${fmtMin(r.leftMin)}</b>training left</div>` : ""}
+      <div><b>${r.epochRes.length ? r.epochRes.map(e => e.ppl.toFixed(2)).join(" / ") : "—"}</b>validation by epoch ${pass}</div>
+      ${lastOn ? `<div><b>${lastOn[1].toFixed(1)}</b>online ppl · top-1 ${lastOn[2].toFixed(1)}%</div>` : ""}
+    </div>
+    <div class="prog"><i style="width:${(r.frac * 100).toFixed(1)}%"></i></div>
+    <div class="tiny">reference: ${esc(r.ref.label)} ${r.ref.epochs.join(" / ")} · pass bar ${r.ref.bar}</div>
+    <div class="charts">
+      <div><div class="ct">Perplexity (log scale)</div>${pplChart}</div>
+      <div><div class="ct">Feedback alignment</div>${alChart}</div>
+    </div></div>`;
+}
+
+function table(runs) {
+  let s = `<table><tr><th class="l">run</th><th class="l">status</th><th>validation by epoch</th><th>top-1 %</th><th>readout align</th><th>basal</th><th>apical</th><th>words/s</th></tr>`;
+  for (const r of runs) {
+    const a = r.align.length ? r.align[r.align.length - 1] : [0, null, null, null];
+    const f = v => v == null ? "—" : v.toFixed(2);
+    s += `<tr><td class="l">${esc(r.tag)}</td><td class="l"><span class="badge ${r.status}">${r.status}</span></td>
+      <td>${r.epochRes.map(e => e.ppl.toFixed(2)).join(" / ") || "—"}</td><td>${r.epochRes.length ? r.epochRes[r.epochRes.length - 1].top1.toFixed(1) : "—"}</td>
+      <td>${f(a[1])}</td><td>${f(a[2])}</td><td>${f(a[3])}</td><td>${r.wps.toLocaleString()}</td></tr>`;
+  }
+  return s + "</table>";
+}
+
+async function load() {
+  let d; try { d = await (await fetch("/api/runs", { cache: "no-store" })).json(); } catch (e) { $("#sync").textContent = "server not reachable"; return; }
+  const shown = d.runs.filter((r, i) => r.status === "running" || i < 4);
+  $("#cards").innerHTML = shown.length ? shown.map(card).join("") : `<div class="empty">No runs yet.</div>`;
+  $("#table").innerHTML = table(d.runs);
+  $("#sync").textContent = "updated " + new Date().toLocaleTimeString();
+}
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest && e.target.closest("[data-tip]"), tip = $("#tip");
+  if (!t) { tip.style.display = "none"; return; }
+  tip.textContent = t.getAttribute("data-tip"); tip.style.display = "block";
+  tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY + 12) + "px";
+});
+load(); setInterval(load, 10000);
+</script>
+</body>
+</html>

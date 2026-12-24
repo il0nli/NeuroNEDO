@@ -1,0 +1,87 @@
+RUN43P CA4_soma: {'tag': 'CA4_soma', 'n_train': 300000, 'n_val': 20000, 'readers': 32, 'hidden': 512, 'feat': 128, 'epochs': 1, 'vleak': 350000.0, 'lr_mult': 1.0, 'eps_pv': 0.04, 'fb_mode': 'kp', 'fb_scale': 0.065, 'fb_rate_sd': 0.0, 'fb_noise': 0.0, 'sleep_every': 0, 'sleep_n': 32, 'sleep_sig': 0.3, 'sleep_eta': 0.0, 'sleep_lam': 0.0, 'sleep_up': 0.0, 'cf': False, 'cf_amp': 3.0, 'cf_frac': 0.15, 'freeze_e': False, 'save': False, 'seed': 32, 'bw_mode': 'kp', 'const_init': -1.0, 'abs_init': -1.0, 'const_wired': False, 'ca_site': 'soma', 'ca_eta': 0.002, 'ca_kappa': 0.001, 'ca_bin': 20, 'ca_fb': False, 'ca_nmax': 10.0, 'ca_actual': True, 'cont_global': False, 'cont': False, 'birth': False, 'bw_scale_b': 0.05, 'bw_scale_a': 0.043, 'bw_rate_sd': 0.0, 'bw_noise': 0.0, 'bw_sleep_every': 0, 'bw_sleep_n': 64, 'bw_sleep_sig': 0.1, 'bw_sleep_eta_b': 0.0, 'bw_sleep_eta_a': 0.0, 'bw_sleep_lam': 0.0, 'fb_seed': -1}
+  after birth: {'cos_all': 0.0, 'cos_row_mean': 0.0, 'q_rms': 0.0, 'b_rms': 0.06489} {'cos_Wb': -0.0013, 'cos_Wa': -0.0008}
+  start alignment: {'cos_all': 0.0, 'cos_row_mean': 0.0, 'q_rms': 0.0, 'b_rms': 0.06489}
+    [calcium] thresholds fixed from zero-error calcium: depression above 0.6590, potentiation above 0.9573 (mean 0.9303)
+    [online] step 250 words 8,000: ppl 192.02 top1 9.05% (last 7,479 words)
+    [calcium] step 250: cos(calcium dW, error-gradient dW) +0.196 | cos(calcium dW, Hebbian h*u) +0.214
+    [online] step 500 words 16,000: ppl 160.81 top1 12.38% (last 7,349 words)
+    [calcium] step 500: cos(calcium dW, error-gradient dW) +0.322 | cos(calcium dW, Hebbian h*u) +0.417
+    [online] step 750 words 24,000: ppl 133.93 top1 14.85% (last 7,320 words)
+    [calcium] step 750: cos(calcium dW, error-gradient dW) +0.260 | cos(calcium dW, Hebbian h*u) +0.376
+    [online] step 1000 words 32,000: ppl 106.52 top1 18.01% (last 7,311 words)
+    [calcium] step 1000: cos(calcium dW, error-gradient dW) +0.290 | cos(calcium dW, Hebbian h*u) +0.302
+    [online] step 1250 words 40,000: ppl 95.28 top1 19.38% (last 7,347 words)
+    [calcium] step 1250: cos(calcium dW, error-gradient dW) +0.238 | cos(calcium dW, Hebbian h*u) +0.203
+    [online] step 1500 words 48,000: ppl 82.20 top1 21.62% (last 7,341 words)
+    [calcium] step 1500: cos(calcium dW, error-gradient dW) +0.207 | cos(calcium dW, Hebbian h*u) +0.198
+    [online] step 1750 words 56,000: ppl 75.78 top1 22.23% (last 7,320 words)
+    [calcium] step 1750: cos(calcium dW, error-gradient dW) +0.172 | cos(calcium dW, Hebbian h*u) +0.159
+    [online] step 2000 words 64,000: ppl 65.74 top1 23.42% (last 7,375 words)
+    [align] step 2000: {'cos_all': 0.6264, 'cos_row_mean': 0.4417, 'q_rms': 0.04924, 'b_rms': 0.08316, 'cos_Wb': 0.3031, 'cos_Wa': 0.2434, 'step': 2000}
+    [calcium] step 2000: cos(calcium dW, error-gradient dW) +0.135 | cos(calcium dW, Hebbian h*u) +0.150
+    [BAC-Q6-HH] 64,000/303,936 words (269 w/s, 238.1s)
+    [online] step 2250 words 72,000: ppl 58.35 top1 26.63% (last 7,356 words)
+    [calcium] step 2250: cos(calcium dW, error-gradient dW) +0.109 | cos(calcium dW, Hebbian h*u) +0.106
+    [online] step 2500 words 80,000: ppl 54.02 top1 26.65% (last 7,264 words)
+    [calcium] step 2500: cos(calcium dW, error-gradient dW) +0.097 | cos(calcium dW, Hebbian h*u) +0.086
+    [online] step 2750 words 88,000: ppl 49.16 top1 27.13% (last 7,313 words)
+    [calcium] step 2750: cos(calcium dW, error-gradient dW) +0.090 | cos(calcium dW, Hebbian h*u) +0.080
+    [online] step 3000 words 96,000: ppl 47.30 top1 27.31% (last 7,348 words)
+    [calcium] step 3000: cos(calcium dW, error-gradient dW) +0.080 | cos(calcium dW, Hebbian h*u) +0.090
+    [online] step 3250 words 104,000: ppl 45.77 top1 27.92% (last 7,343 words)
+    [calcium] step 3250: cos(calcium dW, error-gradient dW) +0.069 | cos(calcium dW, Hebbian h*u) +0.080
+    [online] step 3500 words 112,000: ppl 45.05 top1 28.47% (last 7,389 words)
+    [calcium] step 3500: cos(calcium dW, error-gradient dW) +0.064 | cos(calcium dW, Hebbian h*u) +0.074
+    [online] step 3750 words 120,000: ppl 37.07 top1 32.35% (last 7,497 words)
+    [calcium] step 3750: cos(calcium dW, error-gradient dW) +0.058 | cos(calcium dW, Hebbian h*u) +0.072
+    [online] step 4000 words 128,000: ppl 51.85 top1 26.13% (last 7,493 words)
+    [align] step 4000: {'cos_all': 0.7214, 'cos_row_mean': 0.5531, 'q_rms': 0.06402, 'b_rms': 0.09357, 'cos_Wb': 0.8107, 'cos_Wa': 0.7641, 'step': 4000}
+    [calcium] step 4000: cos(calcium dW, error-gradient dW) +0.051 | cos(calcium dW, Hebbian h*u) +0.060
+    [BAC-Q6-HH] 128,000/303,936 words (264 w/s, 484.3s)
+    [online] step 4250 words 136,000: ppl 42.99 top1 27.95% (last 7,467 words)
+    [calcium] step 4250: cos(calcium dW, error-gradient dW) +0.040 | cos(calcium dW, Hebbian h*u) +0.052
+    [online] step 4500 words 144,000: ppl 39.79 top1 28.87% (last 7,520 words)
+    [calcium] step 4500: cos(calcium dW, error-gradient dW) +0.041 | cos(calcium dW, Hebbian h*u) +0.071
+    [online] step 4750 words 152,000: ppl 36.93 top1 29.29% (last 7,507 words)
+    [calcium] step 4750: cos(calcium dW, error-gradient dW) +0.042 | cos(calcium dW, Hebbian h*u) +0.052
+    [online] step 5000 words 160,000: ppl 35.67 top1 30.78% (last 7,494 words)
+    [calcium] step 5000: cos(calcium dW, error-gradient dW) +0.048 | cos(calcium dW, Hebbian h*u) +0.054
+    [online] step 5250 words 168,000: ppl 30.66 top1 34.28% (last 7,546 words)
+    [calcium] step 5250: cos(calcium dW, error-gradient dW) +0.036 | cos(calcium dW, Hebbian h*u) +0.071
+    [online] step 5500 words 176,000: ppl 30.72 top1 34.64% (last 7,469 words)
+    [calcium] step 5500: cos(calcium dW, error-gradient dW) +0.037 | cos(calcium dW, Hebbian h*u) +0.052
+    [online] step 5750 words 184,000: ppl 35.50 top1 29.79% (last 7,416 words)
+    [calcium] step 5750: cos(calcium dW, error-gradient dW) +0.038 | cos(calcium dW, Hebbian h*u) +0.046
+    [online] step 6000 words 192,000: ppl 31.08 top1 32.80% (last 7,499 words)
+    [align] step 6000: {'cos_all': 0.7747, 'cos_row_mean': 0.6261, 'q_rms': 0.07532, 'b_rms': 0.10242, 'cos_Wb': 0.9376, 'cos_Wa': 0.9226, 'step': 6000}
+    [calcium] step 6000: cos(calcium dW, error-gradient dW) +0.030 | cos(calcium dW, Hebbian h*u) +0.057
+    [BAC-Q6-HH] 192,000/303,936 words (263 w/s, 730.9s)
+    [online] step 6250 words 200,000: ppl 31.61 top1 32.61% (last 7,465 words)
+    [calcium] step 6250: cos(calcium dW, error-gradient dW) +0.032 | cos(calcium dW, Hebbian h*u) +0.039
+    [online] step 6500 words 208,000: ppl 29.46 top1 33.00% (last 7,422 words)
+    [calcium] step 6500: cos(calcium dW, error-gradient dW) +0.026 | cos(calcium dW, Hebbian h*u) +0.042
+    [online] step 6750 words 216,000: ppl 30.35 top1 33.41% (last 7,462 words)
+    [calcium] step 6750: cos(calcium dW, error-gradient dW) +0.027 | cos(calcium dW, Hebbian h*u) +0.047
+    [online] step 7000 words 224,000: ppl 29.45 top1 35.28% (last 7,472 words)
+    [calcium] step 7000: cos(calcium dW, error-gradient dW) +0.027 | cos(calcium dW, Hebbian h*u) +0.053
+    [online] step 7250 words 232,000: ppl 43.52 top1 29.09% (last 7,333 words)
+    [calcium] step 7250: cos(calcium dW, error-gradient dW) +0.034 | cos(calcium dW, Hebbian h*u) +0.034
+    [online] step 7500 words 240,000: ppl 40.39 top1 30.41% (last 7,334 words)
+    [calcium] step 7500: cos(calcium dW, error-gradient dW) +0.025 | cos(calcium dW, Hebbian h*u) +0.043
+    [online] step 7750 words 248,000: ppl 38.93 top1 29.34% (last 7,329 words)
+    [calcium] step 7750: cos(calcium dW, error-gradient dW) +0.037 | cos(calcium dW, Hebbian h*u) +0.025
+    [online] step 8000 words 256,000: ppl 39.00 top1 29.73% (last 7,336 words)
+    [align] step 8000: {'cos_all': 0.8038, 'cos_row_mean': 0.6752, 'q_rms': 0.08308, 'b_rms': 0.10883, 'cos_Wb': 0.9708, 'cos_Wa': 0.9668, 'step': 8000}
+    [calcium] step 8000: cos(calcium dW, error-gradient dW) +0.038 | cos(calcium dW, Hebbian h*u) +0.024
+    [BAC-Q6-HH] 256,000/303,936 words (263 w/s, 975.1s)
+    [online] step 8250 words 264,000: ppl 35.16 top1 31.44% (last 7,302 words)
+    [calcium] step 8250: cos(calcium dW, error-gradient dW) +0.032 | cos(calcium dW, Hebbian h*u) +0.031
+    [online] step 8500 words 272,000: ppl 37.60 top1 30.05% (last 7,385 words)
+    [calcium] step 8500: cos(calcium dW, error-gradient dW) +0.036 | cos(calcium dW, Hebbian h*u) +0.019
+    [online] step 8750 words 280,000: ppl 29.35 top1 33.66% (last 7,563 words)
+    [calcium] step 8750: cos(calcium dW, error-gradient dW) +0.032 | cos(calcium dW, Hebbian h*u) +0.032
+    [online] step 9000 words 288,000: ppl 26.00 top1 35.26% (last 7,541 words)
+    [calcium] step 9000: cos(calcium dW, error-gradient dW) +0.025 | cos(calcium dW, Hebbian h*u) +0.056
+    [online] step 9250 words 296,000: ppl 26.18 top1 34.62% (last 7,606 words)
+    [calcium] step 9250: cos(calcium dW, error-gradient dW) +0.034 | cos(calcium dW, Hebbian h*u) +0.041
+  [ep 1] 259 w/s | P2 PPL=36.39 T1=31.74% Pron=89.4 Name=96.5 | align {'cos_all': 0.8201, 'cos_row_mean': 0.7006, 'q_rms': 0.08806, 'b_rms': 0.1131, 'cos_Wb': 0.9796, 'cos_Wa': 0.9777}

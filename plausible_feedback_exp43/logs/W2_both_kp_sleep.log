@@ -1,0 +1,11 @@
+RUN43P W2_both_kp_sleep: {'tag': 'W2_both_kp_sleep', 'n_train': 300000, 'n_val': 20000, 'readers': 32, 'hidden': 512, 'feat': 128, 'epochs': 1, 'vleak': 350000.0, 'lr_mult': 1.0, 'eps_pv': 0.04, 'fb_mode': 'kp', 'fb_scale': 0.065, 'fb_rate_sd': 0.0, 'fb_noise': 0.0, 'sleep_every': 8, 'sleep_n': 32, 'sleep_sig': 0.3, 'sleep_eta': 0.6, 'sleep_lam': 0.004, 'sleep_up': 0.0, 'cf': False, 'cf_amp': 3.0, 'cf_frac': 0.15, 'freeze_e': False, 'save': False, 'seed': 32, 'bw_mode': 'kp', 'bw_scale_b': 0.05, 'bw_scale_a': 0.043, 'bw_rate_sd': 0.0, 'bw_noise': 0.0, 'bw_sleep_every': 8, 'bw_sleep_n': 64, 'bw_sleep_sig': 0.1, 'bw_sleep_eta_b': 0.4, 'bw_sleep_eta_a': 1.1, 'bw_sleep_lam': 0.004, 'fb_seed': -1}
+  start alignment: {'cos_all': 0.0, 'cos_row_mean': 0.0, 'q_rms': 0.0, 'b_rms': 0.06489}
+    [align] step 2000: {'cos_all': 0.8512, 'cos_row_mean': 0.7919, 'q_rms': 0.04432, 'b_rms': 0.05007, 'cos_Wb': 0.8829, 'cos_Wa': 0.7565, 'step': 2000}
+    [BAC-Q6-HH] 64,000/303,936 words (1,596 w/s, 40.1s)
+    [align] step 4000: {'cos_all': 0.9255, 'cos_row_mean': 0.9588, 'q_rms': 0.05263, 'b_rms': 0.05121, 'cos_Wb': 0.9638, 'cos_Wa': 0.9546, 'step': 4000}
+    [BAC-Q6-HH] 128,000/303,936 words (1,624 w/s, 78.8s)
+    [align] step 6000: {'cos_all': 0.9363, 'cos_row_mean': 0.979, 'q_rms': 0.05889, 'b_rms': 0.05422, 'cos_Wb': 0.9733, 'cos_Wa': 0.974, 'step': 6000}
+    [BAC-Q6-HH] 192,000/303,936 words (1,637 w/s, 117.3s)
+    [align] step 8000: {'cos_all': 0.9352, 'cos_row_mean': 0.9799, 'q_rms': 0.06328, 'b_rms': 0.05757, 'cos_Wb': 0.9738, 'cos_Wa': 0.9742, 'step': 8000}
+    [BAC-Q6-HH] 256,000/303,936 words (1,646 w/s, 155.5s)
+  [ep 1] 1,631 w/s | P2 PPL=17.18 T1=40.10% Pron=92.5 Name=94.1 | align {'cos_all': 0.9335, 'cos_row_mean': 0.9794, 'q_rms': 0.0657, 'b_rms': 0.05954, 'cos_Wb': 0.9738, 'cos_Wa': 0.9738}
